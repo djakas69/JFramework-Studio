@@ -17,6 +17,12 @@ export const routes: Routes = [
       import('./features/model-explorer/model-explorer').then((module) => module.ModelExplorer),
   },
   {
+    path: dependencies.path + '/graph',
+    title: 'Dependency Graph',
+    loadComponent: () =>
+      import('./features/dependencies/dependency-graph').then((module) => module.DependencyGraph),
+  },
+  {
     path: dependencies.path,
     title: 'Reference Explorer',
     loadComponent: () =>

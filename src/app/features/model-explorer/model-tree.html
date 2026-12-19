@@ -98,6 +98,12 @@
           </div>
         }
       </dl>
+      @if (dependencyParams(); as params) {
+        <div class="dependency-links">
+          <a routerLink="/dependencies" [queryParams]="params">Reference Explorer</a>
+          <a routerLink="/dependencies/graph" [queryParams]="params">Dependency Graph</a>
+        </div>
+      }
     </div>
     <pre tabindex="0" aria-label="Selected JSON value">{{ selectedJson() }}</pre>
   </section>

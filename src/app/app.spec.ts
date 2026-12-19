@@ -199,6 +199,73 @@ describe('JFramework Studio', () => {
     expect(statement).toContain('JFramework connects all three.');
   });
 
+  it('navigates graph selections between both explorers while preserving the original model', async () => {
+    await initialize();
+    const text =
+      '{"developerIntent":{"proposals":[{"id":"A","relatedIntent":"B","exceptionTo":"B"},{"id":"B","name":"Target"}]}}';
+    const store = TestBed.inject(ModelStore);
+    await store.importFile(new File([text], 'graph-test.json'));
+    await router.navigateByUrl('/dependencies');
+    await fixture.whenStable();
+
+    async function follow(selector: string): Promise<void> {
+      const finished = navigationFinished();
+      page.querySelector<HTMLAnchorElement>(selector)!.click();
+      await finished;
+      await fixture.whenStable();
+    }
+
+    await follow('studio-dependency-views a[href^="/dependencies/graph"]');
+    expect(page.querySelector('main h1')?.textContent).toBe('Dependency Graph');
+    expect(page.querySelector('studio-sidebar [aria-current="page"]')?.textContent).toContain(
+      'Dependencies',
+    );
+    expect(page.querySelectorAll('.graph-list [aria-current=true]')).toHaveLength(1);
+    const edges = Array.from(page.querySelectorAll<HTMLButtonElement>('.graph-list button')).filter(
+      (button) => button.textContent?.includes('→'),
+    );
+    expect(edges).toHaveLength(2);
+    edges.find((button) => button.textContent?.includes('exceptionTo'))!.click();
+    await fixture.whenStable();
+    expect(page.querySelector('#selection-title')?.textContent).toBe('Reference details');
+    expect(page.querySelector('.details')?.textContent).toContain(
+      '$["developerIntent"]["proposals"][0]["exceptionTo"]',
+    );
+    const target = Array.from(page.querySelectorAll<HTMLButtonElement>('.graph-list button')).find(
+      (button) => button.textContent?.includes('B · Target'),
+    )!;
+    target.click();
+    await fixture.whenStable();
+    expect(page.querySelector('#selection-title')?.textContent).toBe('Element details');
+    await follow('.details a[href^="/model-explorer"]');
+    expect(page.querySelector('.node.selected')?.textContent).toContain('Target · B');
+    await follow('.dependency-links a[href^="/dependencies?"]');
+    expect(page.querySelector('.selected-title')?.textContent).toBe('Target');
+    expect(store.model()?.text).toBe(text);
+  });
+
+  it('requires focus on direct graph entry and clears it on replacement or close', async () => {
+    await initialize();
+    const store = TestBed.inject(ModelStore);
+    const text = '{"developerIntent":{"proposals":[{"id":"SYN"}]}}';
+    await store.importFile(new File([text], 'first.json'));
+    await router.navigateByUrl('/dependencies/graph');
+    await fixture.whenStable();
+    expect(page.querySelector('main')?.textContent).toContain('Choose a focus element');
+    const focus = page.querySelector<HTMLSelectElement>('.focus-controls select')!;
+    focus.selectedIndex = 1;
+    focus.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(page.querySelector('#graph-title')?.textContent).toBe('SYN');
+    await store.importFile(new File([text.replace('SYN', 'NEW')], 'second.json'));
+    await fixture.whenStable();
+    expect(page.querySelector('main')?.textContent).toContain('Choose a focus element');
+    expect(page.querySelector('#graph-title')).toBeNull();
+    store.close();
+    await fixture.whenStable();
+    expect(page.querySelector('main')?.textContent).toContain('No model open');
+  });
+
   it('renders the migration technologies, results and proof-of-concept status', async () => {
     await initialize();
     const section = page.querySelector('[aria-labelledby="poc-title"]')!;

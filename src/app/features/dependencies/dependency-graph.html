@@ -1,0 +1,385 @@
+<header class="page-heading">
+  <p class="eyebrow">Dependencies</p>
+  <h1>Dependency Graph</h1>
+  <p>Explore explicit reference reachability from a model element.</p>
+</header>
+<studio-dependency-views view="graph" [params]="linkParams()" />
+
+@if (projection(); as data) {
+  <section class="controls panel" aria-label="Graph exploration controls">
+    <div class="focus-controls">
+      <label
+        >Search by identifier or name
+        <input type="search" [value]="query()" (input)="query.set(search.value)" #search />
+      </label>
+      <label
+        >Focus element
+        <select #focusOption (change)="chooseFocus(+focusOption.value)">
+          <option value="" [selected]="!focus()" disabled>Choose an element</option>
+          @for (element of searchChoices(); track element.identityOffset) {
+            <option [value]="element.identityOffset" [selected]="focus() === element">
+              {{ element.identifier }}{{ element.name ? ' · ' + element.name : '' }} ·
+              {{ readableStatus(element.context) }} · {{ element.identityOffset }}
+            </option>
+          }
+        </select>
+      </label>
+      <button type="button" class="button" (click)="resetGraph()">Reset graph</button>
+    </div>
+    @if (searchResults().length > searchLimit) {
+      <p class="muted">
+        Showing the first {{ searchLimit }} of {{ searchResults().length }} matches. Narrow your
+        search to see others.
+      </p>
+    } @else if (!searchResults().length) {
+      <p class="muted">
+        {{ query() ? 'No matching elements.' : 'No indexed elements in this model.' }}
+      </p>
+    }
+    <details [open]="!!focus()">
+      <summary>Filters and limits</summary>
+      <div class="filters">
+        <label
+          >Direction
+          <select #direction (change)="setDirection(direction.value)">
+            <option value="both" [selected]="view().options.direction === 'both'">
+              Both directions
+            </option>
+            <option value="incoming" [selected]="view().options.direction === 'incoming'">
+              Incoming
+            </option>
+            <option value="outgoing" [selected]="view().options.direction === 'outgoing'">
+              Outgoing
+            </option>
+          </select>
+        </label>
+        @for (filter of filterOptions(); track filter.key) {
+          <label
+            >{{ filter.label }}
+            <select
+              #choices
+              (change)="setFilter(filter.key, filter.values[+choices.value - 1] ?? null)"
+            >
+              <option value="0" [selected]="view().options[filter.key] === null">Any</option>
+              @for (option of filter.values; track option; let i = $index) {
+                <option [value]="i + 1" [selected]="view().options[filter.key] === option">
+                  {{
+                    filter.key === 'status' ||
+                    filter.key === 'context' ||
+                    filter.key === 'resolution'
+                      ? readableStatus(option)
+                      : option || '(empty key)'
+                  }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+        <label
+          >Depth
+          <select #depth (change)="setLimit('depth', depth.value)">
+            @for (value of [1, 2, 3, 4, 5]; track value) {
+              <option [value]="value" [selected]="view().options.depth === value">
+                {{ value }}
+              </option>
+            }
+          </select>
+        </label>
+        <label
+          >Node limit
+          <select #nodeLimit (change)="setLimit('maxNodes', nodeLimit.value)">
+            @for (value of [15, 40, 80]; track value) {
+              <option [value]="value" [selected]="view().options.maxNodes === value">
+                {{ value }}
+              </option>
+            }
+          </select>
+        </label>
+        <label
+          >Edge limit
+          <select #edgeLimit (change)="setLimit('maxEdges', edgeLimit.value)">
+            @for (value of [30, 80, 160]; track value) {
+              <option [value]="value" [selected]="view().options.maxEdges === value">
+                {{ value }}
+              </option>
+            }
+          </select>
+        </label>
+      </div>
+    </details>
+  </section>
+
+  @if (graph(); as visible) {
+    <div class="workspace">
+      <section class="panel stage" aria-labelledby="graph-title">
+        <div class="stage-heading">
+          <div>
+            <h2 id="graph-title">{{ focus()?.name || focus()?.identifier }}</h2>
+            <p class="muted">
+              {{ visible.nodes.length }} elements · {{ visible.edges.length }} references ·
+              {{ visible.diagnosticCount }} diagnostic endpoints
+            </p>
+          </div>
+          <div class="actions">
+            <button type="button" class="button" (click)="canvas.zoom(1.25)" aria-label="Zoom in">
+              +
+            </button>
+            <button type="button" class="button" (click)="canvas.zoom(0.8)" aria-label="Zoom out">
+              −
+            </button>
+            <button type="button" class="button" (click)="canvas.fit()">Fit graph</button>
+            <button type="button" class="button" (click)="canvas.reset()">Reset view</button>
+          </div>
+        </div>
+        <studio-dependency-canvas
+          #canvas
+          [graph]="visible"
+          [focus]="focus()!.identityOffset"
+          [colors]="colors()"
+          [selected]="selection()"
+          (pick)="pick($event)"
+        />
+        <div class="stage-caption">
+          <p class="muted">Drag the background to pan. Arrows point from source to target.</p>
+          <ul class="legend" aria-label="Visible node categories">
+            @for (category of legend(); track category) {
+              <li><span [style.--color]="colors().get(category)"></span>{{ category }}</li>
+            }
+          </ul>
+          <p class="muted">
+            Dashed node borders mark historical elements. Amber dashed diamonds mark unresolved or
+            ambiguous targets.
+          </p>
+          @if (visible.omitted.limit || visible.omittedExpansions) {
+            <p class="notice" role="status">
+              Graph limit reached. This view shows a subset. {{ visible.omitted.limit }} encountered
+              references and {{ visible.omittedExpansions }} expansion roots are hidden by limits.
+            </p>
+          }
+          @if (visible.omitted.filtered || visible.omitted.depth) {
+            <p class="muted">
+              {{ visible.omitted.filtered }} encountered references hidden by filters ·
+              {{ visible.omitted.depth }} beyond the selected depth.
+            </p>
+          }
+          @if (data.withoutSource || data.incompatibleSources) {
+            <p class="muted">
+              {{ data.withoutSource }} model references have no indexed source.
+              {{ data.incompatibleSources }} cross-context source bindings are excluded. See
+              Reference Explorer.
+            </p>
+          }
+          <details class="graph-list">
+            <summary>Select visible nodes and edges</summary>
+            <div class="list-grid">
+              <div>
+                <h3>Nodes</h3>
+                <ul>
+                  @for (element of visible.nodes; track element.identityOffset) {
+                    <li>
+                      <button
+                        type="button"
+                        class="text-button"
+                        [attr.aria-current]="selectedNode() === element ? 'true' : null"
+                        (click)="pick(graphNodeId(element.identityOffset))"
+                      >
+                        {{ element.identifier }}{{ element.name ? ' · ' + element.name : '' }} ·
+                        {{ readableStatus(element.context) }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </div>
+              <div>
+                <h3>Edges</h3>
+                <ul>
+                  @for (edge of visible.edges; track edge.id) {
+                    <li>
+                      <button
+                        type="button"
+                        class="text-button"
+                        [attr.aria-current]="selectedEdge() === edge ? 'true' : null"
+                        (click)="pick(edge.id)"
+                      >
+                        {{ edge.source.identifier }} →
+                        {{ edge.target?.identifier || edge.reference.identifier }} ·
+                        {{ edge.reference.property }} ·
+                        {{ readableStatus(edge.reference.resolution) }}
+                      </button>
+                    </li>
+                  } @empty {
+                    <li class="muted">No visible references.</li>
+                  }
+                </ul>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+      <section class="panel details" aria-labelledby="selection-title">
+        @if (selectedEdge(); as edge) {
+          <h2 id="selection-title">Reference details</h2>
+          <dl>
+            <div>
+              <dt>Source</dt>
+              <dd>
+                @if (edge.source.name) {
+                  {{ edge.source.name }} ·
+                }
+                {{ edge.source.identifier }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ edge.target ? 'Target' : 'Referenced identifier' }}</dt>
+              <dd>
+                @if (edge.target?.name) {
+                  {{ edge.target?.name }} ·
+                }
+                {{ edge.target?.identifier || edge.reference.identifier }}
+              </dd>
+            </div>
+            <div>
+              <dt>Reference property</dt>
+              <dd>
+                <code>{{ edge.reference.property }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Resolution</dt>
+              <dd>{{ readableStatus(edge.reference.resolution) }}</dd>
+            </div>
+            <div>
+              <dt>Reference JSON path</dt>
+              <dd>
+                <code>{{ edge.reference.sourcePath }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Source character offset</dt>
+              <dd>{{ edge.reference.offset + (store.model()?.offset ?? 0) }}</dd>
+            </div>
+          </dl>
+          @if (edge.reference.note) {
+            <p class="muted">{{ edge.reference.note }}</p>
+          }
+          <a
+            class="action"
+            routerLink="/model-explorer"
+            [queryParams]="{ revision: store.revision(), node: edge.reference.offset }"
+            >Open reference JSON</a
+          >
+        } @else if (selectedNode(); as node) {
+          <h2 id="selection-title">Element details</h2>
+          <dl>
+            <div>
+              <dt>Identifier</dt>
+              <dd>
+                <code>{{ node.identifier }}</code>
+              </dd>
+            </div>
+            @if (node.name) {
+              <div>
+                <dt>Name</dt>
+                <dd>{{ node.name }}</dd>
+              </div>
+            }
+            <div>
+              <dt>Category</dt>
+              <dd>{{ node.category }}</dd>
+            </div>
+            <div>
+              <dt>Section</dt>
+              <dd>{{ node.section || '(empty key)' }}</dd>
+            </div>
+            <div>
+              <dt>Context</dt>
+              <dd>{{ readableStatus(node.context) }}</dd>
+            </div>
+            @if (node.status; as status) {
+              <div>
+                <dt>Declared status</dt>
+                <dd>
+                  {{ readableStatus(status.value) }} <code>{{ status.value }}</code>
+                </dd>
+              </div>
+            }
+            <div>
+              <dt>JSON path</dt>
+              <dd>
+                <code>{{ node.path }}</code>
+              </dd>
+            </div>
+          </dl>
+          <div class="actions">
+            <button type="button" class="button" (click)="chooseFocus(node.identityOffset)">
+              Set as graph focus
+            </button>
+            <button
+              type="button"
+              class="button"
+              [disabled]="node === focus() || view().expansions.includes(node.identityOffset)"
+              (click)="expand(node)"
+            >
+              Expand from node
+            </button>
+            <a
+              class="action"
+              routerLink="/model-explorer"
+              [queryParams]="{
+                revision: store.revision(),
+                node: node.node.offset,
+                element: node.identityOffset,
+              }"
+              >Open in Model Explorer</a
+            >
+            <a class="action" routerLink="/dependencies" [queryParams]="linkParams()"
+              >Open in Reference Explorer</a
+            >
+          </div>
+          <details>
+            <summary>
+              Incoming references · {{ data.incoming.get(node.identityOffset)?.length ?? 0 }}
+            </summary>
+            <ul>
+              @for (edge of data.incoming.get(node.identityOffset) ?? []; track edge.id) {
+                <li>
+                  {{ edge.source.identifier }} → {{ edge.reference.property }} ·
+                  {{ readableStatus(edge.reference.resolution) }}
+                </li>
+              } @empty {
+                <li>None in the graph projection.</li>
+              }
+            </ul>
+          </details>
+          <details>
+            <summary>
+              Outgoing references · {{ data.outgoing.get(node.identityOffset)?.length ?? 0 }}
+            </summary>
+            <ul>
+              @for (edge of data.outgoing.get(node.identityOffset) ?? []; track edge.id) {
+                <li>
+                  {{ edge.reference.property }} →
+                  {{ edge.target?.identifier || edge.reference.identifier }} ·
+                  {{ readableStatus(edge.reference.resolution) }}
+                </li>
+              } @empty {
+                <li>None in the graph projection.</li>
+              }
+            </ul>
+          </details>
+        }
+      </section>
+    </div>
+  } @else {
+    <section class="panel empty">
+      <h2>Choose a focus element</h2>
+      <p class="muted">The graph opens with its direct neighbors.</p>
+    </section>
+  }
+} @else {
+  <section class="panel empty">
+    <h2>No model open</h2>
+    <p class="muted">Import a model to explore its dependency graph.</p>
+    <a class="action" routerLink="/model-explorer">Open Model Explorer</a>
+  </section>
+}

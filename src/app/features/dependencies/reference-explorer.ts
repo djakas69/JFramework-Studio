@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   filterElements,
   type ElementFilters,
@@ -9,8 +9,10 @@ import {
 import { rawValue } from '../../core/model/json-model';
 import { readableStatus } from '../../core/model/model-presentation';
 import { ModelStore } from '../../core/model/model-store';
+import { linkedModelOffset } from '../../core/model/model-link';
 import { SemanticModel } from '../../core/model/semantic-model';
 import type { SemanticIndex, ModelReference } from '../../core/model/semantic-index';
+import { DependencyViews } from './dependency-views';
 
 const emptyFilters: ElementFilters = {
   query: '',
@@ -22,13 +24,14 @@ const emptyFilters: ElementFilters = {
 
 @Component({
   selector: 'studio-reference-explorer',
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, NgTemplateOutlet, DependencyViews],
   templateUrl: './reference-explorer.html',
   styleUrl: './reference-explorer.scss',
 })
 export class ReferenceExplorer {
   protected readonly index = inject(SemanticModel).index;
   protected readonly store = inject(ModelStore);
+  private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
   protected readonly filters = signal(emptyFilters);
   private readonly selection = signal<{
     index: SemanticIndex;
@@ -42,11 +45,11 @@ export class ReferenceExplorer {
   protected readonly selected = computed(() => {
     const selection = this.selection();
     const elements = this.filtered();
-    return (
-      (selection?.index === this.index() &&
-        elements.find((element) => element.identityOffset === selection?.offset)) ||
-      elements[0]
-    );
+    const offset =
+      selection?.index === this.index()
+        ? selection?.offset
+        : linkedModelOffset(this.params, this.store.revision(), 'element');
+    return elements.find((element) => element.identityOffset === offset) ?? elements[0];
   });
   protected readonly filterOptions = computed(() => {
     const elements = this.index()?.elements ?? [];

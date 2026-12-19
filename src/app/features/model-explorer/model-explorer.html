@@ -135,7 +135,12 @@
             }
             @case ('explorer') {
               @for (current of [model]; track current) {
-                <studio-model-tree [model]="current" [initialOffset]="linkedNode()" />
+                <studio-model-tree
+                  [model]="current"
+                  [initialOffset]="linkedNode()"
+                  [initialIdentity]="linkedElement()"
+                  [revision]="store.revision()"
+                />
               }
             }
             @case ('statistics') {

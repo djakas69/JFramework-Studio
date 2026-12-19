@@ -1,0 +1,231 @@
+:host {
+  display: grid;
+  gap: 1rem;
+}
+.page-heading h1 {
+  font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  margin: 0.25rem 0 0.4rem;
+}
+.page-heading p:not(.eyebrow),
+.muted {
+  color: var(--muted);
+}
+.panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.controls,
+.details,
+.empty,
+.stage-heading,
+.stage-caption {
+  padding: clamp(0.8rem, 2vw, 1.15rem);
+}
+.focus-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr) auto;
+  gap: 0.65rem;
+  align-items: end;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 0.55rem;
+  margin-top: 0.55rem;
+}
+label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid #aebfce;
+  border-radius: 7px;
+  color: var(--ink);
+  background: white;
+  font: inherit;
+  font-size: 0.86rem;
+}
+.button,
+.action {
+  display: inline-block;
+  padding: 0.37rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover,
+.action:hover {
+  background: #e5f5f2;
+}
+.button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.action {
+  color: #005e57;
+  background: #e5f5f2;
+  border-color: #cfe7e2;
+}
+.controls > p {
+  font-size: 0.79rem;
+  margin-top: 0.35rem;
+}
+.controls > details,
+.details > details {
+  margin-top: 0.65rem;
+}
+summary {
+  color: var(--teal);
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.86rem;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(230px, 1fr);
+  align-items: start;
+  gap: 0.8rem;
+}
+.stage-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+h2 {
+  font-size: 1.17rem;
+  letter-spacing: -0.02em;
+}
+h3 {
+  font-size: 0.92rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+.stage-caption {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0.4rem;
+}
+.stage-caption p,
+.stage-heading p,
+.details li {
+  font-size: 0.82rem;
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+}
+.legend span {
+  width: 0.7rem;
+  height: 0.7rem;
+  display: inline-block;
+  border: 2px solid var(--color);
+  border-radius: 3px;
+  flex: none;
+}
+.notice {
+  background: #fff3dc;
+  color: #634613;
+  border-radius: 6px;
+  padding: 0.4rem 0.55rem;
+}
+.list-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.45rem;
+}
+.list-grid ul,
+.details ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1rem;
+  max-height: 16rem;
+  overflow: auto;
+}
+.text-button {
+  color: var(--teal);
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 0.12rem 0.2rem;
+}
+.text-button:hover,
+.text-button[aria-current] {
+  background: #e2f5f0;
+  border-radius: 4px;
+}
+.details dl {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.5rem 0 0.75rem;
+}
+dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.89rem;
+  white-space: pre-wrap;
+}
+.details > p {
+  margin-bottom: 0.55rem;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.45rem;
+  padding: 2rem 1rem;
+}
+@media (max-width: 930px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 650px) {
+  .focus-controls,
+  .list-grid {
+    grid-template-columns: 1fr;
+  }
+  .focus-controls .button {
+    justify-self: start;
+  }
+}

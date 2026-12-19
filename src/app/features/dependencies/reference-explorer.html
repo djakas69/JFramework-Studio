@@ -3,6 +3,10 @@
   <h1>Reference Explorer</h1>
   <p>Inspect identifiable model elements and their declared references.</p>
 </header>
+<studio-dependency-views
+  view="references"
+  [params]="selected() ? { revision: store.revision(), element: selected()!.identityOffset } : null"
+/>
 
 @if (index(); as current) {
   @if (store.model(); as model) {
@@ -154,7 +158,11 @@
           <a
             class="action"
             routerLink="/model-explorer"
-            [queryParams]="{ revision: store.revision(), node: element.node.offset }"
+            [queryParams]="{
+              revision: store.revision(),
+              node: element.node.offset,
+              element: element.identityOffset,
+            }"
             >Open in Model Explorer</a
           >
           <details class="source-properties">
