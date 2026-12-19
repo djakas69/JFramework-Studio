@@ -1,5 +1,19 @@
 # JFramework Studio implementation report
 
+## MVP 05 · Change Impact Analysis
+
+Dependencies includes a third view for read-only proposals. It simulates scoped rename and subtree-removal resolution, preserves reference occurrences and shortest discovered paths, and presents distinct counts for integrity findings, direct and indirect candidates, verification candidates, and manual review. The Impact Graph reuses the existing canvas. It shows original declarations with impact annotations.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed |
+| `npm test -- --watch=false` | 67 tests passed, including MVP 01–04 regressions |
+| Chrome on Windows | Imported the reference from its original location, simulated a rename, inspected the related elements and rendered Impact Graph, verified unknown coverage and reset, and checked widths of 1440, 390 and 320 px |
+
+The MVP 05 branch was fast-forwarded to the existing MVP 04 merge before implementation. The Chrome scenario reported nine integrity findings, one direct candidate, four indirect candidates, zero verification candidates and ten manual-review findings under its selected scope. The reference stayed outside the repository and was left unchanged. Automated tests use synthetic data.
+
+Assumptions include an identity-occurrence rename, subtree removal, and verification candidates based on explicit resolved paths. Property and intent-only proposals provide review candidates. The graph displays current references even when Overview reports hypothetical resolution differences. No known functional deviations remain. See [Change impact analysis design](CHANGE_IMPACT_ANALYSIS_DESIGN.md).
+
 ## MVP 04 · Graphical dependency visualization
 
 Dependencies now contains Reference Explorer and Dependency Graph. The graph starts with a chosen focus and shows explicit indexed references with directed arrows, parallel edges, and labeled diagnostic endpoints. It supports depth, direction, filters, graph limits, node expansion, zoom, pan and navigation to the selected occurrence in either explorer. Its graph data is read-only and derived from the existing indexes.

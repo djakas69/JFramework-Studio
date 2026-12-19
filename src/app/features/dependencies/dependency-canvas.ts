@@ -72,6 +72,13 @@ const style: StylesheetJson = [
       'target-arrow-color': '#a26715',
     },
   },
+  { selector: 'node.impact-direct', style: { 'background-color': '#e2f1ff' } },
+  { selector: 'node.impact-indirect', style: { 'background-color': '#f0eafa' } },
+  { selector: 'node.impact-integrity', style: { 'border-color': '#a13252', 'border-width': 5 } },
+  {
+    selector: 'edge.impact-integrity',
+    style: { 'line-color': '#a13252', 'target-arrow-color': '#a13252', width: 3 },
+  },
   { selector: 'node.chosen', style: { 'background-color': '#c5eee5', 'border-color': '#00756b' } },
   {
     selector: 'edge.chosen',
@@ -126,6 +133,7 @@ export class DependencyCanvas {
   readonly focus = input.required<number>();
   readonly colors = input.required<ReadonlyMap<string, string>>();
   readonly selected = input<string | null>(null);
+  readonly annotations = input<ReadonlyMap<string, string>>(new Map());
   readonly pick = output<string>();
   private readonly surface = viewChild<ElementRef<HTMLDivElement>>('surface');
   private readonly instance = signal<Core | null>(null);
@@ -156,6 +164,7 @@ export class DependencyCanvas {
         const graph = this.graph();
         const colors = this.colors();
         const focus = this.focus();
+        const annotations = this.annotations();
         const elements: ElementDefinition[] = graph.nodes.map((element) => ({
           data: {
             id: graphNodeId(element.identityOffset),
@@ -163,7 +172,11 @@ export class DependencyCanvas {
             label: nodeLabel(element),
             color: colors.get(element.category) ?? '#5f788c',
           },
-          classes: [element.context, element.identityOffset === focus ? 'focus' : ''],
+          classes: [
+            element.context,
+            element.identityOffset === focus ? 'focus' : '',
+            annotations.get(graphNodeId(element.identityOffset)) ?? '',
+          ].join(' '),
         }));
         for (const edge of graph.edges) {
           const target = edge.target
@@ -190,7 +203,7 @@ export class DependencyCanvas {
               target,
               label: short(edge.reference.property),
             },
-            classes: edge.target ? '' : 'diagnostic',
+            classes: [edge.target ? '' : 'diagnostic', annotations.get(edge.id) ?? ''].join(' '),
           });
         }
         instance.batch(() => {

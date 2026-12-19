@@ -10,12 +10,31 @@ import { referenceRule, type ReferenceKind } from './reference-rules';
 
 export type Resolution = 'resolved' | 'unresolved' | 'ambiguous' | 'external' | 'unsupported';
 
+export interface ReferenceScope {
+  readonly category: string;
+  readonly context: ElementContext;
+}
+
+export function resolveScopedReference(elements: readonly ModelElement[], scope: ReferenceScope) {
+  const candidates = elements.filter(
+    (element) => element.category === scope.category && element.context === scope.context,
+  );
+  const resolution =
+    candidates.length === 1 ? 'resolved' : candidates.length ? 'ambiguous' : 'unresolved';
+  return {
+    candidates,
+    resolution,
+    target: resolution === 'resolved' ? candidates[0] : undefined,
+  } as const;
+}
+
 export interface ModelReference {
   readonly offset: number;
   readonly sourcePath: string;
   readonly property: string;
   readonly identifier: string | undefined;
   readonly kind: ReferenceKind;
+  readonly scope?: ReferenceScope;
   readonly resolution: Resolution;
   readonly sources: readonly ModelElement[];
   readonly target: ModelElement | undefined;
@@ -85,6 +104,7 @@ export function buildSemanticIndex(model: LoadedModel): SemanticIndex {
       let resolution: Resolution = 'unsupported';
       let candidates: readonly ModelElement[] = [];
       let note: string | undefined;
+      let scope: ReferenceScope | undefined;
       if (rule.kind === 'semantic') {
         const supported =
           identifier !== undefined &&
@@ -95,11 +115,11 @@ export function buildSemanticIndex(model: LoadedModel): SemanticIndex {
               ? 'Expected an array of non-blank identifier strings.'
               : 'Expected a non-blank identifier string.';
         } else {
-          candidates = (byIdentifier.get(identifier) ?? []).filter(
-            (element) => element.category === rule.semantic.category && element.context === context,
-          );
-          resolution =
-            candidates.length === 1 ? 'resolved' : candidates.length ? 'ambiguous' : 'unresolved';
+          scope = { category: rule.semantic.category, context };
+          ({ candidates, resolution } = resolveScopedReference(
+            byIdentifier.get(identifier) ?? [],
+            scope,
+          ));
           if (resolution !== 'resolved')
             note = `Target scope: ${context} ${rule.semantic.category}.`;
         }
@@ -116,6 +136,7 @@ export function buildSemanticIndex(model: LoadedModel): SemanticIndex {
         property: row.key,
         identifier,
         kind: rule.kind,
+        scope,
         resolution,
         sources,
         target,

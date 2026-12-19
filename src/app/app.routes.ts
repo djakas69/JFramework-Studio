@@ -17,6 +17,12 @@ export const routes: Routes = [
       import('./features/model-explorer/model-explorer').then((module) => module.ModelExplorer),
   },
   {
+    path: dependencies.path + '/impact',
+    title: 'Change Impact Analysis',
+    loadComponent: () =>
+      import('./features/dependencies/impact/change-impact').then((module) => module.ChangeImpact),
+  },
+  {
     path: dependencies.path + '/graph',
     title: 'Dependency Graph',
     loadComponent: () =>

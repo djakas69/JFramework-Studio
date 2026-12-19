@@ -1,0 +1,516 @@
+<header class="heading">
+  <p class="eyebrow">Dependencies</p>
+  <h1>Change Impact Analysis</h1>
+  <p>Review a proposed change using scoped reference resolution and declared relationships.</p>
+</header>
+<studio-dependency-views view="impact" [params]="linkParams()" />
+
+@if (store.model()) {
+  <form class="panel proposal" (submit)="analyze($event)" aria-labelledby="proposal-title">
+    <h2 id="proposal-title">Change proposal</h2>
+    <div class="grid">
+      <label
+        >Find an element<input
+          type="search"
+          placeholder="Identifier or name"
+          [value]="query()"
+          #search
+          (input)="query.set(search.value)"
+      /></label>
+      <label
+        >Model element
+        <select #elementSelect (change)="choose(elementSelect.value)">
+          <option value="" [selected]="!element()">Choose an occurrence</option>
+          @for (choice of choices(); track choice.identityOffset) {
+            <option [value]="choice.identityOffset" [selected]="element() === choice">
+              {{ choice.identifier }}{{ choice.name ? ' · ' + choice.name : '' }} ·
+              {{ readableStatus(choice.context) }} · {{ choice.identityOffset }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+    @if (matching().length > 40) {
+      <p class="muted">
+        First 40 of {{ matching().length }} matches. Narrow your search to see others.
+      </p>
+    }
+    @if (element(); as selected) {
+      <div class="selected">
+        <strong>{{ selected.identifier }}{{ selected.name ? ' · ' + selected.name : '' }}</strong>
+        <span>{{ selected.category }} · {{ readableStatus(selected.context) }}</span>
+        @if (selected.status; as status) {
+          <span>{{ readableStatus(status.value) }}</span>
+        }
+        <code>{{ selected.path }}</code>
+        <ng-container *ngTemplateOutlet="elementLinks; context: { $implicit: selected }" />
+      </div>
+    }
+    <div class="grid">
+      <label
+        >Change type
+        <select #type (change)="selectType(type.value)">
+          @for (choice of types; track choice.id) {
+            <option [value]="choice.id" [selected]="draft().type === choice.id">
+              {{ choice.label }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (draft().type === 'modify-property') {
+        <label
+          >Target property
+          <select
+            #propertySelect
+            (change)="
+              update({ propertyOffset: propertySelect.value ? +propertySelect.value : null })
+            "
+          >
+            <option value="" [selected]="!property()">Choose a property</option>
+            @for (item of properties(); track item.offset) {
+              <option [value]="item.offset" [selected]="property() === item">
+                {{ item.key }} · {{ item.offset }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+      @if (property() && draft().type === 'modify-property') {
+        <div class="current">
+          <strong>Current JSON value</strong>
+          <pre tabindex="0">{{ property()?.current }}</pre>
+        </div>
+      } @else if (draft().type === 'rename' && element()) {
+        <div class="current">
+          <strong>Current identifier</strong>
+          <p>
+            <code>{{ element()?.identifier }}</code>
+          </p>
+        </div>
+      }
+      @if (draft().type === 'rename') {
+        <label
+          >Proposed identifier<input
+            type="text"
+            [value]="draft().proposedValue"
+            #identifier
+            (input)="update({ proposedValue: identifier.value })"
+        /></label>
+      } @else if (draft().type !== 'remove') {
+        <label
+          >{{
+            draft().type === 'modify-property' ? 'Proposed JSON value' : 'Proposed value (optional)'
+          }}
+          <textarea
+            rows="2"
+            [value]="draft().proposedValue"
+            #value
+            (input)="update({ proposedValue: value.value })"
+          ></textarea>
+        </label>
+      }
+      <label class="wide"
+        >Change description<textarea
+          rows="2"
+          [value]="draft().description"
+          #description
+          (input)="update({ description: description.value })"
+        ></textarea>
+      </label>
+    </div>
+    <div class="limits">
+      <label
+        >Exploration depth
+        <select #depth (change)="update({ depth: +depth.value })">
+          @for (value of [1, 2, 3, 4, 5]; track value) {
+            <option [value]="value" [selected]="draft().depth === value">{{ value }}</option>
+          }
+        </select>
+      </label>
+      <label
+        >Node limit
+        <select #nodes (change)="update({ maxNodes: +nodes.value })">
+          @for (value of [15, 40, 80]; track value) {
+            <option [value]="value" [selected]="draft().maxNodes === value">{{ value }}</option>
+          }
+        </select>
+      </label>
+      <label
+        >Reference limit
+        <select #edges (change)="update({ maxEdges: +edges.value })">
+          @for (value of [30, 80, 160]; track value) {
+            <option [value]="value" [selected]="draft().maxEdges === value">{{ value }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    @if (error()) {
+      <p class="notice" role="alert">{{ error() }}</p>
+    }
+    <div class="actions">
+      <button class="primary" type="submit">Analyze Impact</button>
+      <button type="button" (click)="reset()">Reset Proposal</button>
+    </div>
+  </form>
+} @else {
+  <section class="panel empty">
+    <h2>No model open</h2>
+    <p>Import a model to analyze a proposal.</p>
+    <a routerLink="/model-explorer">Open Model Explorer</a>
+  </section>
+}
+
+@if (result(); as analysis) {
+  <section aria-labelledby="results-title" class="results">
+    <h2 id="results-title">Analysis results</h2>
+    <p class="muted">
+      Reference findings describe hypothetical resolution. Related elements and tests are candidates
+      for review.
+    </p>
+    @if (analysis.graph.omitted.depth || analysis.graph.omitted.limit || analysis.unplotted) {
+      <p class="notice" role="status">
+        Results are bounded by depth and size. {{ analysis.graph.omitted.depth }} encountered
+        bindings beyond depth, {{ analysis.graph.omitted.limit }} omitted by limits, and
+        {{ analysis.unplotted }} integrity findings partly or wholly outside the graph.
+      </p>
+    }
+    <nav class="tabs" aria-label="Analysis result views">
+      @for (view of views; track view) {
+        <button
+          type="button"
+          [attr.aria-pressed]="resultView() === view"
+          (click)="resultView.set(view)"
+        >
+          {{ view }}
+        </button>
+      }
+    </nav>
+    @if (analysis.resolutionGaps) {
+      <p class="notice">
+        {{ analysis.resolutionGaps }} review findings identify unresolved, ambiguous, unsupported or
+        unbound declarations. They limit what the traversal can establish.
+      </p>
+    }
+    @switch (resultView()) {
+      @case ('Overview') {
+        <dl class="counts" aria-label="Separate analysis counts">
+          <div>
+            <dt>Reference integrity findings</dt>
+            <dd>{{ analysis.integrity.findings.length }}</dd>
+          </div>
+          <div>
+            <dt>Direct reference candidates</dt>
+            <dd>{{ analysis.directCount }}</dd>
+          </div>
+          <div>
+            <dt>Indirect reference candidates</dt>
+            <dd>{{ analysis.related.length - analysis.directCount }}</dd>
+          </div>
+          <div>
+            <dt>Verification candidates</dt>
+            <dd>{{ analysis.verification.length }}</dd>
+          </div>
+          <div>
+            <dt>Manual review findings</dt>
+            <dd>{{ analysis.review.length }}</dd>
+          </div>
+        </dl>
+        <p class="muted">
+          Categories can overlap. Verification candidates are also related elements.
+        </p>
+        <section class="panel">
+          <h3>Reference integrity</h3>
+          @if (analysis.integrity.removedDeclarations) {
+            <p>
+              {{ analysis.integrity.removedDeclarations }} compared declaration(s) lie inside the
+              removed subtree and would leave with it.
+            </p>
+          }
+          @for (finding of analysis.integrity.findings; track finding) {
+            <article>
+              <strong>{{ finding.rule }}</strong>
+              <p>{{ finding.explanation }}</p>
+              @if (finding.kind === 'reference') {
+                <p>
+                  <code>{{ finding.reference.identifier }}</code> ·
+                  {{ readableStatus(finding.before.resolution) }} →
+                  {{ readableStatus(finding.after.resolution) }}
+                </p>
+                <p>
+                  Property <code>{{ finding.reference.property }}</code> ·
+                  <a
+                    routerLink="/model-explorer"
+                    [queryParams]="referenceParams(finding.reference.offset)"
+                    ><code>{{ finding.reference.sourcePath }}</code></a
+                  >
+                </p>
+                @for (source of finding.reference.sources; track source.identityOffset) {
+                  <p>
+                    Source
+                    <a routerLink="/dependencies" [queryParams]="paramsFor(source)">{{
+                      source.identifier
+                    }}</a>
+                  </p>
+                }
+                <div class="grid">
+                  <div>
+                    <strong>Current matches</strong>
+                    @for (match of finding.before.candidates; track match.identityOffset) {
+                      <div>
+                        <a routerLink="/model-explorer" [queryParams]="modelParams(match)"
+                          >{{ match.identifier }} · <code>{{ match.path }}</code></a
+                        >
+                      </div>
+                    } @empty {
+                      <p>None</p>
+                    }
+                  </div>
+                  <div>
+                    <strong>Hypothetical matches</strong>
+                    @for (match of finding.after.candidates; track match.identityOffset) {
+                      <div>
+                        <a routerLink="/model-explorer" [queryParams]="modelParams(match)"
+                          >{{ match.identifier }} · <code>{{ match.path }}</code></a
+                        >
+                      </div>
+                    } @empty {
+                      <p>None</p>
+                    }
+                  </div>
+                </div>
+              } @else {
+                <p>
+                  Proposed identifier <code>{{ finding.element.identifier }}</code>
+                </p>
+                @for (match of finding.conflicts; track match.identityOffset) {
+                  <p>
+                    <a routerLink="/model-explorer" [queryParams]="modelParams(match)"
+                      ><code>{{ match.path }}</code></a
+                    >
+                    · character {{ match.identityOffset + (store.model()?.offset ?? 0) }}
+                  </p>
+                }
+              }
+            </article>
+          } @empty {
+            <p class="muted">
+              No deterministic reference integrity changes found for this proposal.
+            </p>
+          }
+        </section>
+        <section class="panel">
+          <h3>Manual review</h3>
+          @for (finding of analysis.review; track finding) {
+            <article>
+              <strong>{{ finding.rule }}</strong>
+              <p>{{ finding.explanation }}</p>
+              @if (finding.reference; as reference) {
+                <a routerLink="/model-explorer" [queryParams]="referenceParams(reference.offset)"
+                  ><code>{{ reference.sourcePath }}</code></a
+                >
+              } @else if (finding.element; as owner) {
+                <a routerLink="/model-explorer" [queryParams]="modelParams(owner)"
+                  ><code>{{ owner.path }}</code></a
+                >
+              }
+            </article>
+          } @empty {
+            <p class="muted">No additional limitations were identified in this traversal.</p>
+          }
+        </section>
+      }
+      @case ('Related Elements') {
+        <section class="panel">
+          <h3>Related elements</h3>
+          <div class="grid">
+            <label
+              >Search related elements<input
+                type="search"
+                [value]="relatedQuery()"
+                #relatedSearch
+                (input)="relatedQuery.set(relatedSearch.value)"
+            /></label>
+            <label
+              >Classification
+              <select
+                #classificationSelect
+                (change)="classification.set(classificationSelect.value)"
+              >
+                <option value="" [selected]="classification() === ''">All candidates</option>
+                <option value="direct" [selected]="classification() === 'direct'">Direct</option>
+                <option value="indirect" [selected]="classification() === 'indirect'">
+                  Indirect
+                </option>
+              </select>
+            </label>
+          </div>
+          @for (candidate of related(); track candidate.element.identityOffset) {
+            <article>
+              <strong
+                >{{ candidate.element.identifier
+                }}{{ candidate.element.name ? ' · ' + candidate.element.name : '' }}</strong
+              >
+              <p>
+                {{ candidate.element.category }} · {{ readableStatus(candidate.element.context) }} ·
+                {{ readableStatus(candidate.classification) }} · {{ candidate.distance }} hop(s) ·
+                {{ candidate.directions }}
+              </p>
+              <p>{{ candidate.rule }}. {{ candidate.explanation }}</p>
+              <ng-container
+                *ngTemplateOutlet="elementLinks; context: { $implicit: candidate.element }"
+              />
+              <ng-container
+                *ngTemplateOutlet="
+                  trace;
+                  context: {
+                    $implicit: candidate.directReferences.length
+                      ? candidate.directReferences
+                      : candidate.path,
+                  }
+                "
+              />
+            </article>
+          } @empty {
+            <p class="muted">No related elements match this view.</p>
+          }
+        </section>
+      }
+      @case ('Impact Graph') {
+        <section class="panel">
+          <h3>Impact Graph</h3>
+          <p>
+            Arrows show current declarations. Integrity markers indicate references or occurrences
+            involved in the simulation.
+          </p>
+          <ul class="legend" aria-label="Impact Graph legend">
+            <li class="focus-mark">Proposal target</li>
+            <li class="integrity-mark">Integrity finding</li>
+            <li class="direct-mark">Direct reference candidate</li>
+            <li class="indirect-mark">Indirect reference candidate</li>
+            <li class="diagnostic-mark">Diagnostic endpoint</li>
+          </ul>
+          <div class="actions">
+            <button type="button" (click)="canvas.zoom(1.25)">Zoom in</button
+            ><button type="button" (click)="canvas.zoom(0.8)">Zoom out</button>
+            <button type="button" (click)="canvas.fit()">Fit graph</button
+            ><button type="button" (click)="canvas.reset()">Reset view</button>
+          </div>
+          <studio-dependency-canvas
+            #canvas
+            [graph]="analysis.graph"
+            [focus]="analysis.proposal.element.identityOffset"
+            [colors]="colors"
+            [annotations]="annotations()"
+            [selected]="graphSelection()"
+            (pick)="graphSelection.set($event)"
+          />
+          <label
+            >Inspect a visible node or edge
+            <select #graphSelect (change)="graphSelection.set(graphSelect.value)">
+              @for (node of analysis.graph.nodes; track node.identityOffset) {
+                <option
+                  [value]="graphNodeId(node.identityOffset)"
+                  [selected]="graphSelection() === graphNodeId(node.identityOffset)"
+                >
+                  {{ node.identifier }} · {{ node.category }} · {{ node.identityOffset }}
+                </option>
+              }
+              @for (edge of analysis.graph.edges; track edge.id) {
+                <option [value]="edge.id" [selected]="graphSelection() === edge.id">
+                  {{ edge.source.identifier }} →
+                  {{ edge.target?.identifier || edge.reference.identifier }} ·
+                  {{ edge.reference.property }} · {{ edge.reference.offset }}
+                </option>
+              }
+            </select>
+          </label>
+          @if (graphNode(); as node) {
+            <article>
+              <h4>{{ node.identifier }}{{ node.name ? ' · ' + node.name : '' }}</h4>
+              <p>
+                {{ node.category }} · {{ readableStatus(node.context) }} ·
+                <code>{{ node.path }}</code>
+              </p>
+              <ng-container *ngTemplateOutlet="elementLinks; context: { $implicit: node }" />
+            </article>
+          } @else if (graphEdge(); as edge) {
+            <article>
+              <h4>{{ edge.reference.property }}</h4>
+              <p>
+                {{ edge.source.identifier }} →
+                {{ edge.target?.identifier || edge.reference.identifier }} ·
+                {{ readableStatus(edge.reference.resolution) }}
+              </p>
+              <a routerLink="/model-explorer" [queryParams]="referenceParams(edge.reference.offset)"
+                ><code>{{ edge.reference.sourcePath }}</code></a
+              >
+              @if (analysis.integrityEdges.has(edge.id)) {
+                <p>This declaration has a hypothetical integrity finding in Overview.</p>
+              }
+            </article>
+          }
+        </section>
+      }
+      @case ('Verification') {
+        <section class="panel">
+          <h3>Candidate tests for review</h3>
+          @for (item of analysis.verification; track item.candidate.element.identityOffset) {
+            <article>
+              <strong
+                >{{ item.candidate.element.identifier }} ·
+                {{
+                  item.candidate.element.description ||
+                    item.candidate.element.name ||
+                    'Verification test'
+                }}</strong
+              >
+              <p>{{ item.candidate.explanation }}</p>
+              <p>Declared status {{ item.candidate.element.status?.value || 'Unavailable' }}</p>
+              <ng-container
+                *ngTemplateOutlet="elementLinks; context: { $implicit: item.candidate.element }"
+              />
+              <ng-container
+                *ngTemplateOutlet="trace; context: { $implicit: item.candidate.path }"
+              />
+              <h4>Existing verified outcomes</h4>
+              @for (outcome of item.verifiedOutcomes; track $index) {
+                <p>
+                  <code>{{ outcome.property }}</code> · {{ outcome.value }}
+                </p>
+              } @empty {
+                <p class="muted">No recognized verified outcome is recorded for this candidate.</p>
+              }
+            </article>
+          } @empty {
+            <p class="notice">
+              Verification coverage is unknown. This analysis found no explicitly connected
+              verification scenarios within its scope.
+            </p>
+          }
+        </section>
+      }
+    }
+  </section>
+}
+
+<ng-template #elementLinks let-element>
+  <div class="links">
+    <a routerLink="/model-explorer" [queryParams]="modelParams(element)">Model Explorer</a>
+    <a routerLink="/dependencies" [queryParams]="paramsFor(element)">Reference Explorer</a>
+    <a routerLink="/dependencies/graph" [queryParams]="paramsFor(element)">Dependency Graph</a>
+  </div>
+</ng-template>
+<ng-template #trace let-steps>
+  <ol class="trace">
+    @for (step of steps; track step.edge.id) {
+      <li>
+        {{ step.from.identifier }} {{ step.direction === 'incoming' ? '←' : '→' }}
+        {{ step.to.identifier }} · <code>{{ step.edge.reference.property }}</code> ·
+        {{ readableStatus(step.edge.reference.resolution) }}
+        <a routerLink="/model-explorer" [queryParams]="referenceParams(step.edge.reference.offset)"
+          ><code>{{ step.edge.reference.sourcePath }}</code></a
+        >
+      </li>
+    }
+  </ol>
+</ng-template>

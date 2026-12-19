@@ -18,6 +18,12 @@ import { RouterLink } from '@angular/router';
         [attr.aria-current]="view() === 'graph' ? 'page' : null"
         >Dependency Graph</a
       >
+      <a
+        routerLink="/dependencies/impact"
+        [queryParams]="params()"
+        [attr.aria-current]="view() === 'impact' ? 'page' : null"
+        >Change Impact Analysis</a
+      >
     </nav>
   `,
   styles: `
@@ -47,6 +53,6 @@ import { RouterLink } from '@angular/router';
   `,
 })
 export class DependencyViews {
-  readonly view = input.required<'references' | 'graph'>();
+  readonly view = input.required<'references' | 'graph' | 'impact'>();
   readonly params = input<{ revision: number; element: number } | null>(null);
 }
