@@ -1,0 +1,216 @@
+@let model = store.model();
+@let status = store.status();
+<header class="page-heading">
+  <div>
+    <h1>Model Explorer</h1>
+    <p>Inspect a JFramework Model and its original JSON.</p>
+  </div>
+  <div class="actions">
+    <input
+      type="file"
+      accept=".json,application/json"
+      hidden
+      #fileInput
+      (change)="selectFile(fileInput)"
+    />
+    <button type="button" class="button primary" (click)="fileInput.click()" #importButton>
+      {{ model ? 'Import another model' : 'Import model' }}
+    </button>
+    @if (model || status.kind === 'reading') {
+      <button type="button" class="button" (click)="closeModel(importButton)">
+        {{ model ? 'Close model' : 'Cancel import' }}
+      </button>
+    }
+  </div>
+</header>
+
+@if (status.kind === 'reading') {
+  <p role="status" class="notice">Reading {{ status.file.name }}…</p>
+} @else if (status.kind === 'failed') {
+  <section class="notice error" role="alert">
+    <strong>Could not import {{ status.file.name }}</strong>
+    @for (issue of status.issues; track issue.message) {
+      <p>{{ issue.message }}</p>
+    }
+    @if (model) {
+      <p>{{ model.file.name }} is still open.</p>
+    }
+  </section>
+}
+
+@if (model) {
+  <section class="model-bar" aria-label="Current model">
+    <div class="file-icon" aria-hidden="true">{{ '{ }' }}</div>
+    <div class="file-title">
+      <strong>{{ model.file.name }}</strong>
+      <p>Read-only · {{ model.file.size }} bytes</p>
+    </div>
+    <span class="loaded" role="status">Model loaded</span>
+  </section>
+  @if (model.issues.length) {
+    <section class="notice warning" aria-label="Structural warnings">
+      <strong>Structural warnings</strong>
+      <ul>
+        @for (issue of model.issues; track issue.message) {
+          <li>{{ issue.message }}</li>
+        }
+      </ul>
+    </section>
+  }
+  <section class="view-card" aria-label="Model views">
+    <div class="tabs" role="tablist" aria-label="Model views" #tabList>
+      @for (tab of views; track tab.id; let i = $index) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'tab-' + tab.id"
+          [attr.aria-controls]="'panel-' + tab.id"
+          [attr.aria-selected]="view() === tab.id"
+          [attr.tabindex]="view() === tab.id ? 0 : -1"
+          (click)="selectView(tab.id)"
+          (keydown)="switchTab($event, i, tabList)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    @for (tab of views; track tab.id) {
+      <section
+        [id]="'panel-' + tab.id"
+        [attr.aria-labelledby]="'tab-' + tab.id"
+        role="tabpanel"
+        [hidden]="view() !== tab.id"
+        tabindex="0"
+        class="tab-panel"
+      >
+        @if (view() === tab.id) {
+          @switch (tab.id) {
+            @case ('overview') {
+              <h2>Model overview</h2>
+              <dl class="overview-grid">
+                @for (field of model.metadata; track field.node.offset) {
+                  <div>
+                    <dt>{{ field.label }}</dt>
+                    @if (field.node.type === 'object' || field.node.type === 'array') {
+                      <dd>
+                        <pre>{{ rawValue(model, field.node) }}</pre>
+                      </dd>
+                    } @else {
+                      <dd>{{ displayValue(model, field.node) }}</dd>
+                    }
+                  </div>
+                }
+                <div>
+                  <dt>File name</dt>
+                  <dd>{{ model.file.name }}</dd>
+                </div>
+                <div>
+                  <dt>File size</dt>
+                  <dd>{{ model.file.size }} bytes</dd>
+                </div>
+              </dl>
+            }
+            @case ('explorer') {
+              @for (current of [model]; track current) {
+                <studio-model-tree [model]="current" />
+              }
+            }
+            @case ('statistics') {
+              @if (statistics(); as stats) {
+                <h2>Model statistics</h2>
+                <dl class="statistics-summary">
+                  <div>
+                    <dt>Top-level sections</dt>
+                    <dd>{{ stats.sections.length }}</dd>
+                  </div>
+                  <div>
+                    <dt>Objects</dt>
+                    <dd>{{ stats.objects }}</dd>
+                  </div>
+                  <div>
+                    <dt>Arrays</dt>
+                    <dd>{{ stats.arrays }}</dd>
+                  </div>
+                  <div>
+                    <dt>Identifiable objects</dt>
+                    <dd>{{ stats.identifiable }}</dd>
+                  </div>
+                </dl>
+                <div class="stat-tables">
+                  <section>
+                    <h3>Values per section</h3>
+                    <p>Each total includes the section and every nested JSON value.</p>
+                    <table aria-label="Values per section">
+                      <thead>
+                        <tr>
+                          <th scope="col">Section</th>
+                          <th scope="col">Values</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (section of stats.sections; track section.node.offset) {
+                          <tr>
+                            <th scope="row">{{ section.key === '' ? '""' : section.key }}</th>
+                            <td>{{ section.count }}</td>
+                          </tr>
+                        } @empty {
+                          <tr>
+                            <td colspan="2">No top-level sections.</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </section>
+                  <section>
+                    <h3>Objects by status</h3>
+                    <p>Grouped by directly declared status text.</p>
+                    <table aria-label="Objects by status">
+                      <thead>
+                        <tr>
+                          <th scope="col">Status</th>
+                          <th scope="col">Objects</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (group of stats.statuses; track group.label) {
+                          <tr>
+                            <th scope="row">{{ group.label }}</th>
+                            <td>{{ group.count }}</td>
+                          </tr>
+                        } @empty {
+                          <tr>
+                            <td colspan="2">No explicit statuses found.</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </section>
+                </div>
+              }
+            }
+            @case ('raw') {
+              <div class="raw-heading">
+                <h2>Original JSON</h2>
+                <button type="button" class="button" (click)="copyJson()">Copy JSON</button>
+              </div>
+              <p class="copy-status" role="status">{{ copyStatus() }}</p>
+              <pre class="raw-json" tabindex="0" aria-label="Original imported JSON">{{
+                model.text
+              }}</pre>
+            }
+          }
+        }
+      </section>
+    }
+  </section>
+} @else {
+  <section class="empty">
+    <div class="file-icon" aria-hidden="true">{{ '{ }' }}</div>
+    <h2>No model open</h2>
+    <p>
+      Choose a local JFramework JSON file to inspect its metadata, structure and original contents.
+      The file stays in this browser session.
+    </p>
+  </section>
+}

@@ -102,7 +102,6 @@ describe('JFramework Studio', () => {
   it.each([
     ['/projects', 'Projects'],
     ['/analysis', 'Analysis'],
-    ['/model-explorer', 'Model Explorer'],
     ['/dependencies', 'Dependencies'],
     ['/developer-intent', 'Developer Intent'],
     ['/validation', 'Validation'],
@@ -115,6 +114,19 @@ describe('JFramework Studio', () => {
     await fixture.whenStable();
     expect(page.querySelector('main h1')?.textContent).toBe(title);
     expect(page.querySelector('main')?.textContent).toContain('Planned functionality');
+  });
+
+  it('opens the Model Explorer from the shared navigation', async () => {
+    await initialize();
+    const finished = navigationFinished();
+    page.querySelector<HTMLAnchorElement>('nav a[href="/model-explorer"]')!.click();
+    await finished;
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('Model Explorer');
+    expect(page.querySelector('main')?.textContent).toContain('No model open');
+    expect(page.querySelector('nav [aria-current="page"]')?.textContent).toContain(
+      'Model Explorer',
+    );
   });
 
   it('renders all seven fundamental principles and the highlighted statement', async () => {

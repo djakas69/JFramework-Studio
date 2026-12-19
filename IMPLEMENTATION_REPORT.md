@@ -1,6 +1,29 @@
-# JFramework Studio MVP 01 implementation report
+# JFramework Studio implementation report
 
-## Delivered
+## MVP 02 · Model import and inspection
+
+Model Explorer now imports local UTF-8 JSON and provides Overview, Explorer, Statistics and Raw JSON views. Its application-level signal store holds the raw text and a source-backed, read-only JSON tree. Import failures retain the previous model. Closing a model clears it immediately and cancels any in-flight replacement. The existing Home page, shell and eight other planned feature routes carry forward.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed on Node.js 24.24.0 and npm 11.21.3 |
+| `npm test -- --watch=false` | 38 tests passed, including MVP 01 regressions and synthetic model tests |
+| Local Chrome on Windows | Imported the supplied reference and verified Overview, 22 top-level sections, tree search and selection, statistics, raw text display and model closure. Checked for horizontal overflow at 1440, 390 and 320 px |
+
+### Decisions and limits
+
+- The importer uses `jsonc-parser` in strict JSON mode for a read-only syntax tree with source offsets. This preserves duplicate keys, numeric token text and unsupported fields in the inspection views. The original decoded input supplies Raw JSON and clipboard copy.
+- Validation uses an object root, observed section names and optional metadata as structural hints. Unfamiliar object structures open with warnings. Formal schema and semantic validation are deferred.
+- The reference has a feature label and no explicit application name. Overview shows the feature label as supplied. The reference stayed outside the repository and automated tests use synthetic files.
+- The application retains the model in browser memory until it is closed, replaced or the page lifecycle ends. Browser verification covered Chrome on Windows.
+
+See [Model structure analysis](MODEL_STRUCTURE_ANALYSIS.md) for the observed structure and [Architecture](ARCHITECTURE.md) for the counting rules.
+
+## MVP 01 · Application shell and Home
+
+### Delivered
 
 - Standalone Angular 22 application with strict TypeScript and template checking, Angular Router and SCSS.
 - Responsive light shell with a header, collapsible sidebar, current-page indication, main content and footer.
@@ -8,7 +31,7 @@
 - Nine planned feature routes with their own URLs and a shared placeholder.
 - Setup instructions, architecture notes and a reproducible npm lockfile.
 
-## Verification
+### Verification
 
 | Check | Result |
 | --- | --- |
@@ -19,7 +42,7 @@
 
 The Home link initially lacked the current-page marker. Using a root URL for that link fixed exact route matching, and automated and browser checks both cover the marker.
 
-## Decisions and limitations
+### Decisions and limitations
 
 - The sidebar collapses by default at 760 px and below. An unknown URL returns to Home. The optimized component stylesheet warning threshold is 7 kB to accommodate the responsive HTML and CSS diagrams.
 - The migration results displayed on Home come from the supplied brief. The 15 backend tests cited there belong to the migration proof of concept. This MVP's separate 15-test suite covers the Angular application.
