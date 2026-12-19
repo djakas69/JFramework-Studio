@@ -155,3 +155,11 @@ pre {
     grid-template-columns: 1fr;
   }
 }
+.dependency-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin-top: 0.65rem;
+  font-size: 0.82rem;
+  color: var(--teal);
+}

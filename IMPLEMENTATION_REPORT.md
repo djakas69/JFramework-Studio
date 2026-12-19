@@ -1,5 +1,18 @@
 # JFramework Studio implementation report
 
+## MVP 04 · Graphical dependency visualization
+
+Dependencies now contains Reference Explorer and Dependency Graph. The graph starts with a chosen focus and shows explicit indexed references with directed arrows, parallel edges, and labeled diagnostic endpoints. It supports depth, direction, filters, graph limits, node expansion, zoom, pan and navigation to the selected occurrence in either explorer. Its graph data is read-only and derived from the existing indexes.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed |
+| `npm test -- --watch=false` | 58 tests passed, including MVP 01–03 regressions |
+| Chrome on Windows | Verified the supplied model's drawn parallel edges, canvas node and edge selection, zoom, fitting, cross-view selection and layout at 1440, 390 and 320 px |
+| Synthetic 6,000-element fixture | Generated and rendered 40 visible nodes and 39 edges under the default caps. Reported 5,960 locally encountered references hidden by the limits |
+
+Cytoscape.js 3.35.1 adds one MIT-licensed package. The supplied model was read from its original location and was neither modified nor copied into the repository. Unsupported non-semantic links remain in Reference Explorer. No known functional deviations from MVP 04 remain. See [Dependency graph design](DEPENDENCY_GRAPH_DESIGN.md) for traversal assumptions, library tradeoffs, and measured timings.
+
 ## MVP 03 · Semantic model index and Reference Explorer
 
 Dependencies now opens a searchable, filterable Reference Explorer with element details, directed references, diagnostics and source navigation into Model Explorer. The model stays read-only. Model Explorer adds readable status and size formatting, labeled frontend and backend technology values, and identity-aware tree labels.

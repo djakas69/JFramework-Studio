@@ -11,11 +11,11 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/layout/` | Header, collapsible sidebar and footer |
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
 | `src/app/features/model-explorer/` | Import and inspection views, hierarchy, search and structural statistics |
-| `src/app/features/dependencies/` | Read-only Reference Explorer and targeted diagnostics |
+| `src/app/features/dependencies/` | Read-only Reference Explorer, targeted diagnostics, bounded graph projection and Cytoscape rendering |
 | Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
 
-The root component owns shell layout and navigation visibility. The sidebar starts open above 760 px and collapsed at narrower widths, with independent toggle state for each layout. A successful navigation on a narrow screen closes the sidebar and moves focus to the main content. Angular Router marks the current link and lazy-loads Home, Model Explorer, Reference Explorer and the shared placeholder. Unknown paths return to Home.
+The root component owns shell layout and navigation visibility. The sidebar starts open above 760 px and collapsed at narrower widths, with independent toggle state for each layout. A successful navigation on a narrow screen closes the sidebar and moves focus to the main content. Angular Router marks the current link and lazy-loads Home, Model Explorer, the two Dependencies views and the shared placeholder. Unknown paths return to Home.
 
 ## Model and system boundaries
 
@@ -41,6 +41,10 @@ Semantic links are scoped by the target category and current or historical conte
 
 Model Explorer links carry the source offset and the store's in-memory import revision. These parameters allow the selected occurrence to be opened even when the JSON path is shared. A stale revision cannot select a node in a replacement model. Status, file size and element labels are formatted for presentation. The underlying JSON tree and raw source remain unchanged.
 
+## Dependency graph
+
+`projectDependencies` derives occurrence-keyed adjacency lists from `SemanticModel.index`. `focusDependencies` applies cycle-safe, bounded traversal and filters to build the visible graph. The Angular graph page owns focus, filters, expansion roots and selection for the active revision. Its canvas component owns the library instance, layout and camera. The two dependency routes and Model Explorer exchange revision-checked offsets. Traversal reports reference reachability from the existing index. See [Dependency graph design](DEPENDENCY_GRAPH_DESIGN.md).
+
 ## Statistics definitions
 
 | Metric | Calculation |
@@ -54,4 +58,4 @@ Model Explorer links carry the source offset and the store's in-memory import re
 
 ## Verification
 
-The Angular CLI test target uses Vitest with jsdom. Tests cover the shell, routes, Home content, the signal store, parsing and validation, hierarchy, statistics, semantic indexing, scoped resolution, and interactions in both explorers. Automated model tests use synthetic JSON.
+The Angular CLI test target uses Vitest with jsdom. Tests cover the shell, routes, Home content, the signal store, parsing and validation, hierarchy, statistics, semantic indexing, scoped resolution, graph projection and traversal, and navigation between the model and dependency views. Automated model tests use synthetic JSON. Chrome checks exercise the canvas renderer with the supplied reference.
