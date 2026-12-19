@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { inspectModel } from '../../core/model/model-import';
-import { jsonPath, modelStatistics, searchModel, walkModel } from './model-inspection';
+import { jsonPath, walkModel } from '../../core/model/model-location';
+import { modelStatistics, searchModel } from './model-inspection';
 
 const text = `{
   "architectureModel": [{"id":"S-1","name":"Example","status":"ready"}, {"originalId":"S-2","status":"ready"}],

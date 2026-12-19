@@ -7,18 +7,19 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | Location | Responsibility |
 | --- | --- |
 | `src/app/core/` | Navigation sequence and shared route labels |
-| `src/app/core/model/` | Application-level signals store, strict JSON parsing, structural checks and source-backed model types |
+| `src/app/core/model/` | Application-level signals store, strict parsing, structural checks, source locations and derived semantic and reference indexes |
 | `src/app/layout/` | Header, collapsible sidebar and footer |
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
-| `src/app/features/model-explorer/` | Import and inspection views, hierarchical traversal, search and structural statistics |
+| `src/app/features/model-explorer/` | Import and inspection views, hierarchy, search and structural statistics |
+| `src/app/features/dependencies/` | Read-only Reference Explorer and targeted diagnostics |
 | Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
 
-The root component owns shell layout and navigation visibility. The sidebar starts open above 760 px and collapsed at narrower widths, with independent toggle state for each layout. A successful navigation on a narrow screen closes the sidebar and moves focus to the main content. Angular Router marks the current link and lazy-loads Home, Model Explorer and the shared placeholder. Unknown paths return to Home.
+The root component owns shell layout and navigation visibility. The sidebar starts open above 760 px and collapsed at narrower widths, with independent toggle state for each layout. A successful navigation on a narrow screen closes the sidebar and moves focus to the main content. Angular Router marks the current link and lazy-loads Home, Model Explorer, Reference Explorer and the shared placeholder. Unknown paths return to Home.
 
 ## Model and system boundaries
 
-The JFramework JSON Model is the Primary Source of Information for modeled applications. MVP 02 implements read-only inspection. The Home page's copy and illustrations describe JFramework itself. Application-specific facts, interpretation and developer intent belong in the model workflow.
+The JFramework JSON Model is the Primary Source of Information for modeled applications. Studio derives its read-only inspection and reference views from that model. The Home page's copy and illustrations describe JFramework itself. Application-specific facts, interpretation and developer intent belong in the model workflow.
 
 Analysis algorithms are planned for the server side. Source integration components will send inputs to the planned JFramework API through an independent integration boundary. The presentation layer has no runtime dependency on a source language, repository provider or AI agent.
 
@@ -31,6 +32,14 @@ The browser reads UTF-8 bytes through the file input. The original decoded text 
 Overview reads metadata references from the snapshot. Explorer derives rows with parent references and uses source offsets for row identity. Search matches case-insensitive substrings of property names and scalar values, including the values of fields such as `id` and `name`. It keeps matching nodes and their ancestor branches visible. Object keys in the displayed JSON path use quoted bracket notation and array indices use numeric brackets. Repeated keys share a textual path and remain separate rows.
 
 Statistics derive from the same parsed tree. Raw JSON displays and copies the original text. The application stores models in memory and has no import endpoint, storage integration or background upload.
+
+## Semantic and reference indexes
+
+`SemanticModel.index` is a computed signal over the current loaded snapshot. It traverses source-backed JSON rows to collect identity occurrences, then applies explicit rules for references. The indexes rebuild on successful replacement and clear when the model closes. A failed import keeps the existing snapshot and indexes. Element and reference records retain source offsets, and incoming and outgoing queries use those occurrence identities. The Reference Explorer holds only filters and selection state.
+
+Semantic links are scoped by the target category and current or historical context. Provenance records have their own classifications. The Reference Explorer summary counts identity occurrences and well-formed semantic references. Its recognized total is the sum of resolved, unresolved and ambiguous references. Evidence, artifacts, lineage, external resources and unsupported candidates appear in details and diagnostics. See [Semantic model analysis](SEMANTIC_MODEL_ANALYSIS.md) and [Reference analysis](REFERENCE_ANALYSIS.md).
+
+Model Explorer links carry the source offset and the store's in-memory import revision. These parameters allow the selected occurrence to be opened even when the JSON path is shared. A stale revision cannot select a node in a replacement model. Status, file size and element labels are formatted for presentation. The underlying JSON tree and raw source remain unchanged.
 
 ## Statistics definitions
 
@@ -45,4 +54,4 @@ Statistics derive from the same parsed tree. Raw JSON displays and copies the or
 
 ## Verification
 
-The Angular CLI test target uses Vitest with jsdom. Tests cover the shell, routes, Home content, the signal store, parsing and validation, derived hierarchy and statistics, and interactions in Model Explorer. Automated model tests use synthetic JSON.
+The Angular CLI test target uses Vitest with jsdom. Tests cover the shell, routes, Home content, the signal store, parsing and validation, hierarchy, statistics, semantic indexing, scoped resolution, and interactions in both explorers. Automated model tests use synthetic JSON.

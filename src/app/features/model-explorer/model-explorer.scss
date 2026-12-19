@@ -105,6 +105,33 @@
   flex: 1 1 10rem;
   min-width: 0;
 }
+.file-name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.technologies,
+.model-status {
+  white-space: normal;
+}
+.technologies span {
+  display: block;
+  font-weight: 400;
+}
+.technologies details,
+.model-status details {
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+}
+.model-status code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+  color: var(--teal);
+}
 .loaded {
   background: #e5f5f2;
   color: #005e57;

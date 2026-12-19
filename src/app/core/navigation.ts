@@ -20,5 +20,7 @@ const features = [
   history,
 ] as const;
 
-export const plannedFeatures = features.filter((feature) => feature !== modelExplorer);
+export const plannedFeatures = features.filter(
+  (feature) => feature !== modelExplorer && feature !== dependencies,
+);
 export const navigation = [{ path: '', label: 'Home', icon: '⌂' }, ...features] as const;
