@@ -12,10 +12,11 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
 | `src/app/features/model-explorer/` | Import and inspection views, hierarchy, search and structural statistics |
 | `src/app/features/dependencies/` | Read-only Reference Explorer, targeted diagnostics, bounded graph projection and Cytoscape rendering |
+| `src/app/features/dependencies/impact/` | Transient proposal form, hypothetical identifier resolution, bounded review candidates and impact visualization |
 | Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
 
-The root component owns shell layout and navigation visibility. The sidebar starts open above 760 px and collapsed at narrower widths, with independent toggle state for each layout. A successful navigation on a narrow screen closes the sidebar and moves focus to the main content. Angular Router marks the current link and lazy-loads Home, Model Explorer, the two Dependencies views and the shared placeholder. Unknown paths return to Home.
+The root component owns shell layout and navigation visibility. The sidebar starts open above 760 px and collapsed at narrower widths, with independent toggle state for each layout. A successful navigation on a narrow screen closes the sidebar and moves focus to the main content. Angular Router marks the current link and lazy-loads Home, Model Explorer, the Dependencies views and the shared placeholder. Unknown paths return to Home.
 
 ## Model and system boundaries
 
@@ -45,6 +46,12 @@ Model Explorer links carry the source offset and the store's in-memory import re
 
 `projectDependencies` derives occurrence-keyed adjacency lists from `SemanticModel.index`. `focusDependencies` applies cycle-safe, bounded traversal and filters to build the visible graph. The Angular graph page owns focus, filters, expansion roots and selection for the active revision. Its canvas component owns the library instance, layout and camera. The two dependency routes and Model Explorer exchange revision-checked offsets. Traversal reports reference reachability from the existing index. See [Dependency graph design](DEPENDENCY_GRAPH_DESIGN.md).
 
+## Change impact analysis
+
+The third Dependencies view keeps a transient proposal and result keyed to the loaded revision. The impact engine reuses the Semantic Index, shared scoped reference resolver, dependency projection, breadth-first path records and canvas renderer. For a rename or removal it builds a hypothetical set of identities for the affected identifier buckets, leaving declarations and the original snapshot intact. It reports before-and-after resolution separately from reachable review candidates and declared verification outcomes.
+
+The impact graph shows original declared links with annotations for the proposal, integrity findings, and direct and indirect candidates. Bounds and unresolved or unsupported declarations are reported with the results. Follow-up links carry the same revision and source offsets used by the existing inspectors. See [Change impact analysis design](CHANGE_IMPACT_ANALYSIS_DESIGN.md).
+
 ## Statistics definitions
 
 | Metric | Calculation |
@@ -58,4 +65,4 @@ Model Explorer links carry the source offset and the store's in-memory import re
 
 ## Verification
 
-The Angular CLI test target uses Vitest with jsdom. Tests cover the shell, routes, Home content, the signal store, parsing and validation, hierarchy, statistics, semantic indexing, scoped resolution, graph projection and traversal, and navigation between the model and dependency views. Automated model tests use synthetic JSON. Chrome checks exercise the canvas renderer with the supplied reference.
+The Angular CLI test target uses Vitest with jsdom. Tests cover the shell, routes, Home content, the signal store, parsing and validation, hierarchy, statistics, semantic indexing, scoped resolution, graph traversal, and hypothetical impact outcomes and navigation. Automated model tests use synthetic JSON. Chrome checks exercise both graph views with the supplied reference.

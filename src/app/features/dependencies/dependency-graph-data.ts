@@ -41,6 +41,7 @@ export function projectDependencies(index: SemanticIndex) {
   const elements = new Map(index.elements.map((element) => [element.identityOffset, element]));
   const incoming = new Map<number, DependencyEdge[]>();
   const outgoing = new Map<number, DependencyEdge[]>();
+  const byReference = new Map<number, DependencyEdge[]>();
   const properties = new Set<string>();
   let withoutSource = 0;
   let incompatibleSources = 0;
@@ -78,12 +79,16 @@ export function projectDependencies(index: SemanticIndex) {
       properties.add(reference.property);
       add(outgoing, source, edge);
       if (edge.target) add(incoming, edge.target, edge);
+      const bindings = byReference.get(reference.offset);
+      if (bindings) bindings.push(edge);
+      else byReference.set(reference.offset, [edge]);
     }
   }
   return {
     elements,
     incoming,
     outgoing,
+    byReference,
     properties: [...properties].sort(),
     withoutSource,
     incompatibleSources,
@@ -101,6 +106,7 @@ export function focusDependencies(
   const diagnostics = new Set<string>();
   const hidden = new Map<string, 'filtered' | 'depth' | 'limit'>();
   const queue: { element: ModelElement; distance: number }[] = [];
+  const predecessors = new Map<number, DependencyStep>();
   let omittedExpansions = 0;
 
   function matches(element: ModelElement): boolean {
@@ -161,6 +167,12 @@ export function focusDependencies(
       if (neighbor && newNode) {
         nodes.set(neighbor.identityOffset, neighbor);
         queue.push({ element: neighbor, distance: distance + 1 });
+        predecessors.set(neighbor.identityOffset, {
+          from: element,
+          to: neighbor,
+          edge,
+          direction: edge.source === element ? 'outgoing' : 'incoming',
+        });
       } else if (!neighbor) {
         diagnostics.add(edge.id);
       }
@@ -186,5 +198,26 @@ export function focusDependencies(
     diagnosticCount: diagnostics.size,
     omitted,
     omittedExpansions,
+    predecessors,
   };
+}
+
+export interface DependencyStep {
+  readonly from: ModelElement;
+  readonly to: ModelElement;
+  readonly edge: DependencyEdge;
+  readonly direction: 'incoming' | 'outgoing';
+}
+
+export function dependencyPath(
+  predecessors: ReadonlyMap<number, DependencyStep>,
+  target: ModelElement,
+): readonly DependencyStep[] {
+  const path: DependencyStep[] = [];
+  let step = predecessors.get(target.identityOffset);
+  while (step) {
+    path.push(step);
+    step = predecessors.get(step.from.identityOffset);
+  }
+  return path.reverse();
 }

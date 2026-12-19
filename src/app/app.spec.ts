@@ -266,6 +266,71 @@ describe('JFramework Studio', () => {
     expect(page.querySelector('main')?.textContent).toContain('No model open');
   });
 
+  it('creates, inspects, resets and invalidates a transient impact proposal', async () => {
+    await initialize();
+    const store = TestBed.inject(ModelStore);
+    const text =
+      '{"developerIntent":{"proposals":[{"id":"SYN-A","name":"Example","relatedIntent":"SYN-B"},{"id":"SYN-B"}]}}';
+    await store.importFile(new File([text], 'impact-test.json'));
+    await router.navigateByUrl('/dependencies/impact');
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('Change Impact Analysis');
+    expect(page.querySelector('studio-sidebar [aria-current="page"]')?.textContent).toContain(
+      'Dependencies',
+    );
+
+    async function choose(label: string, value: string | number): Promise<void> {
+      const field = Array.from(page.querySelectorAll('label')).find((item) =>
+        item.textContent?.trim().startsWith(label),
+      )!;
+      const select = field.querySelector('select')!;
+      if (typeof value === 'number') select.selectedIndex = value;
+      else select.value = value;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    }
+
+    await choose('Model element', 2);
+    await choose('Change type', 'rename');
+    const input = page.querySelector<HTMLInputElement>('.proposal input[type=text]')!;
+    input.value = 'SYN-C';
+    input.dispatchEvent(new Event('input'));
+    const form = page.querySelector('form')!;
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    expect(page.querySelector('.counts dd')?.textContent).toBe('1');
+    expect(page.querySelector('.results')?.textContent).toContain('Resolved → Unresolved');
+    expect(store.model()?.text).toBe(text);
+
+    Array.from(page.querySelectorAll<HTMLButtonElement>('.tabs button'))
+      .find((button) => button.textContent?.trim() === 'Impact Graph')!
+      .click();
+    await fixture.whenStable();
+    expect(page.querySelector('studio-dependency-canvas')).not.toBeNull();
+    expect(page.querySelector('.legend')?.textContent).toContain('Integrity finding');
+
+    Array.from(form.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Reset Proposal')!
+      .click();
+    await fixture.whenStable();
+    expect(page.querySelector('#results-title')).toBeNull();
+    const selected = form.querySelector('select')!;
+    expect(selected.value).toBe('');
+
+    await choose('Model element', 1);
+    await choose('Change type', 'remove');
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    expect(page.querySelector('#results-title')).not.toBeNull();
+    await store.importFile(new File([text.replace('Example', 'Replacement')], 'replacement.json'));
+    await fixture.whenStable();
+    expect(page.querySelector('#results-title')).toBeNull();
+    expect(form.querySelector('select')?.value).toBe('');
+    store.close();
+    await fixture.whenStable();
+    expect(page.querySelector('main')?.textContent).toContain('No model open');
+  });
+
   it('renders the migration technologies, results and proof-of-concept status', async () => {
     await initialize();
     const section = page.querySelector('[aria-labelledby="poc-title"]')!;
