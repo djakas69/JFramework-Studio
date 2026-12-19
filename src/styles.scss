@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light;
+  --ink: #142a42;
+  --muted: #4e6279;
+  --teal: #00756b;
+  --line: #dce5ed;
+  --wash: #f5f8fb;
+  --header-height: 65px;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--wash);
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  line-height: 1.55;
+}
+button {
+  font: inherit;
+}
+a {
+  color: inherit;
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid #008479;
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+.eyebrow {
+  color: var(--teal);
+  font-weight: 750;
+  font-size: 0.73rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}

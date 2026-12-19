@@ -1,0 +1,167 @@
+<section class="hero" aria-labelledby="home-title">
+  <div>
+    <p class="eyebrow hero-label"><span></span> Model-driven software engineering</p>
+    <h1 id="home-title">JFramework Studio</h1>
+    <p class="hero-tagline">Understand. Model. Transform. Evolve.</p>
+    <p class="hero-description">
+      A model-driven approach to software development, modernization and complexity management.
+    </p>
+    <p class="hero-note">Manage software complexity independently of implementation technology.</p>
+  </div>
+  <div class="hero-diagram" aria-hidden="true">
+    <div class="diagram-inputs">
+      <span>Facts</span><span>Interpretation</span><span>Intent</span>
+    </div>
+    <div class="diagram-join"><i></i><i></i><i></i></div>
+    <div class="diagram-model">
+      <span>◇</span>
+      <div><strong>JFramework Model</strong><small>Primary Source of Information</small></div>
+    </div>
+    <div class="diagram-stem"></div>
+    <div class="diagram-output">Functional Verification</div>
+  </div>
+</section>
+
+<div class="intro-grid">
+  <section class="panel intro" aria-labelledby="what-title">
+    <h2 id="what-title">
+      <span class="section-icon" aria-hidden="true">◇</span>What is JFramework?
+    </h2>
+    <p>
+      JFramework is a language-independent, model-driven framework designed to help developers
+      understand, document, modernize and evolve software systems.
+    </p>
+    <p>
+      It introduces a structured application model that connects technical implementation, business
+      functionality, architecture, dependencies and developer intent independently of the underlying
+      programming language or technology.
+    </p>
+    <p class="callout">
+      The JFramework Model serves as the <strong>Primary Source of Information.</strong>
+    </p>
+  </section>
+  <section class="panel intro" aria-labelledby="why-title">
+    <h2 id="why-title"><span class="section-icon" aria-hidden="true">◎</span>Why JFramework?</h2>
+    <p>Modern software systems face increasingly complex challenges:</p>
+    <ul class="challenges">
+      @for (challenge of challenges; track challenge) {
+        <li>{{ challenge }}</li>
+      }
+    </ul>
+    <p>
+      JFramework aims to make software systems transparent, understandable, traceable and
+      manageable.
+    </p>
+  </section>
+</div>
+
+<section aria-labelledby="capabilities-title">
+  <div class="section-heading">
+    <h2 id="capabilities-title">Core Capabilities</h2>
+    <p>Planned capabilities</p>
+  </div>
+  <ul class="capabilities">
+    @for (capability of capabilities; track capability.title) {
+      <li class="panel">
+        <span class="section-icon" aria-hidden="true">{{ capability.icon }}</span>
+        <h3>{{ capability.title }}</h3>
+        <p>{{ capability.description }}</p>
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="panel detail" aria-labelledby="process-title">
+  <h2 id="process-title">How JFramework Works</h2>
+  <ol class="process">
+    @for (step of process; track step) {
+      <li [class.model]="step === 'JFramework Model'">
+        <span>{{ step }}</span>
+        @if (step === 'JFramework Model') {
+          <small>Primary Source of Information</small>
+        }
+      </li>
+    }
+  </ol>
+  <p class="callout">
+    <span aria-hidden="true">↶ </span><strong>Controlled feedback.</strong> Functional verification
+    results can lead to further refinement of the JFramework Model.
+  </p>
+</section>
+
+<section class="panel detail" aria-labelledby="principles-title">
+  <h2 id="principles-title">Fundamental Principles</h2>
+  <div class="principles">
+    <ol>
+      @for (principle of principles; track principle) {
+        <li>{{ principle }}</li>
+      }
+    </ol>
+    <blockquote>
+      Analysis tools establish facts.<br />
+      AI interprets their meaning.<br />
+      Developers define intent.<br />
+      <strong>JFramework connects all three.</strong>
+    </blockquote>
+  </div>
+</section>
+
+<section class="panel detail" aria-labelledby="integration-title">
+  <p class="eyebrow">Planned functionality</p>
+  <h2 id="integration-title">Source Integration Architecture</h2>
+  <p>Source integration components are independent of the server-side analysis implementation.</p>
+  <div class="sources">
+    <ol class="integration-flow" aria-label="Local source integration">
+      <li>Local Source Directory</li>
+      <li>JFramework.Analysis.Agent</li>
+      <li>JFramework API</li>
+    </ol>
+    <ol class="integration-flow" aria-label="GitHub source integration">
+      <li>GitHub Repository</li>
+      <li>JFramework GitHub Action</li>
+      <li>JFramework API</li>
+    </ol>
+  </div>
+  <ol class="integration-flow server-flow" aria-label="Server-side analysis and modeling">
+    <li>JFramework API</li>
+    <li>Server-side Analysis Engine</li>
+    <li>Extracted Facts</li>
+    <li>JFramework Studio</li>
+    <li class="model">JFramework Model</li>
+  </ol>
+</section>
+
+<section class="panel detail" aria-labelledby="poc-title">
+  <p class="eyebrow">Proof of Concept</p>
+  <h2 id="poc-title">Migration PoC 01 — WpfAlbasBook Login</h2>
+  <div class="poc-grid">
+    <div>
+      <h3>Original application</h3>
+      <ul class="stack">
+        <li>C#</li>
+        <li>WPF / XAML</li>
+        <li>.NET 6</li>
+        <li>Desktop application</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Migrated application</h3>
+      <ul class="stack">
+        <li>Java</li>
+        <li>Angular</li>
+        <li>Java 21</li>
+        <li>Web application</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Verified results</h3>
+  <ul class="verified">
+    @for (result of results; track result) {
+      <li>{{ result }}</li>
+    }
+  </ul>
+  <p class="callout">
+    <strong>Successful initial migration proof of concept.</strong> Further validation on more
+    complex applications is required.
+  </p>
+</section>

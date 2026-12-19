@@ -1,0 +1,10 @@
+<a class="skip-link" href="#main-content">Skip to main content</a>
+@let navigationOpen = compact() ? mobileNavigationOpen() : desktopNavigationOpen();
+<studio-header [expanded]="navigationOpen" (toggleNavigation)="toggleNavigation()" />
+<div class="shell" [class.navigation-closed]="!navigationOpen">
+  <studio-sidebar [hidden]="!navigationOpen" />
+  <div class="page">
+    <main id="main-content" tabindex="-1"><router-outlet /></main>
+    <studio-footer />
+  </div>
+</div>

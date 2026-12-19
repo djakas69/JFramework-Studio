@@ -1,0 +1,40 @@
+.shell {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: calc(100dvh - var(--header-height));
+}
+.shell.navigation-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.page {
+  width: min(100%, 1280px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding: clamp(1rem, 3vw, 2.45rem);
+  padding-bottom: 0;
+}
+main {
+  flex: 1;
+  min-width: 0;
+}
+.skip-link {
+  position: fixed;
+  top: 0.4rem;
+  left: 0.4rem;
+  z-index: 4;
+  transform: translateY(-160%);
+  color: white;
+  background: var(--ink);
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+}
+.skip-link:focus {
+  transform: none;
+}
+@media (max-width: 760px) {
+  .shell {
+    display: block;
+  }
+}
