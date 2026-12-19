@@ -1,0 +1,91 @@
+<div class="workspace">
+  <section class="tree-pane" aria-labelledby="tree-title">
+    <div class="pane-heading">
+      <h2 id="tree-title">Model structure</h2>
+      <label for="model-search">Search model</label>
+      <input
+        id="model-search"
+        type="search"
+        placeholder="Key, ID, name or value"
+        [value]="query()"
+        (input)="setQuery(searchInput.value)"
+        #searchInput
+      />
+      <div class="tree-actions">
+        <button type="button" (click)="setAll(true)">Expand all</button>
+        <button type="button" (click)="setAll(false)">Collapse all</button>
+      </div>
+      @if (search(); as result) {
+        <p class="search-count" role="status">
+          {{ result.matches.size }} {{ result.matches.size === 1 ? 'match' : 'matches' }}
+        </p>
+      }
+    </div>
+    <ul class="tree-list" aria-label="JSON nodes">
+      @for (row of visible(); track row.node.offset) {
+        <li
+          class="tree-row"
+          [style.--depth]="row.depth"
+          [class.match]="search()?.matches?.has(row)"
+        >
+          @if (row.childCount) {
+            <button
+              type="button"
+              class="disclosure"
+              [attr.aria-expanded]="isExpanded(row)"
+              [attr.aria-label]="
+                (isExpanded(row) ? 'Collapse ' : 'Expand ') + (row.parent ? row.key : 'root object')
+              "
+              (click)="toggle(row)"
+            >
+              {{ isExpanded(row) ? '▾' : '▸' }}
+            </button>
+          } @else {
+            <span class="disclosure-spacer" aria-hidden="true"></span>
+          }
+          <button
+            type="button"
+            class="node"
+            [class.selected]="active() === row"
+            [attr.aria-current]="active() === row ? 'true' : null"
+            (click)="selected.set(row)"
+          >
+            <span class="key">{{ row.parent ? (row.key === '' ? '""' : row.key) : '$' }}</span>
+            <span class="kind">{{ row.node.type }}</span>
+            @if (row.node.type === 'array' || row.node.type === 'object') {
+              <span class="preview">{{ row.childCount }}</span>
+            } @else {
+              <span class="preview">{{ json(model(), row.node) }}</span>
+            }
+          </button>
+        </li>
+      } @empty {
+        <li class="no-matches">No nodes match your search.</li>
+      }
+    </ul>
+  </section>
+  <section class="detail-pane" aria-labelledby="detail-title">
+    <div class="pane-heading">
+      <h2 id="detail-title">Selected element</h2>
+      <dl>
+        <div>
+          <dt>JSON path</dt>
+          <dd>
+            <code>{{ path() }}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>Type</dt>
+          <dd>{{ active().node.type }}</dd>
+        </div>
+        @if (active().node.type === 'object' || active().node.type === 'array') {
+          <div>
+            <dt>{{ active().node.type === 'object' ? 'Properties' : 'Items' }}</dt>
+            <dd>{{ active().childCount }}</dd>
+          </div>
+        }
+      </dl>
+    </div>
+    <pre tabindex="0" aria-label="Selected JSON value">{{ selectedJson() }}</pre>
+  </section>
+</div>

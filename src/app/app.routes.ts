@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { plannedFeatures } from './core/navigation';
+import { feature as modelExplorer } from './features/model-explorer/model-explorer.route';
 
 export const routes: Routes = [
   {
@@ -7,6 +8,12 @@ export const routes: Routes = [
     pathMatch: 'full',
     title: 'Home',
     loadComponent: () => import('./features/home/home').then((module) => module.Home),
+  },
+  {
+    path: modelExplorer.path,
+    title: modelExplorer.label,
+    loadComponent: () =>
+      import('./features/model-explorer/model-explorer').then((module) => module.ModelExplorer),
   },
   ...plannedFeatures.map(({ path, label }) => ({
     path,

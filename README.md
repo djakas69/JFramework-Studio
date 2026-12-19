@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. MVP 01 provides the application shell, the introductory Home page and nine planned feature pages.
+JFramework Studio is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. MVP 02 adds read-only model import and inspection to the shell and Home page. Eight other feature pages remain placeholders.
 
 ## Prerequisites
 
@@ -16,6 +16,14 @@ npm start
 ```
 
 Open [the local app](http://localhost:4200). The development server reloads when application files change.
+
+## Inspect a local model
+
+1. Open **Model Explorer** and choose **Import model** to select a UTF-8 JSON file.
+2. Use **Overview** for available metadata, **Explorer** to search and inspect nodes, **Statistics** for structural counts, and **Raw JSON** to read or copy the original text.
+3. Use **Import another model** to replace the open file or **Close model** to clear it. A failed replacement leaves the current model open.
+
+Studio reads the file into browser memory for the current page lifecycle. It makes no upload and writes no browser storage. Reloading or closing the page clears the open model. Import checks JSON syntax and basic structure. Warnings allow inspection of unfamiliar sections.
 
 ## Build
 
@@ -33,4 +41,4 @@ npm test -- --watch=false
 
 The Angular test target runs Vitest with jsdom. Omit `-- --watch=false` for watch mode in an interactive terminal.
 
-See [Architecture](ARCHITECTURE.md) for project boundaries and [Implementation report](IMPLEMENTATION_REPORT.md) for verification details.
+See [Architecture](ARCHITECTURE.md) for state and statistics, [Model structure analysis](MODEL_STRUCTURE_ANALYSIS.md) for the reference shape, and [Implementation report](IMPLEMENTATION_REPORT.md) for verification.

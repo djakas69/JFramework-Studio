@@ -8,7 +8,7 @@ import { feature as aiWorkspace } from '../features/ai-workspace/ai-workspace.ro
 import { feature as verification } from '../features/verification/verification.route';
 import { feature as history } from '../features/history/history.route';
 
-export const plannedFeatures = [
+const features = [
   projects,
   analysis,
   modelExplorer,
@@ -20,4 +20,5 @@ export const plannedFeatures = [
   history,
 ] as const;
 
-export const navigation = [{ path: '', label: 'Home', icon: '⌂' }, ...plannedFeatures] as const;
+export const plannedFeatures = features.filter((feature) => feature !== modelExplorer);
+export const navigation = [{ path: '', label: 'Home', icon: '⌂' }, ...features] as const;

@@ -7,19 +7,42 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | Location | Responsibility |
 | --- | --- |
 | `src/app/core/` | Navigation sequence and shared route labels |
+| `src/app/core/model/` | Application-level signals store, strict JSON parsing, structural checks and source-backed model types |
 | `src/app/layout/` | Header, collapsible sidebar and footer |
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
-| `src/app/features/<feature>/` | Path, title and navigation metadata for each planned feature |
+| `src/app/features/model-explorer/` | Import and inspection views, hierarchical traversal, search and structural statistics |
+| Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
 
-The root component owns shell layout and navigation visibility. The sidebar starts open above 760 px and collapsed at narrower widths, with independent toggle state for each layout. A successful navigation on a narrow screen closes the sidebar and moves focus to the main content. Angular Router marks the current link and lazy-loads the Home and placeholder components. Unknown paths return to Home.
+The root component owns shell layout and navigation visibility. The sidebar starts open above 760 px and collapsed at narrower widths, with independent toggle state for each layout. A successful navigation on a narrow screen closes the sidebar and moves focus to the main content. Angular Router marks the current link and lazy-loads Home, Model Explorer and the shared placeholder. Unknown paths return to Home.
 
 ## Model and system boundaries
 
-The JFramework JSON Model is the Primary Source of Information for modeled applications. Angular is the planned interface for understanding, editing, visualizing and validating the model. The Home page's copy and illustrations describe JFramework itself. Application-specific facts, interpretation and developer intent belong in the model workflow.
+The JFramework JSON Model is the Primary Source of Information for modeled applications. MVP 02 implements read-only inspection. The Home page's copy and illustrations describe JFramework itself. Application-specific facts, interpretation and developer intent belong in the model workflow.
 
-Analysis algorithms are planned for the server side. Source integration components send inputs to the planned JFramework API through an independent integration boundary. The presentation layer has no runtime dependency on a source language, repository provider or AI agent. The MVP documents integrations and model workflows as static content.
+Analysis algorithms are planned for the server side. Source integration components will send inputs to the planned JFramework API through an independent integration boundary. The presentation layer has no runtime dependency on a source language, repository provider or AI agent.
+
+## Import and inspection
+
+The root-provided `ModelStore` owns the current model and the latest import attempt. A successful attempt replaces the loaded snapshot atomically. A failed attempt reports errors while retaining the loaded snapshot. Closing the model or starting a newer import invalidates pending reads. The same store persists across in-app navigation for the lifetime of the running page.
+
+The browser reads UTF-8 bytes through the file input. The original decoded text retains whitespace, line endings and any UTF-8 BOM. The store also holds a frozen JSON syntax tree produced by `jsonc-parser` in strict JSON mode, file metadata, model metadata references and structural warnings. Source offsets let views show exact numeric tokens and distinguish repeated keys. The parser tree preserves source order, property occurrences and unknown content. Rendering uses Angular text bindings.
+
+Overview reads metadata references from the snapshot. Explorer derives rows with parent references and uses source offsets for row identity. Search matches case-insensitive substrings of property names and scalar values, including the values of fields such as `id` and `name`. It keeps matching nodes and their ancestor branches visible. Object keys in the displayed JSON path use quoted bracket notation and array indices use numeric brackets. Repeated keys share a textual path and remain separate rows.
+
+Statistics derive from the same parsed tree. Raw JSON displays and copies the original text. The application stores models in memory and has no import endpoint, storage integration or background upload.
+
+## Statistics definitions
+
+| Metric | Calculation |
+| --- | --- |
+| Top-level sections | One per property occurrence directly under the root, including metadata and unfamiliar keys |
+| Objects | One per JSON object value, including the root and objects inside arrays |
+| Arrays | One per JSON array value at any depth |
+| Identifiable objects | One per object with a direct `id` or `originalId` containing a number or a non-blank string. Counts objects even when IDs repeat |
+| Values per section | One for the property's value itself, plus one per descendant value. Property names are excluded. Objects, arrays, strings, numbers, booleans and null each count as values |
+| Objects by status | One per object with a direct non-blank string `status`, including the root if applicable. Uses the first such value in source order for repeated status keys. Groups by exact text, preserving case and whitespace |
 
 ## Verification
 
-The Angular CLI test target uses Vitest with jsdom. Tests exercise the actual router and rendered shell, including the default route, current-page state, navigation collapse behavior and every planned feature path. They also verify the rendered principles and migration proof-of-concept information.
+The Angular CLI test target uses Vitest with jsdom. Tests cover the shell, routes, Home content, the signal store, parsing and validation, derived hierarchy and statistics, and interactions in Model Explorer. Automated model tests use synthetic JSON.
