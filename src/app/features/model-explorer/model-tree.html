@@ -50,7 +50,16 @@
             [attr.aria-current]="active() === row ? 'true' : null"
             (click)="selected.set(row)"
           >
-            <span class="key">{{ row.parent ? (row.key === '' ? '""' : row.key) : '$' }}</span>
+            @if (labels().get(row); as label) {
+              <span
+                class="key"
+                [title]="label.name ? label.name + ' · ' + label.identifier : label.identifier"
+              >
+                {{ label.name ? label.name + ' · ' + label.identifier : label.identifier }}
+              </span>
+            } @else {
+              <span class="key">{{ row.parent ? (row.key === '' ? '""' : row.key) : '$' }}</span>
+            }
             <span class="kind">{{ row.node.type }}</span>
             @if (row.node.type === 'array' || row.node.type === 'object') {
               <span class="preview">{{ row.childCount }}</span>
@@ -77,6 +86,10 @@
         <div>
           <dt>Type</dt>
           <dd>{{ active().node.type }}</dd>
+        </div>
+        <div>
+          <dt>Source character offset</dt>
+          <dd>{{ active().node.offset + model().offset }}</dd>
         </div>
         @if (active().node.type === 'object' || active().node.type === 'array') {
           <div>

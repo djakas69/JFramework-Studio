@@ -1,5 +1,21 @@
 # JFramework Studio implementation report
 
+## MVP 03 · Semantic model index and Reference Explorer
+
+Dependencies now opens a searchable, filterable Reference Explorer with element details, directed references, diagnostics and source navigation into Model Explorer. The model stays read-only. Model Explorer adds readable status and size formatting, labeled frontend and backend technology values, and identity-aware tree labels.
+
+The index is derived from the current snapshot in the existing Model Store. It distinguishes historical occurrences and duplicate locations. Typed references resolve within an exact category and context. Evidence, artifacts, lineage, external locations and unclassified candidates remain visible with their source locations. The unresolved historical references and limits of the checks are documented in [Reference analysis](REFERENCE_ANALYSIS.md).
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed |
+| `npm test -- --watch=false` | 47 tests passed, including MVP 01 and MVP 02 regressions |
+| Local Chrome on Windows | Imported the reference from its original location, checked desktop and compact layouts at 1440, 390 and 320 px, and exercised filtering, reference target navigation, JSON source selection and model closure |
+
+The reference yielded 192 identity occurrences, 67 recognized semantic references, 65 resolved references, two unresolved references and zero ambiguous references. Synthetic tests exercise ambiguous targets and duplicate JSON properties. The supplied reference was left untouched and stayed outside the repository. No functional deviations from the MVP brief were identified.
+
 ## MVP 02 · Model import and inspection
 
 Model Explorer now imports local UTF-8 JSON and provides Overview, Explorer, Statistics and Raw JSON views. Its application-level signal store holds the raw text and a source-backed, read-only JSON tree. Import failures retain the previous model. Closing a model clears it immediately and cancels any in-flight replacement. The existing Home page, shell and eight other planned feature routes carry forward.

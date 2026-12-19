@@ -4,6 +4,7 @@ import { filter, firstValueFrom } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
 import { appConfig } from './app.config';
+import { ModelStore } from './core/model/model-store';
 
 describe('JFramework Studio', () => {
   let fixture: ComponentFixture<App>;
@@ -102,7 +103,6 @@ describe('JFramework Studio', () => {
   it.each([
     ['/projects', 'Projects'],
     ['/analysis', 'Analysis'],
-    ['/dependencies', 'Dependencies'],
     ['/developer-intent', 'Developer Intent'],
     ['/validation', 'Validation'],
     ['/ai-workspace', 'AI Workspace'],
@@ -126,6 +126,54 @@ describe('JFramework Studio', () => {
     expect(page.querySelector('main')?.textContent).toContain('No model open');
     expect(page.querySelector('nav [aria-current="page"]')?.textContent).toContain(
       'Model Explorer',
+    );
+  });
+
+  it('opens Reference Explorer under Dependencies with an import link', async () => {
+    await initialize();
+    await router.navigateByUrl('/dependencies');
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('Reference Explorer');
+    expect(page.querySelector('main')?.textContent).toContain('No model open');
+    expect(page.querySelector('nav [aria-current="page"]')?.textContent).toContain('Dependencies');
+  });
+
+  it('navigates to a resolved target and opens its exact occurrence in Model Explorer', async () => {
+    await initialize();
+    await TestBed.inject(ModelStore).importFile(
+      new File(
+        [
+          '{"userInterfaceModel":{"actions":[{"id":"ACT","name":"Example action","workflow":"FLOW"}]},"behaviourModel":{"workflows":[{"id":"EARLIER"}]},"behaviourModel":{"workflows":[{"id":"FLOW","name":"Example flow"}]}}',
+        ],
+        'synthetic.json',
+      ),
+    );
+    await router.navigateByUrl('/dependencies');
+    await fixture.whenStable();
+    const search = page.querySelector<HTMLInputElement>('.filters input')!;
+    search.value = 'ACT';
+    search.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(page.querySelectorAll('.elements button')).toHaveLength(1);
+    expect(page.querySelector('.selected-title')?.textContent).toBe('Example action');
+    const outgoing = page.querySelector('[aria-labelledby="outgoing-title"]')!;
+    outgoing.querySelector('button')!.click();
+    await fixture.whenStable();
+    expect(page.querySelector('.selected-title')?.textContent).toBe('Example flow');
+    expect(page.querySelector('[aria-labelledby="incoming-title"]')?.textContent).toContain(
+      'Example action',
+    );
+
+    const finished = navigationFinished();
+    page.querySelector<HTMLAnchorElement>('.detail-pane a.action')!.click();
+    await finished;
+    await fixture.whenStable();
+    expect(page.querySelector('#tab-explorer')?.getAttribute('aria-selected')).toBe('true');
+    expect(page.querySelector('.tree-row .node.selected')?.textContent).toContain(
+      'Example flow · FLOW',
+    );
+    expect(page.querySelector('.detail-pane code')?.textContent).toBe(
+      '$["behaviourModel"]["workflows"][0]',
     );
   });
 

@@ -1,6 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { rawValue, valueLabel } from '../../core/model/json-model';
 import { ModelStore } from '../../core/model/model-store';
+import {
+  readableFileSize,
+  readableStatus,
+  technologyLabels,
+} from '../../core/model/model-presentation';
 import { modelStatistics } from './model-inspection';
 import { ModelTree } from './model-tree';
 
@@ -21,11 +27,25 @@ type View = (typeof views)[number]['id'];
 })
 export class ModelExplorer {
   protected readonly store = inject(ModelStore);
+  private readonly params = inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap;
+  private readonly linkedRevision = this.params?.get('revision');
+  private readonly linkedOffset = this.params?.get('node');
   protected readonly views = views;
-  protected readonly view = signal<View>('overview');
+  protected readonly linkedNode = computed(() =>
+    this.store.model() &&
+    this.linkedRevision === String(this.store.revision()) &&
+    this.linkedOffset &&
+    /^\d+$/.test(this.linkedOffset)
+      ? Number(this.linkedOffset)
+      : null,
+  );
+  protected readonly view = signal<View>(this.linkedNode() === null ? 'overview' : 'explorer');
   protected readonly copyStatus = signal('');
   protected readonly displayValue = valueLabel;
   protected readonly rawValue = rawValue;
+  protected readonly readableStatus = readableStatus;
+  protected readonly readableSize = readableFileSize;
+  protected readonly technologyLabels = technologyLabels;
   protected readonly statistics = computed(() => {
     const model = this.store.model();
     return model ? modelStatistics(model) : null;

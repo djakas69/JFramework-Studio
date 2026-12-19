@@ -1,44 +1,5 @@
 import { entries, valueLabel, type JsonEntry, type LoadedModel } from '../../core/model/json-model';
-
-export interface JsonRow extends JsonEntry {
-  readonly depth: number;
-  readonly parent: JsonRow | null;
-  readonly childCount: number;
-}
-
-export function* walkModel(entry: JsonEntry): Iterable<JsonRow> {
-  const stack: JsonRow[] = [
-    {
-      ...entry,
-      depth: 0,
-      parent: null,
-      childCount: entry.node.children?.length ?? 0,
-    },
-  ];
-  while (stack.length) {
-    const row = stack.pop()!;
-    yield row;
-    const children = Array.from(entries(row.node));
-    for (let index = children.length - 1; index >= 0; index--) {
-      const child = children[index]!;
-      stack.push({
-        ...child,
-        depth: row.depth + 1,
-        parent: row,
-        childCount: child.node.children?.length ?? 0,
-      });
-    }
-  }
-}
-
-export function jsonPath(row: JsonRow): string {
-  const segments: string[] = [];
-  for (let current: JsonRow | null = row; current?.parent; current = current.parent) {
-    const key = typeof current.key === 'number' ? current.key : JSON.stringify(current.key);
-    segments.push(`[${key}]`);
-  }
-  return '$' + segments.reverse().join('');
-}
+import { walkModel, type JsonRow } from '../../core/model/model-location';
 
 export function searchModel(model: LoadedModel, rows: readonly JsonRow[], query: string) {
   const needle = query.trim().toLowerCase();

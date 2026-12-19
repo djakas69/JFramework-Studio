@@ -103,4 +103,20 @@ describe('Model Explorer views', () => {
       else Reflect.deleteProperty(navigator, 'clipboard');
     }
   });
+
+  it('formats metadata while keeping original status and byte count accessible', async () => {
+    const raw =
+      '{"metadata":{"status":"pendingDeveloperReview","targetTechnology":{"frontend":"Example UI","backend":"Example API","extension":"extra"}}}' +
+      ' '.repeat(2048);
+    await importFixture(raw, 'presentation.json');
+    expect(page.querySelector('.model-status')?.textContent).toContain('Pending Developer Review');
+    expect(page.querySelector('.model-status code')?.textContent).toBe('pendingDeveloperReview');
+    expect(page.querySelector('.technologies')?.textContent).toContain('Frontend Example UI');
+    expect(page.querySelector('.technologies')?.textContent).toContain('Backend Example API');
+    expect(page.querySelector('.technologies pre')?.textContent).toContain('"extension":"extra"');
+    expect(page.querySelector('.file-title p')?.textContent).toContain('KiB');
+    expect(page.querySelector('.overview-grid dd[title$=" bytes"]')?.getAttribute('title')).toBe(
+      raw.length + ' bytes',
+    );
+  });
 });

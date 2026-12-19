@@ -55,3 +55,7 @@ export function rawValue(model: LoadedModel, node: JsonNode): string {
 export function valueLabel(model: LoadedModel, node: JsonNode): string {
   return typeof node.value === 'string' ? node.value : rawValue(model, node);
 }
+
+export function textValue(node: JsonNode): string | undefined {
+  return typeof node.value === 'string' && node.value.trim() ? node.value : undefined;
+}

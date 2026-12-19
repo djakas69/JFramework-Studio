@@ -1,0 +1,338 @@
+<header class="page-heading">
+  <p class="eyebrow">Dependencies</p>
+  <h1>Reference Explorer</h1>
+  <p>Inspect identifiable model elements and their declared references.</p>
+</header>
+
+@if (index(); as current) {
+  @if (store.model(); as model) {
+    <dl class="summary" aria-label="Reference summary">
+      <div>
+        <dt>Indexed elements</dt>
+        <dd>{{ current.summary.elements }}</dd>
+      </div>
+      <div>
+        <dt>Recognized references</dt>
+        <dd>{{ current.summary.recognized }}</dd>
+      </div>
+      <div>
+        <dt>Resolved references</dt>
+        <dd>{{ current.summary.resolved }}</dd>
+      </div>
+      <div>
+        <dt>Unresolved references</dt>
+        <dd>{{ current.summary.unresolved }}</dd>
+      </div>
+      <div>
+        <dt>Ambiguous references</dt>
+        <dd>{{ current.summary.ambiguous }}</dd>
+      </div>
+    </dl>
+
+    <div class="workspace">
+      <section class="panel element-pane" aria-labelledby="elements-title">
+        <h2 id="elements-title">Elements</h2>
+        <div class="filters">
+          <label class="search"
+            >Search elements
+            <input
+              type="search"
+              placeholder="ID, name or description"
+              [value]="filters().query"
+              (input)="setFilter('query', queryInput.value)"
+              #queryInput
+            />
+          </label>
+          @for (filter of filterOptions(); track filter.key) {
+            <label
+              >{{ filter.label }}
+              <select
+                #options
+                (change)="setFilter(filter.key, filter.options[+options.value - 1] ?? null)"
+              >
+                <option value="0" [selected]="filters()[filter.key] === null">
+                  All {{ filter.label.toLowerCase() }}
+                </option>
+                @for (option of filter.options; track option; let i = $index) {
+                  <option [value]="i + 1" [selected]="filters()[filter.key] === option">
+                    {{
+                      filter.key === 'status' || filter.key === 'context'
+                        ? readableStatus(option)
+                        : option || '(empty key)'
+                    }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          <button type="button" class="link-button" (click)="clearFilters()">Clear filters</button>
+        </div>
+        <p class="result-count" role="status">
+          {{ filtered().length }} of {{ current.summary.elements }} elements
+        </p>
+        <ul class="elements">
+          @for (element of filtered(); track element.identityOffset) {
+            <li>
+              <button
+                type="button"
+                [attr.aria-current]="selected() === element ? 'true' : null"
+                (click)="select(element)"
+              >
+                <strong>{{ element.name || element.identifier }}</strong>
+                <span
+                  >{{ element.name ? element.identifier + ' · ' : '' }}{{ element.category }} ·
+                  {{ readableStatus(element.context) }}</span
+                >
+              </button>
+            </li>
+          } @empty {
+            <li class="muted">
+              {{
+                current.summary.elements
+                  ? 'No elements match your filters.'
+                  : 'No identifiable elements found.'
+              }}
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="panel detail-pane" aria-labelledby="reference-details-title">
+        <h2 id="reference-details-title" tabindex="-1" #detailHeading>Element details</h2>
+        @if (selected(); as element) {
+          <h3 class="selected-title">{{ element.name || element.identifier }}</h3>
+          @if (element.description) {
+            <p class="description">{{ element.description }}</p>
+          }
+          <dl class="properties">
+            <div>
+              <dt>Identifier</dt>
+              <dd>
+                <code>{{ element.identifier }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Identity property</dt>
+              <dd>
+                <code>{{ element.identityProperty }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Identity character offset</dt>
+              <dd>{{ element.identityOffset + model.offset }}</dd>
+            </div>
+            <div>
+              <dt>Section</dt>
+              <dd>{{ element.section || '(empty key)' }}</dd>
+            </div>
+            <div>
+              <dt>Category</dt>
+              <dd>{{ element.category }}</dd>
+            </div>
+            <div>
+              <dt>Context</dt>
+              <dd>{{ readableStatus(element.context) }}</dd>
+            </div>
+            @if (element.status; as status) {
+              <div>
+                <dt>Declared status</dt>
+                <dd>
+                  {{ readableStatus(status.value)
+                  }}<small
+                    >{{ status.property }} · <code>{{ status.value }}</code></small
+                  >
+                </dd>
+              </div>
+            }
+            <div class="wide">
+              <dt>JSON path</dt>
+              <dd>
+                <code>{{ element.path }}</code>
+              </dd>
+            </div>
+          </dl>
+          <a
+            class="action"
+            routerLink="/model-explorer"
+            [queryParams]="{ revision: store.revision(), node: element.node.offset }"
+            >Open in Model Explorer</a
+          >
+          <details class="source-properties">
+            <summary>Original properties</summary>
+            <pre tabindex="0">{{ rawValue(model, element.node) }}</pre>
+          </details>
+
+          <section aria-labelledby="outgoing-title" class="related">
+            <h3 id="outgoing-title">Outgoing references</h3>
+            <ul class="references">
+              @for (reference of current.outgoing(element); track reference.offset) {
+                <li>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      referenceRow;
+                      context: { $implicit: reference, incoming: false }
+                    "
+                  />
+                </li>
+              } @empty {
+                <li class="muted">No outgoing references recognized.</li>
+              }
+            </ul>
+          </section>
+          <section aria-labelledby="incoming-title" class="related">
+            <h3 id="incoming-title">Incoming references</h3>
+            <ul class="references">
+              @for (reference of current.incoming(element); track reference.offset) {
+                <li>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      referenceRow;
+                      context: { $implicit: reference, incoming: true }
+                    "
+                  />
+                </li>
+              } @empty {
+                <li class="muted">No incoming references resolved to this occurrence.</li>
+              }
+            </ul>
+          </section>
+          <section aria-labelledby="selected-diagnostics-title" class="related">
+            <h3 id="selected-diagnostics-title">Element diagnostics</h3>
+            <ul class="diagnostic-list">
+              @for (diagnostic of current.diagnostics; track diagnostic) {
+                @if (diagnostic.elements.includes(element)) {
+                  <li>{{ identityLabels[diagnostic.kind] }}</li>
+                }
+              }
+              @for (reference of current.outgoing(element); track reference.offset) {
+                @if (reference.note) {
+                  <li>{{ reference.property }} · {{ readableStatus(reference.resolution) }}</li>
+                }
+              }
+              <li class="muted diagnostic-empty">No diagnostics for this element.</li>
+            </ul>
+          </section>
+        } @else {
+          <p class="muted">Select an element to inspect its properties and references.</p>
+        }
+      </section>
+    </div>
+
+    <section class="panel diagnostics" aria-labelledby="diagnostics-title">
+      <h2 id="diagnostics-title">Model diagnostics</h2>
+      <p class="muted">
+        These targeted checks cover known reference conventions. Full semantic validation is outside
+        their scope.
+      </p>
+      <details>
+        <summary>Identifier reuse · {{ current.diagnostics.length }}</summary>
+        <ul class="references">
+          @for (diagnostic of current.diagnostics; track diagnostic) {
+            <li>
+              <strong>{{ identityLabels[diagnostic.kind] }}</strong>
+              @for (element of diagnostic.elements; track element.identityOffset) {
+                <button
+                  type="button"
+                  class="link-button occurrence"
+                  (click)="select(element, true)"
+                >
+                  {{ element.identifier }} · {{ element.identityPath }} · character
+                  {{ element.identityOffset + model.offset }}
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="muted">No repeated identifiers in the checked scopes.</li>
+          }
+        </ul>
+      </details>
+      <details>
+        <summary>
+          Unresolved, ambiguous and unclassified references · {{ problems().length }}
+        </summary>
+        <ul class="references">
+          @for (reference of problems(); track reference.offset) {
+            <li>
+              <ng-container
+                *ngTemplateOutlet="referenceRow; context: { $implicit: reference, incoming: false }"
+              />
+            </li>
+          } @empty {
+            <li class="muted">No reference diagnostics.</li>
+          }
+        </ul>
+      </details>
+      <details>
+        <summary>
+          Evidence, artifacts, lineage and external resources · {{ provenance().length }}
+        </summary>
+        <ul class="references">
+          @for (reference of provenance(); track reference.offset) {
+            <li>
+              <ng-container
+                *ngTemplateOutlet="referenceRow; context: { $implicit: reference, incoming: false }"
+              />
+            </li>
+          } @empty {
+            <li class="muted">No provenance or external references recognized.</li>
+          }
+        </ul>
+      </details>
+    </section>
+  }
+} @else {
+  <section class="panel empty">
+    <h2>No model open</h2>
+    <p class="muted">Import a model to explore its elements and references.</p>
+    <a class="action" routerLink="/model-explorer">Open Model Explorer</a>
+  </section>
+}
+
+<ng-template #referenceRow let-reference let-incoming="incoming">
+  <div class="reference-heading">
+    <strong>{{ reference.property }}</strong>
+    <span class="badge" [class.problem]="reference.note">{{ kindLabel(reference) }}</span>
+    @if (
+      reference.kind === 'semantic' ||
+      reference.kind === 'unclassified' ||
+      reference.kind === 'external-resource'
+    ) {
+      <span class="badge" [class.problem]="reference.note">{{
+        readableStatus(reference.resolution)
+      }}</span>
+    }
+  </div>
+  @if (reference.identifier !== undefined) {
+    <p>
+      <code>{{ reference.identifier }}</code>
+    </p>
+  }
+  <a
+    class="source-path"
+    routerLink="/model-explorer"
+    [queryParams]="{ revision: store.revision(), node: reference.offset }"
+    ><code>{{ reference.sourcePath }}</code></a
+  >
+  @if (reference.note) {
+    <p class="muted">{{ reference.note }}</p>
+  }
+  @if (!incoming && reference.target; as target) {
+    <button type="button" class="link-button occurrence" (click)="select(target, true)">
+      Open target {{ target.name || target.identifier }}
+    </button>
+  }
+  @if (incoming) {
+    @for (source of reference.sources; track source.identityOffset) {
+      <button type="button" class="link-button occurrence" (click)="select(source, true)">
+        Open source {{ source.name || source.identifier }}
+      </button>
+    }
+  } @else if (reference.resolution === 'ambiguous') {
+    @for (candidate of reference.candidates; track candidate.identityOffset) {
+      <button type="button" class="link-button occurrence" (click)="select(candidate, true)">
+        Candidate · {{ candidate.identityPath }} · character
+        {{ candidate.identityOffset + (store.model()?.offset ?? 0) }}
+      </button>
+    }
+  }
+</ng-template>

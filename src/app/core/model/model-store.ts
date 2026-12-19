@@ -11,13 +11,19 @@ type ImportStatus =
 @Injectable({ providedIn: 'root' })
 export class ModelStore {
   private request = 0;
-  private readonly state = signal<{ model: LoadedModel | null; status: ImportStatus }>({
+  private readonly state = signal<{
+    model: LoadedModel | null;
+    status: ImportStatus;
+    revision: number;
+  }>({
     model: null,
     status: { kind: 'idle' },
+    revision: 0,
   });
 
   readonly model = computed(() => this.state().model);
   readonly status = computed(() => this.state().status);
+  readonly revision = computed(() => this.state().revision);
 
   async importFile(file: File): Promise<boolean> {
     const request = ++this.request;
@@ -40,13 +46,17 @@ export class ModelStore {
 
     const result = inspectModel(metadata, text);
     if ('issues' in result) return this.fail(request, metadata, result.issues);
-    this.state.set({ model: result.model, status: { kind: 'ready', file: metadata } });
+    this.state.set({
+      model: result.model,
+      status: { kind: 'ready', file: metadata },
+      revision: request,
+    });
     return true;
   }
 
   close(): void {
     this.request++;
-    this.state.set({ model: null, status: { kind: 'idle' } });
+    this.state.set({ model: null, status: { kind: 'idle' }, revision: this.request });
   }
 
   private fail(request: number, file: ModelFile, issues: readonly ModelIssue[]): false {

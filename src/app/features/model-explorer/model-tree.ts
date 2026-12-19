@@ -1,6 +1,8 @@
 import { Component, computed, input, signal } from '@angular/core';
+import { elementLabels } from '../../core/model/element-index';
 import { rawValue, valueLabel, type LoadedModel } from '../../core/model/json-model';
-import { jsonPath, searchModel, walkModel, type JsonRow } from './model-inspection';
+import { jsonPath, walkModel, type JsonRow } from '../../core/model/model-location';
+import { searchModel } from './model-inspection';
 
 @Component({
   selector: 'studio-model-tree',
@@ -9,6 +11,7 @@ import { jsonPath, searchModel, walkModel, type JsonRow } from './model-inspecti
 })
 export class ModelTree {
   readonly model = input.required<LoadedModel>();
+  readonly initialOffset = input<number | null>(null);
 
   protected readonly query = signal('');
   protected readonly selected = signal<JsonRow | null>(null);
@@ -18,7 +21,25 @@ export class ModelTree {
   private readonly rows = computed(() =>
     Array.from(walkModel({ key: '$', node: this.model().root })),
   );
-  protected readonly active = computed(() => this.selected() ?? this.rows()[0]!);
+  private readonly initial = computed(
+    () => this.rows().find((row) => row.node.offset === this.initialOffset()) ?? this.rows()[0]!,
+  );
+  private readonly initialExpanded = computed(() => {
+    const ancestors = new Set<JsonRow>([this.rows()[0]!]);
+    for (let row = this.initial().parent; row; row = row.parent) ancestors.add(row);
+    return ancestors;
+  });
+  protected readonly labels = computed(
+    () =>
+      new Map(
+        this.rows().flatMap((row) => {
+          if (row.node.type !== 'object') return [];
+          const label = elementLabels(row.node)[0];
+          return label ? [[row, label] as const] : [];
+        }),
+      ),
+  );
+  protected readonly active = computed(() => this.selected() ?? this.initial());
   protected readonly path = computed(() => jsonPath(this.active()));
   protected readonly selectedJson = computed(() => rawValue(this.model(), this.active().node));
   protected readonly search = computed(() => {
@@ -44,7 +65,7 @@ export class ModelTree {
 
   protected isExpanded(row: JsonRow): boolean {
     if (this.search()) return !this.searchCollapsed().has(row);
-    return this.expanded()?.has(row) ?? row.depth === 0;
+    return (this.expanded() ?? this.initialExpanded()).has(row);
   }
 
   protected toggle(row: JsonRow): void {
@@ -54,7 +75,7 @@ export class ModelTree {
       else collapsed.add(row);
       this.searchCollapsed.set(collapsed);
     } else {
-      const expanded = new Set(this.expanded() ?? [this.rows()[0]!]);
+      const expanded = new Set(this.expanded() ?? this.initialExpanded());
       if (expanded.has(row)) expanded.delete(row);
       else expanded.add(row);
       this.expanded.set(expanded);

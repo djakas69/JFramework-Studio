@@ -42,8 +42,8 @@
   <section class="model-bar" aria-label="Current model">
     <div class="file-icon" aria-hidden="true">{{ '{ }' }}</div>
     <div class="file-title">
-      <strong>{{ model.file.name }}</strong>
-      <p>Read-only · {{ model.file.size }} bytes</p>
+      <strong class="file-name" [title]="model.file.name">{{ model.file.name }}</strong>
+      <p>Read-only · {{ readableSize(model.file.size) }}</p>
     </div>
     <span class="loaded" role="status">Model loaded</span>
   </section>
@@ -92,7 +92,29 @@
                 @for (field of model.metadata; track field.node.offset) {
                   <div>
                     <dt>{{ field.label }}</dt>
-                    @if (field.node.type === 'object' || field.node.type === 'array') {
+                    @let technologies =
+                      field.label === 'Target technology' ? technologyLabels(field.node) : [];
+                    @if (technologies.length) {
+                      <dd class="technologies">
+                        @for (tech of technologies; track tech.offset) {
+                          <span
+                            ><strong>{{ tech.label }}</strong> {{ tech.value }}</span
+                          >
+                        }
+                        <details>
+                          <summary>Original value</summary>
+                          <pre>{{ rawValue(model, field.node) }}</pre>
+                        </details>
+                      </dd>
+                    } @else if (field.label === 'Model status') {
+                      <dd class="model-status">
+                        {{ readableStatus(displayValue(model, field.node)) }}
+                        <details>
+                          <summary>Original value</summary>
+                          <code>{{ displayValue(model, field.node) }}</code>
+                        </details>
+                      </dd>
+                    } @else if (field.node.type === 'object' || field.node.type === 'array') {
                       <dd>
                         <pre>{{ rawValue(model, field.node) }}</pre>
                       </dd>
@@ -107,13 +129,13 @@
                 </div>
                 <div>
                   <dt>File size</dt>
-                  <dd>{{ model.file.size }} bytes</dd>
+                  <dd [title]="model.file.size + ' bytes'">{{ readableSize(model.file.size) }}</dd>
                 </div>
               </dl>
             }
             @case ('explorer') {
               @for (current of [model]; track current) {
-                <studio-model-tree [model]="current" />
+                <studio-model-tree [model]="current" [initialOffset]="linkedNode()" />
               }
             }
             @case ('statistics') {
@@ -175,7 +197,17 @@
                       <tbody>
                         @for (group of stats.statuses; track group.label) {
                           <tr>
-                            <th scope="row">{{ group.label }}</th>
+                            <th scope="row">
+                              @let readable = readableStatus(group.label);
+                              @if (readable === group.label) {
+                                {{ group.label }}
+                              } @else {
+                                <details>
+                                  <summary>{{ readable }}</summary>
+                                  <code>{{ group.label }}</code>
+                                </details>
+                              }
+                            </th>
                             <td>{{ group.count }}</td>
                           </tr>
                         } @empty {
