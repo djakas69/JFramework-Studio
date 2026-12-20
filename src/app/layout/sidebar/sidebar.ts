@@ -12,7 +12,9 @@ import { navigation } from '../../core/navigation';
         <a
           [routerLink]="'/' + item.path"
           routerLinkActive="active"
-          [routerLinkActiveOptions]="item.path === 'dependencies' ? dependencyMatch : pageMatch"
+          [routerLinkActiveOptions]="
+            item.path === 'dependencies' || item.path === 'model-explorer' ? nestedMatch : pageMatch
+          "
           ariaCurrentWhenActive="page"
         >
           <span aria-hidden="true">{{ item.icon }}</span>{{ item.label }}
@@ -30,5 +32,5 @@ export class Sidebar {
     matrixParams: 'ignored',
     fragment: 'ignored',
   } as const;
-  protected readonly dependencyMatch = { ...this.pageMatch, paths: 'subset' } as const;
+  protected readonly nestedMatch = { ...this.pageMatch, paths: 'subset' } as const;
 }

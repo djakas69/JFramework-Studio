@@ -11,8 +11,10 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/layout/` | Header, collapsible sidebar and footer |
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
 | `src/app/features/model-explorer/` | Import and inspection views, hierarchy, search and structural statistics |
+| `src/app/features/model-explorer/editing/` | Source-backed candidates, actual candidate validation and controlled transactions |
 | `src/app/features/dependencies/` | Read-only Reference Explorer, targeted diagnostics, bounded graph projection and Cytoscape rendering |
 | `src/app/features/dependencies/impact/` | Transient proposal form, hypothetical identifier resolution, bounded review candidates and impact visualization |
+| `src/app/features/history/` | Session-local Studio revision history and snapshot undo and redo |
 | Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
 
@@ -32,7 +34,7 @@ The browser reads UTF-8 bytes through the file input. The original decoded text 
 
 Overview reads metadata references from the snapshot. Explorer derives rows with parent references and uses source offsets for row identity. Search matches case-insensitive substrings of property names and scalar values, including the values of fields such as `id` and `name`. It keeps matching nodes and their ancestor branches visible. Object keys in the displayed JSON path use quoted bracket notation and array indices use numeric brackets. Repeated keys share a textual path and remain separate rows.
 
-Statistics derive from the same parsed tree. Raw JSON displays and copies the original text. The application stores models in memory and has no import endpoint, storage integration or background upload.
+Statistics derive from the same parsed tree. Raw JSON displays and copies either the active working text or the original imported text. The application stores models in memory and has no import endpoint, storage integration or background upload.
 
 ## Semantic and reference indexes
 
@@ -51,6 +53,12 @@ Model Explorer links carry the source offset and the store's in-memory import re
 The third Dependencies view keeps a transient proposal and result keyed to the loaded revision. The impact engine reuses the Semantic Index, shared scoped reference resolver, dependency projection, breadth-first path records and canvas renderer. For a rename or removal it builds a hypothetical set of identities for the affected identifier buckets, leaving declarations and the original snapshot intact. It reports before-and-after resolution separately from reachable review candidates and declared verification outcomes.
 
 The impact graph shows original declared links with annotations for the proposal, integrity findings, and direct and indirect candidates. Bounds and unresolved or unsupported declarations are reported with the results. Follow-up links carry the same revision and source offsets used by the existing inspectors. See [Change impact analysis design](CHANGE_IMPACT_ANALYSIS_DESIGN.md).
+
+## Controlled editing and revisions
+
+Controlled Model Editing derives a temporary candidate from source offsets and reuses the Impact Analysis engine and both indexes. The original snapshot remains preserved in the central store. Candidate validation reparses the actual document, builds temporary indexes and checks individual mapped references and targets before approval. Commit atomically updates the active snapshot and history. Undo and redo restore complete snapshots. All snapshot changes advance the in-memory epoch for offset links, computed views and transient proposals.
+
+Studio revision IDs track session history independently of the model's declared version. Model Explorer can download the exact active working revision through a local browser download. See [Controlled model editing design](CONTROLLED_MODEL_EDITING_DESIGN.md).
 
 ## Statistics definitions
 

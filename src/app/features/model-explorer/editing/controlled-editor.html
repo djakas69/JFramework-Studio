@@ -1,0 +1,261 @@
+<header>
+  <p class="eyebrow">Model Explorer</p>
+  <h1>Controlled Model Editing</h1>
+  <p>Prepare, analyze and validate a candidate before approving a working revision.</p>
+</header>
+<nav class="actions" aria-label="Model editing navigation">
+  <a routerLink="/model-explorer">Model Explorer</a><a routerLink="/history">Revision History</a>
+</nav>
+@if (store.model(); as model) {
+  <section class="panel context">
+    <div>
+      <strong>Original imported model</strong>
+      <p>{{ store.original()?.file?.name }} · R1</p>
+    </div>
+    <div>
+      <strong>Active working model</strong>
+      <p>Studio revision R{{ store.activeId() }}</p>
+    </div>
+    <div>
+      <strong>Uncommitted candidate</strong>
+      <p>{{ actions.transaction()?.id || 'No candidate prepared' }}</p>
+    </div>
+    <div class="actions">
+      <button type="button" [disabled]="!store.canUndo()" (click)="restore('undo')">Undo</button>
+      <button type="button" [disabled]="!store.canRedo()" (click)="restore('redo')">Redo</button>
+    </div>
+  </section>
+  @if (message()) {
+    <p class="notice" role="status">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <form class="panel" (submit)="prepare($event)">
+    <h2>Prepare transaction</h2>
+    <div class="grid">
+      <label
+        >Find an element<input
+          type="search"
+          placeholder="Identifier or name"
+          #search
+          [value]="query()"
+          (input)="query.set(search.value)"
+      /></label>
+      <label
+        >Model element
+        <select #element (change)="choose(element.value)">
+          <option value="" [selected]="!selected()">Choose a current occurrence</option>
+          @for (choice of choices(); track choice.identityOffset) {
+            <option [value]="choice.identityOffset" [selected]="choice === selected()">
+              {{ choice.identifier }}{{ choice.name ? ' · ' + choice.name : '' }} ·
+              {{ choice.identityOffset }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+    @if (matching().length > 40) {
+      <p>First 40 of {{ matching().length }} matches. Narrow your search to see others.</p>
+    }
+    @if (selected(); as item) {
+      <p>
+        <strong>{{ item.identifier }}</strong> · {{ item.category }} · <code>{{ item.path }}</code>
+      </p>
+    }
+    <div class="grid">
+      <label
+        >Operation
+        <select #operation (change)="setOperation(operation.value)">
+          @for (option of operations; track option.id) {
+            <option [value]="option.id" [selected]="draft().operation === option.id">
+              {{ option.label }}
+            </option>
+          }
+        </select>
+      </label>
+      @switch (draft().operation) {
+        @case ('modify-property') {
+          <label
+            >Property
+            <select
+              #propertySelect
+              (change)="
+                update({
+                  propertyOffset: propertySelect.value ? +propertySelect.value : null,
+                  value: '',
+                  allowTypeChange: false,
+                })
+              "
+            >
+              <option value="" [selected]="!property()">Choose a scalar property</option>
+              @for (item of properties(); track item.offset) {
+                <option [value]="item.offset" [selected]="item === property()">
+                  {{ item.key }} · {{ item.type }} · {{ item.offset }}
+                </option>
+              }
+            </select>
+          </label>
+          @if (property(); as current) {
+            <div>
+              <strong>Current JSON value</strong>
+              <pre>{{ current.before }}</pre>
+            </div>
+          }
+          <label
+            >Proposed JSON value<textarea
+              rows="2"
+              #scalar
+              [value]="draft().value"
+              (input)="update({ value: scalar.value })"
+            ></textarea>
+          </label>
+          <label class="check">
+            <input
+              type="checkbox"
+              #typeChange
+              [checked]="draft().allowTypeChange"
+              (change)="update({ allowTypeChange: typeChange.checked })"
+            />
+            Allow explicit scalar type change
+          </label>
+        }
+        @case ('rename') {
+          <div>
+            <strong>Current identifier</strong>
+            <p>
+              <code>{{ selected()?.identifier }}</code>
+            </p>
+          </div>
+          <label
+            >Proposed identifier<input
+              type="text"
+              #identifier
+              [value]="draft().value"
+              (input)="update({ value: identifier.value })"
+          /></label>
+          <label class="check"
+            ><input
+              type="checkbox"
+              #updates
+              [checked]="draft().updateReferences"
+              (change)="update({ updateReferences: updates.checked })"
+            />
+            Prepare Reference Updates</label
+          >
+        }
+        @case ('remove') {
+          <p>The preview will show the selected declaration and its subtree.</p>
+        }
+      }
+    </div>
+    <label
+      >Reason<textarea
+        rows="2"
+        #reason
+        [value]="draft().reason"
+        (input)="update({ reason: reason.value })"
+      ></textarea>
+    </label>
+    <div class="actions">
+      <button type="submit" class="primary">Prepare Transaction</button
+      ><button type="button" (click)="discard()">Discard</button>
+    </div>
+  </form>
+  @if (actions.transaction(); as tx) {
+    <section class="panel">
+      <h2>{{ tx.id }} · {{ operationLabels[tx.draft.operation] }}</h2>
+      <p>Base Studio revision R{{ store.activeId() }} · {{ tx.draft.reason }}</p>
+      <div class="actions">
+        <button type="button" (click)="actions.analyze()">Analyze Impact</button>
+        <button type="button" [disabled]="!tx.impact" (click)="actions.preview()">
+          Preview Changes
+        </button>
+        <button type="button" [disabled]="!tx.previewed" (click)="actions.validate()">
+          Validate Candidate
+        </button>
+      </div>
+      @if (tx.impact; as impact) {
+        <div class="notice">
+          <strong>Hypothetical impact before candidate validation</strong>
+          <p>
+            {{ impact.integrity.findings.length }} integrity findings ·
+            {{ impact.related.length }} related elements · {{ impact.review.length }} manual-review
+            findings
+          </p>
+          @for (finding of impact.integrity.findings; track finding) {
+            <p>
+              {{ finding.explanation }}
+              @if (finding.kind === 'reference') {
+                <code>{{ finding.reference.sourcePath }}</code>
+              }
+            </p>
+          }
+          @if (tx.draft.updateReferences) {
+            <p>
+              The candidate includes explicit reference updates. Validation checks their actual
+              result.
+            </p>
+          }
+        </div>
+      }
+      @if (tx.previewed) {
+        <h3>Candidate diff · {{ tx.document.locations.length }} changed locations</h3>
+        @for (location of tx.document.locations; track location.offset) {
+          <article class="diff">
+            <h4>{{ location.kind }} · character {{ location.offset + model.offset }}</h4>
+            <code>{{ location.path }}</code>
+            <pre class="before" aria-label="Removed or previous JSON">− {{ location.before }}</pre>
+            @if (location.after !== null) {
+              <pre class="after" aria-label="Added or replacement JSON">+ {{ location.after }}</pre>
+            } @else {
+              <p>Declaration removed from the candidate.</p>
+            }
+          </article>
+        }
+      }
+      @if (tx.validation; as validation) {
+        <h3>Candidate validation</h3>
+        <p role="status" [class.error]="!validation.passed">
+          {{ validation.passed ? 'Validation passed' : 'Commit blocked' }}
+        </p>
+        <ul class="findings">
+          @for (finding of validation.findings; track $index) {
+            <li [class.error]="finding.severity === 'error'">
+              <strong>{{ finding.severity === 'error' ? 'Blocking error' : 'Warning' }}</strong> ·
+              {{ finding.message }}
+              @if (finding.path) {
+                <code>{{ finding.path }}</code>
+              }
+              @if (finding.offset !== undefined) {
+                <small>Character {{ finding.offset + model.offset }}</small>
+              }
+            </li>
+          } @empty {
+            <li>No new integrity findings or existing warnings in the candidate.</li>
+          }
+        </ul>
+        <label class="check"
+          ><input
+            type="checkbox"
+            #approval
+            [disabled]="!validation.passed"
+            [checked]="!!tx.approved"
+            (change)="actions.approve(approval.checked)"
+          />
+          I approve this exact candidate for commit.</label
+        >
+        <div class="actions">
+          <button class="primary" type="button" [disabled]="!tx.approved" (click)="commit()">
+            Commit Transaction
+          </button>
+        </div>
+      }
+    </section>
+  }
+} @else {
+  <section class="panel">
+    <h2>No model open</h2>
+    <p>Import a JSON model in Model Explorer to prepare a transaction.</p>
+  </section>
+}

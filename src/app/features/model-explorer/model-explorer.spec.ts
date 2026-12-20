@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModelExplorer } from './model-explorer';
 import { ModelStore } from '../../core/model/model-store';
@@ -11,7 +12,7 @@ describe('Model Explorer views', () => {
   let fixture: ComponentFixture<ModelExplorer>;
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ imports: [ModelExplorer] });
+    TestBed.configureTestingModule({ imports: [ModelExplorer], providers: [provideRouter([])] });
     fixture = TestBed.createComponent(ModelExplorer);
     page = fixture.nativeElement;
     await fixture.whenStable();
@@ -94,7 +95,9 @@ describe('Model Explorer views', () => {
     const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     try {
-      page.querySelector<HTMLButtonElement>('.raw-heading button')!.click();
+      Array.from(page.querySelectorAll<HTMLButtonElement>('.raw-heading button'))
+        .find((button) => button.textContent?.trim() === 'Copy JSON')!
+        .click();
       await fixture.whenStable();
       expect(writeText).toHaveBeenCalledWith(text);
       expect(page.querySelector('.copy-status')?.textContent).toBe('JSON copied to clipboard.');

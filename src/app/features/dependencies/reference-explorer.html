@@ -165,6 +165,12 @@
             }"
             >Open in Model Explorer</a
           >
+          <a
+            class="action"
+            routerLink="/model-explorer/edit"
+            [queryParams]="{ revision: store.revision(), element: element.identityOffset }"
+            >Controlled Model Editing</a
+          >
           <details class="source-properties">
             <summary>Original properties</summary>
             <pre tabindex="0">{{ rawValue(model, element.node) }}</pre>

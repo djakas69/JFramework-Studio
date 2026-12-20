@@ -1,0 +1,154 @@
+:host {
+  display: grid;
+  gap: 1rem;
+}
+h1 {
+  font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  margin: 0.25rem 0 0.4rem;
+}
+header p:not(.eyebrow),
+.context p {
+  color: var(--muted);
+}
+h2 {
+  font-size: 1.22rem;
+}
+h3,
+h4 {
+  margin: 0;
+}
+h3 {
+  font-size: 1.05rem;
+}
+h4 {
+  font-size: 0.91rem;
+}
+.panel {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: clamp(0.85rem, 2vw, 1.3rem);
+  display: grid;
+  gap: 0.7rem;
+}
+.context {
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+label {
+  display: grid;
+  gap: 0.28rem;
+  min-width: 0;
+  align-content: start;
+  color: var(--muted);
+  font-weight: 650;
+  font-size: 0.86rem;
+}
+input:not([type='checkbox']),
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  background: white;
+  color: var(--ink);
+  border: 1px solid #aebfce;
+  border-radius: 7px;
+  font: inherit;
+}
+textarea {
+  resize: vertical;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.65rem;
+  align-items: center;
+}
+button,
+.actions a {
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 0.42rem 0.72rem;
+  cursor: pointer;
+  font-size: 0.87rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+button:hover,
+.actions a:hover {
+  background: #e2f5f0;
+}
+button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.primary {
+  background: #00756b;
+  color: white;
+  border-color: #00756b;
+}
+.primary:hover {
+  background: #005e57;
+}
+.notice,
+.error {
+  border-radius: 7px;
+  padding: 0.5rem 0.65rem;
+  overflow-wrap: anywhere;
+}
+.notice {
+  background: #eaf7f4;
+  color: #164b4b;
+}
+.error {
+  background: #fff0f1;
+  color: #842e38;
+}
+.diff {
+  border-top: 1px solid var(--line);
+  padding-top: 0.55rem;
+}
+pre {
+  margin: 0.3rem 0 0;
+  max-height: 16rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 5px;
+  background: var(--wash);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.before {
+  background: #fff0f1;
+}
+.after {
+  background: #e5f5f0;
+}
+.findings {
+  padding-left: 1.2rem;
+  margin: 0;
+}
+.findings li + li {
+  margin-top: 0.3rem;
+}
+@media (max-width: 620px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

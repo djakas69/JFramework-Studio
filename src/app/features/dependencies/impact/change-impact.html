@@ -496,6 +496,9 @@
 <ng-template #elementLinks let-element>
   <div class="links">
     <a routerLink="/model-explorer" [queryParams]="modelParams(element)">Model Explorer</a>
+    <a routerLink="/model-explorer/edit" [queryParams]="paramsFor(element)"
+      >Controlled Model Editing</a
+    >
     <a routerLink="/dependencies" [queryParams]="paramsFor(element)">Reference Explorer</a>
     <a routerLink="/dependencies/graph" [queryParams]="paramsFor(element)">Dependency Graph</a>
   </div>

@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { plannedFeatures } from './core/navigation';
 import { feature as dependencies } from './features/dependencies/dependencies.route';
 import { feature as modelExplorer } from './features/model-explorer/model-explorer.route';
+import { feature as history } from './features/history/history.route';
 
 export const routes: Routes = [
   {
@@ -9,6 +10,20 @@ export const routes: Routes = [
     pathMatch: 'full',
     title: 'Home',
     loadComponent: () => import('./features/home/home').then((module) => module.Home),
+  },
+  {
+    path: modelExplorer.path + '/edit',
+    title: 'Controlled Model Editing',
+    loadComponent: () =>
+      import('./features/model-explorer/editing/controlled-editor').then(
+        (module) => module.ControlledEditor,
+      ),
+  },
+  {
+    path: history.path,
+    title: history.label,
+    loadComponent: () =>
+      import('./features/history/revision-history').then((module) => module.RevisionHistory),
   },
   {
     path: modelExplorer.path,
