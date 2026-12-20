@@ -3,6 +3,7 @@ import { plannedFeatures } from './core/navigation';
 import { feature as dependencies } from './features/dependencies/dependencies.route';
 import { feature as modelExplorer } from './features/model-explorer/model-explorer.route';
 import { feature as history } from './features/history/history.route';
+import { feature as analysis } from './features/analysis/analysis.route';
 
 export const routes: Routes = [
   {
@@ -50,6 +51,12 @@ export const routes: Routes = [
       import('./features/dependencies/reference-explorer').then(
         (module) => module.ReferenceExplorer,
       ),
+  },
+  {
+    path: analysis.path,
+    title: 'Analysis Explorer',
+    loadComponent: () =>
+      import('./features/analysis/analysis-explorer').then((module) => module.AnalysisExplorer),
   },
   ...plannedFeatures.map(({ path, label }) => ({
     path,

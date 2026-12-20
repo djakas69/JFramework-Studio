@@ -1,0 +1,349 @@
+<header class="heading">
+  <div>
+    <h1>Analysis Explorer</h1>
+    <p>Inspect original technical evidence from a local Roslyn report.</p>
+  </div>
+  <div class="actions">
+    <input type="file" accept=".txt,text/plain" hidden #file (change)="selectFile(file)" />
+    <button class="primary" type="button" (click)="file.click()">
+      {{ store.document() ? 'Import another report' : 'Import TXT report' }}
+    </button>
+    @if (store.status().kind === 'reading') {
+      <button type="button" (click)="store.cancelImport()">Cancel import</button>
+    }
+    @if (store.document()) {
+      <button type="button" (click)="close()">Close report</button>
+    }
+  </div>
+</header>
+@let status = store.status();
+@if (status.kind === 'reading') {
+  <p class="notice" role="status">{{ status.phase }} · {{ status.file }}…</p>
+} @else if (status.kind === 'failed') {
+  <div class="alert" role="alert">
+    <strong>Could not import {{ status.file }}</strong>
+    <p>{{ status.error }}</p>
+    @if (store.document()) {
+      <p>{{ store.document()?.file?.name }} is still open.</p>
+    }
+  </div>
+}
+@if (store.document(); as document) {
+  <section class="banner" aria-label="Imported report">
+    <strong>{{ document.file.name }}</strong><span
+      >{{ size(document.file.size) }} ·
+      {{ document.lineStarts.length.toLocaleString('en') }} lines</span
+    >
+  </section>
+  <nav class="tabs" aria-label="Analysis views">
+    @for (item of views; track item) {
+      <button type="button" [attr.aria-pressed]="view() === item" (click)="selectView(item)">
+        {{ item }}
+      </button>
+    }
+  </nav>
+
+  @switch (view()) {
+    @case ('Overview') {
+      <section class="panel">
+        <h2>Report overview</h2>
+        <dl class="facts">
+          <div>
+            <dt>File name</dt>
+            <dd>{{ document.file.name }}</dd>
+          </div>
+          <div>
+            <dt>File size</dt>
+            <dd>
+              {{ size(document.file.size) }} · {{ document.file.size.toLocaleString('en') }} bytes
+            </dd>
+          </div>
+          <div>
+            <dt>Total lines</dt>
+            <dd>{{ document.lineStarts.length.toLocaleString('en') }}</dd>
+          </div>
+          <div>
+            <dt>Recognized format</dt>
+            <dd>
+              {{
+                document.format === 'roslyn-text'
+                  ? 'Roslyn Analyzer text report'
+                  : 'Unclassified UTF-8 text'
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>Recognized headings</dt>
+            <dd>{{ document.sections.length.toLocaleString('en') }}</dd>
+          </div>
+          <div class="wide">
+            <dt>SHA-256</dt>
+            <dd>
+              <code>{{ document.sha256 }}</code>
+            </dd>
+          </div>
+        </dl>
+        @if (metricRows().length) {
+          <h3>Heading counts</h3>
+          <dl class="metrics">
+            @for (metric of metricRows(); track metric[0]) {
+              <div>
+                <dt>{{ metric[0] }}</dt>
+                <dd>{{ metric[1].toLocaleString('en') }}</dd>
+              </div>
+            }
+          </dl>
+        }
+        <h3>Import diagnostics</h3>
+        <ul>
+          @for (item of document.diagnostics; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      </section>
+    }
+    @case ('Structure') {
+      <section class="panel">
+        <h2>Recognized structure</h2>
+        <p>
+          Headings are shown in source order. Open a heading to inspect its original line range.
+        </p>
+        <label
+          >Search headings<input
+            type="search"
+            #sectionSearch
+            [value]="outlineQuery()"
+            (input)="outlineQuery.set(sectionSearch.value); outlineLimit.set(200)"
+        /></label>
+        <ul class="outline">
+          @for (item of outline().slice(0, outlineLimit()); track item.index) {
+            <li [style.--depth]="item.section.depth">
+              @if (item.children && !outlineQuery().trim()) {
+                <button
+                  class="disclosure"
+                  type="button"
+                  [attr.aria-expanded]="expanded().has(item.index)"
+                  [attr.aria-label]="
+                    (expanded().has(item.index) ? 'Collapse ' : 'Expand ') +
+                    item.section.heading.trim()
+                  "
+                  (click)="toggle(item.index)"
+                >
+                  {{ expanded().has(item.index) ? '▾' : '▸' }}
+                </button>
+              } @else {
+                <span class="spacer"></span>
+              }
+              <button
+                type="button"
+                class="outline-target"
+                (click)="selectRange(item.section, 'Evidence')"
+              >
+                <strong>{{ item.section.heading.trimStart() }}</strong>
+                <span
+                  >{{ item.section.kind }} · lines {{ item.section.start }}–{{
+                    item.section.end
+                  }}</span
+                >
+              </button>
+            </li>
+          } @empty {
+            <li class="plain">
+              No recognized headings match this view. The complete report is available in Raw
+              Analysis.
+            </li>
+          }
+        </ul>
+        @if (outline().length > outlineLimit()) {
+          <p>Showing {{ outlineLimit() }} of {{ outline().length }} visible headings.</p>
+          <div>
+            <button type="button" (click)="outlineLimit.set(outlineLimit() + 200)">
+              Show more headings
+            </button>
+          </div>
+        }
+      </section>
+    }
+    @default {
+      <section class="panel">
+        <h2>{{ view() === 'Evidence' ? 'Evidence Explorer' : 'Raw Analysis' }}</h2>
+        <form class="controls" (submit)="jump(start.value, end.value, $event)">
+          <label
+            >Start line<input
+              type="number"
+              min="1"
+              [max]="document.lineStarts.length"
+              step="1"
+              required
+              #start
+              [value]="range().start"
+          /></label>
+          <label
+            >End line<input
+              type="number"
+              min="1"
+              [max]="document.lineStarts.length"
+              step="1"
+              #end
+              [value]="range().end"
+          /></label>
+          <button type="submit">Go to range</button>
+          <button type="button" (click)="selectRange({ start: +start.value, end: +start.value })">
+            Jump to start line
+          </button>
+        </form>
+        <form class="controls" (submit)="runSearch($event)">
+          <label class="search"
+            >Find text<input
+              type="search"
+              #needle
+              [value]="query()"
+              (input)="changeSearch(needle.value, caseSensitive())"
+          /></label>
+          <label class="check"
+            ><input
+              type="checkbox"
+              #caseToggle
+              [checked]="caseSensitive()"
+              (change)="changeSearch(query(), caseToggle.checked)"
+            />
+            Case-sensitive</label
+          >
+          <button type="submit">Search report</button>
+        </form>
+        @if (searching()) {
+          <p role="status">Searching original lines…</p>
+        }
+        @if (search(); as found) {
+          <section aria-label="Search results">
+            <h3>{{ found.hits.length }} matching lines</h3>
+            @if (found.truncated) {
+              <p class="notice">
+                Showing the first {{ resultLimit }} matching lines. Search results are truncated.
+              </p>
+            }
+            <ul class="hits">
+              @for (hit of found.hits; track hit.line) {
+                <li>
+                  <button type="button" (click)="selectRange({ start: hit.line, end: hit.line })">
+                    <strong>Line {{ hit.line }}</strong
+                    ><code>{{ preview(hit) }}</code>
+                  </button>
+                </li>
+              } @empty {
+                <li>No matching lines.</li>
+              }
+            </ul>
+          </section>
+        }
+        @if (error()) {
+          <p class="alert" role="alert">{{ error() }}</p>
+        }
+        <div class="actions">
+          <button type="button" (click)="copy('range')">Copy selected evidence</button>
+          <button type="button" (click)="copy('locator')">Copy evidence locator</button>
+          <span>Selected lines {{ range().start }}–{{ range().end }}</span>
+        </div>
+        @if (copyStatus()) {
+          <p role="status">{{ copyStatus() }}</p>
+        }
+        <div class="pager actions">
+          <button type="button" [disabled]="firstLine() === 1" (click)="page(-1)">
+            Previous lines
+          </button>
+          <span
+            >Showing {{ firstLine() }}–{{ displayedLines().at(-1)?.line }} of
+            {{ document.lineStarts.length.toLocaleString('en') }}</span
+          >
+          <button
+            type="button"
+            [disabled]="displayedLines().at(-1)?.line === document.lineStarts.length"
+            (click)="page(1)"
+          >
+            Next lines
+          </button>
+        </div>
+        <p class="outline-key">
+          Highlighted line numbers mark recognized headings. All original lines remain available
+          here.
+        </p>
+        <div class="raw-pane" #rawPane tabindex="0" aria-label="Original analysis lines">
+          @for (row of displayedLines(); track row.line) {
+            <div
+              class="raw-line"
+              [class.selected]="row.line >= range().start && row.line <= range().end"
+            >
+              <button
+                class="line-number"
+                [class.recognized]="row.heading"
+                type="button"
+                [attr.aria-label]="
+                  'Select line ' + row.line + (row.heading ? ', ' + row.heading + ' heading' : '')
+                "
+                (click)="selectRange({ start: row.line, end: row.line })"
+              >
+                {{ row.line }}
+              </button>
+              <code>
+                @if (row.marked) {
+                  <span>{{ row.before }}</span><mark>{{ row.marked }}</mark
+                  ><span>{{ row.after }}</span>
+                } @else {
+                  <span>{{ row.text }}</span>
+                }
+              </code>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+} @else {
+  <section class="panel empty">
+    <h2>No analysis report open</h2>
+    <p>
+      Select a local UTF-8 TXT report to explore its structure and evidence. Reports remain in this
+      browser session.
+    </p>
+  </section>
+}
+@if (view() === 'Overview' || !store.document()) {
+  <section class="panel baseline">
+    <h2>Model baseline verification</h2>
+    <p role="status">
+      <strong>{{ baselineLabels[baseline().state] }}</strong>
+    </p>
+    <dl class="facts">
+      <div>
+        <dt>Declared baseline filename</dt>
+        <dd>{{ baseline().declared?.filename || 'Unavailable' }}</dd>
+      </div>
+      <div>
+        <dt>Imported report filename</dt>
+        <dd>{{ store.document()?.file?.name || 'Unavailable' }}</dd>
+      </div>
+      <div>
+        <dt>Declared SHA-256</dt>
+        <dd>
+          <code>{{ baseline().declared?.sha256 || 'Unavailable' }}</code>
+        </dd>
+      </div>
+      <div>
+        <dt>Calculated SHA-256</dt>
+        <dd>
+          <code>{{ store.document()?.sha256 || 'Unavailable' }}</code>
+        </dd>
+      </div>
+    </dl>
+    @if (baseline().filenameMatch !== null) {
+      <p>{{ baseline().filenameMatch ? 'Filenames match.' : 'Filenames differ.' }}</p>
+    }
+    <p>
+      A matching checksum establishes artifact identity. The report's technical accuracy and
+      completeness require separate review.
+    </p>
+    @if (baseline().state === 'no-model') {
+      <a routerLink="/model-explorer">Open Model Explorer</a>
+    }
+  </section>
+}

@@ -8,6 +8,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | --- | --- |
 | `src/app/core/` | Navigation sequence and shared route labels |
 | `src/app/core/model/` | Application-level signals store, strict parsing, structural checks, source locations and derived semantic and reference indexes |
+| `src/app/core/analysis/` | Independent evidence store, local worker import, line and heading indexes, search and baseline verification |
 | `src/app/layout/` | Header, collapsible sidebar and footer |
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
 | `src/app/features/model-explorer/` | Import and inspection views, hierarchy, search and structural statistics |
@@ -15,6 +16,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/features/dependencies/` | Read-only Reference Explorer, targeted diagnostics, bounded graph projection and Cytoscape rendering |
 | `src/app/features/dependencies/impact/` | Transient proposal form, hypothetical identifier resolution, bounded review candidates and impact visualization |
 | `src/app/features/history/` | Session-local Studio revision history and snapshot undo and redo |
+| `src/app/features/analysis/` | Report overview, outline, Evidence Explorer and bounded Raw Analysis windows |
 | Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
 
@@ -35,6 +37,10 @@ The browser reads UTF-8 bytes through the file input. The original decoded text 
 Overview reads metadata references from the snapshot. Explorer derives rows with parent references and uses source offsets for row identity. Search matches case-insensitive substrings of property names and scalar values, including the values of fields such as `id` and `name`. It keeps matching nodes and their ancestor branches visible. Object keys in the displayed JSON path use quoted bracket notation and array indices use numeric brackets. Repeated keys share a textual path and remain separate rows.
 
 Statistics derive from the same parsed tree. Raw JSON displays and copies either the active working text or the original imported text. The application stores models in memory and has no import endpoint, storage integration or background upload.
+
+## Analysis evidence
+
+`AnalysisStore` owns the current read-only evidence artifact separately from `ModelStore`. The import worker checks encoding, hashes original bytes and builds line and heading indexes. Whole-report search runs in cooperative batches, and the viewer draws only a bounded window. The model's declared baseline is compared with the artifact through SHA-256. Model Explorer exposes original ranges for verified declared locators. Opening or closing evidence has no effect on the modeled application. See [Analysis import design](ANALYSIS_IMPORT_DESIGN.md).
 
 ## Semantic and reference indexes
 

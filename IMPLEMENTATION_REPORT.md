@@ -1,5 +1,23 @@
 # JFramework Studio implementation report
 
+## MVP 07 · Analysis Result Import and Evidence Explorer
+
+Analysis Explorer imports local UTF-8 TXT reports in a worker. It preserves the original text, calculates SHA-256 from the original bytes, and offers a structural outline, searchable evidence ranges and bounded raw line windows. Model Explorer links declared evidence to the report after checksum and line-range verification.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed, including the analysis import worker |
+| `npm test -- --watch=false` | 91 tests passed across nine files, including MVP 01–06 regressions |
+| Chrome on Windows | Imported the 31,487,647-byte reference report, displayed 760,680 addressable lines, and verified the model baseline checksum |
+| Evidence navigation | All 42 declared baseline locators produced verified links. Opening a locator displayed the exact original line text |
+| Large report UI | Raw Analysis rendered 120 lines per window, capped the tested search at 300 matches with a truncation notice, and fit 1440, 390 and 320 px viewport widths |
+
+The reference outline recognized one solution, four projects, 36 namespaces, 217 types, 744 methods, 132 constructors, 701 properties, 1,436 fields, 56 events, 4,080 method call summaries, 852 control flow sections, 852 data flow sections and 876 method source extraction sections. Headings are counted as emitted occurrences. The report did not supply a supported explicit project-reference count.
+
+The final local Chrome run took approximately 468 ms from file selection to rendered overview, 48 ms for a search that reached the 300-line cap, and 42 ms for a no-match search across the report. Times include UI updates and vary by workload and browser. The line index occupied 3,042,720 bytes, in addition to the retained report text and outline.
+
+Both reference artifacts were verified byte-for-byte unchanged and stayed outside the repository. The Roslyn Analyzer and the original application source were outside this implementation. See [Analysis result format](ANALYSIS_RESULT_FORMAT.md) and [Analysis import design](ANALYSIS_IMPORT_DESIGN.md) for parsing assumptions, bounds and limitations.
+
 ## MVP 06 · Controlled Model Editing
 
 The editor supports source-backed scalar changes, scoped identifier renames with optional reference updates, and eligible subtree removal. It uses the existing impact engine and validates the actual candidate against occurrence-level reference outcomes before approval and atomic commit. Model Explorer shows working and original JSON and offers local export. History shows in-memory revisions, and undo and redo restore complete snapshots.

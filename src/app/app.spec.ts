@@ -1,3 +1,4 @@
+import { createHash, webcrypto } from 'node:crypto';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
@@ -5,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './app';
 import { appConfig } from './app.config';
 import { ModelStore } from './core/model/model-store';
+import { AnalysisStore } from './core/analysis/analysis-store';
 
 describe('JFramework Studio', () => {
   let fixture: ComponentFixture<App>;
@@ -102,7 +104,6 @@ describe('JFramework Studio', () => {
 
   it.each([
     ['/projects', 'Projects'],
-    ['/analysis', 'Analysis'],
     ['/developer-intent', 'Developer Intent'],
     ['/validation', 'Validation'],
     ['/ai-workspace', 'AI Workspace'],
@@ -126,6 +127,47 @@ describe('JFramework Studio', () => {
     expect(page.querySelector('nav [aria-current="page"]')?.textContent).toContain(
       'Model Explorer',
     );
+  });
+
+  it('opens declared evidence at its verified lines and searches the separately loaded report', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    await initialize();
+    const report = '<img src=x>\r\n  Evidence [sample]\nThird line';
+    const checksum = createHash('sha256').update(report).digest('hex');
+    const model = JSON.stringify({
+      metadata: { baseline: { id: 'baseline', filename: 'report.txt', sha256: checksum } },
+      records: [{ evidence: { artifact: 'baseline', lines: [2, 3] } }],
+    });
+    await TestBed.inject(ModelStore).importFile(new File([model], 'synthetic.json'));
+    await TestBed.inject(AnalysisStore).importFile(new File([report], 'report.txt'));
+    await router.navigateByUrl('/model-explorer');
+    await fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('#tab-explorer')!.click();
+    await fixture.whenStable();
+    const link = page.querySelector<HTMLAnchorElement>('studio-model-evidence-links a')!;
+    expect(link.textContent).toContain('Open evidence range');
+    const finished = navigationFinished();
+    link.click();
+    await finished;
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('Analysis Explorer');
+    expect(page.querySelector('.tabs [aria-pressed=true]')?.textContent?.trim()).toBe('Evidence');
+    expect(
+      Array.from(page.querySelectorAll('.raw-line.selected code'), (node) => node.textContent),
+    ).toEqual(['  Evidence [sample]', 'Third line']);
+
+    const query = page.querySelector<HTMLInputElement>('form input[type=search]')!;
+    query.value = '[SAMPLE]';
+    query.dispatchEvent(new Event('input'));
+    query.form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('.hits button')!.click();
+    await fixture.whenStable();
+    expect(page.querySelector('.raw-line.selected mark')?.textContent).toBe('[sample]');
+    expect(page.querySelector('.raw-line.selected code')?.textContent).toBe('  Evidence [sample]');
+    expect(page.querySelectorAll('.raw-line.selected')).toHaveLength(1);
+    expect(page.querySelector('.raw-pane img')).toBeNull();
+    expect(TestBed.inject(ModelStore).model()?.text).toBe(model);
   });
 
   it('opens Reference Explorer under Dependencies with an import link', async () => {
