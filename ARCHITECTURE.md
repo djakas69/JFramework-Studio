@@ -9,6 +9,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/core/` | Navigation sequence and shared route labels |
 | `src/app/core/model/` | Application-level signals store, strict parsing, structural checks, source locations and derived semantic and reference indexes |
 | `src/app/core/analysis/` | Independent evidence store, local worker import, line and heading indexes, search and baseline verification |
+| `src/app/core/evidence-package/` | Session-local feature scope, artifact-bound selections, interval planning, validation and package export |
 | `src/app/layout/` | Header, collapsible sidebar and footer |
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
 | `src/app/features/model-explorer/` | Import and inspection views, hierarchy, search and structural statistics |
@@ -17,6 +18,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/features/dependencies/impact/` | Transient proposal form, hypothetical identifier resolution, bounded review candidates and impact visualization |
 | `src/app/features/history/` | Session-local Studio revision history and snapshot undo and redo |
 | `src/app/features/analysis/` | Report overview, outline, Evidence Explorer and bounded Raw Analysis windows |
+| `src/app/features/analysis/evidence-package/` | Scope, selection review and local export preview |
 | Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
 
@@ -41,6 +43,10 @@ Statistics derive from the same parsed tree. Raw JSON displays and copies either
 ## Analysis evidence
 
 `AnalysisStore` owns the current read-only evidence artifact separately from `ModelStore`. The import worker checks encoding, hashes original bytes and builds line and heading indexes. Whole-report search runs in cooperative batches, and the viewer draws only a bounded window. The model's declared baseline is compared with the artifact through SHA-256. Model Explorer exposes original ranges for verified declared locators. Opening or closing evidence has no effect on the modeled application. See [Analysis import design](ANALYSIS_IMPORT_DESIGN.md).
+
+## Feature scope and evidence packages
+
+`EvidencePackageStore` owns the session-local scope draft, original evidence locators, artifact identity and review state. Report text remains in `AnalysisStore`. Package content is computed from its selected line intervals. The builder merges overlapping or adjacent ranges and preserves each selection ID and reason through an explicit block mapping. Validation and approval are tied to the current draft and artifact revision. An approved export creates a local versioned JSON package. Optional model initialization fills empty scope fields only after developer action and leaves `ModelStore` unchanged. [Evidence package builder design](EVIDENCE_PACKAGE_BUILDER_DESIGN.md)
 
 ## Semantic and reference indexes
 

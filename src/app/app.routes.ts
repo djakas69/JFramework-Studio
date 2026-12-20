@@ -53,6 +53,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: analysis.path + '/evidence-package',
+    title: 'Feature Evidence Package',
+    loadComponent: () =>
+      import('./features/analysis/evidence-package/feature-evidence-package').then(
+        (module) => module.FeatureEvidencePackage,
+      ),
+  },
+  {
     path: analysis.path,
     title: 'Analysis Explorer',
     loadComponent: () =>

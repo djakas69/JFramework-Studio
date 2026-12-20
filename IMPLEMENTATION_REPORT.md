@@ -1,5 +1,35 @@
 # JFramework Studio implementation report
 
+## MVP 08 · Feature Scope and Evidence Package Builder
+
+Analysis now supports a model-independent feature scope draft and evidence capture from report headings, search results and line ranges. The package keeps selection reasons and exact locators, deduplicates selected text, and requires review and approval before local JSON export. Existing model and analysis views remain available.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed |
+| `npm test -- --watch=false` | 99 tests passed across 10 files, including MVP 01–07 regressions |
+| Chrome on Windows | Verified the acceptance workflow on the 760,680-line report and checked widths of 1440, 390 and 320 px |
+
+| Scenario | Observed result |
+| --- | --- |
+| A · Create scope | Created the Login feature scope without loading the JFramework model |
+| B · Select view-model | Captured the recognized `LoginViewModel` class range |
+| C · Select command | Captured the declared `Execute` method within the `LoginCommand` class |
+| D · Select XAML | Captured the report's explicit Login XAML file section |
+| E · Select a contained method | Captured a method after its enclosing class was already selected |
+| F · Check overlap | Four ranges covered 11,486 line occurrences and 10,088 unique lines. The overlap count was 1,398 distinct lines |
+| G · Preview and export | Inspected original text, approved the draft, and captured the local browser download payload in memory. Preview generation took 3.2 ms and the JSON was 439,497 bytes |
+| H · Verify traceability | Verified all four locators and their mappings against three merged blocks. Every exported block matched its original text and contained only selected lines |
+| I · Preserve the references | Verified both supplied files byte-for-byte unchanged. No package or reference artifact was added to the repository |
+
+The generation time measures the local preview build for this selection. The single session-local draft is bound to one report checksum and a fresh review is required after edits or report changes. No acceptance deviations were observed. [Feature scope design](FEATURE_SCOPE_DESIGN.md) · [Evidence package builder design](EVIDENCE_PACKAGE_BUILDER_DESIGN.md) · [Evidence package format](EVIDENCE_PACKAGE_FORMAT.md)
+
+### Evidence selection UX follow-up
+
+Analysis Explorer shows live package selection state on outline rows, selected evidence ranges and search hits. Exact matches display **Added** and the selection IDs, with a separate removal action for each ID. Contained ranges show the tightest enclosing selection. Other intersections show **Partially covered**. Covered ranges can still be added as independent selections. Removing one ID preserves the other selections and their reasons. The indicators use the existing checksum-bound Evidence Package Store.
+
+The production build and all 101 automated tests passed. New tests cover exact matches and duplicate IDs, full and partial coverage, checksum compatibility, non-cascading removal, and synchronization across Structure, Evidence and the package view. Chrome verified the controls with a synthetic report at 1440, 390 and 320 px.
+
 ## MVP 07 · Analysis Result Import and Evidence Explorer
 
 Analysis Explorer imports local UTF-8 TXT reports in a worker. It preserves the original text, calculates SHA-256 from the original bytes, and offers a structural outline, searchable evidence ranges and bounded raw line windows. Model Explorer links declared evidence to the report after checksum and line-range verification.

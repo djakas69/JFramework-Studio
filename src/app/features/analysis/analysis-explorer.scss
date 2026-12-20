@@ -176,12 +176,33 @@ button:disabled {
   padding: 0;
 }
 .outline-target,
-.hits button {
+.hit-target {
   width: 100%;
   text-align: left;
   display: grid;
   gap: 0.15rem;
   overflow-wrap: anywhere;
+}
+.outline-target,
+.hit-target {
+  min-width: 0;
+}
+.hits li {
+  display: flex;
+  align-items: start;
+  gap: 0.35rem;
+}
+.capture {
+  flex: 0 1 auto;
+  max-width: 42%;
+}
+.package-nav a {
+  color: var(--teal);
+  font-weight: 650;
+}
+.package-nav span {
+  font-size: 0.82rem;
+  color: var(--muted);
 }
 .outline-target span,
 .hits code {
@@ -257,5 +278,23 @@ mark {
 @media (max-width: 620px) {
   .banner {
     grid-template-columns: 1fr;
+  }
+  .outline li {
+    display: grid;
+    grid-template-columns: 1.65rem minmax(0, 1fr);
+  }
+  .outline .plain {
+    display: block;
+  }
+  .outline .capture {
+    grid-column: 2;
+  }
+  .hits li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .capture {
+    max-width: none;
+    justify-self: start;
   }
 }

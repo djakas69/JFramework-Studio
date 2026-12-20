@@ -34,7 +34,16 @@ Studio reads the file into browser memory for the current page lifecycle. It mak
 
 Open **Analysis** and select **Import TXT report** to load the analyzer result. The overview shows the original byte checksum and compares it with the open model's declared baseline. Use **Structure** to browse headings, or **Evidence** and **Raw Analysis** to jump to lines, search and copy a range or locator. In Model Explorer, **Declared evidence** links open a range when the report matches the declared baseline checksum. The report stays in memory for the page session.
 
+## Build a feature evidence package
+
+1. Open **Analysis → Feature Evidence Package** and define the scope. You can start with an empty draft without loading a model. If a model is open, you can explicitly copy supported values into empty fields.
+2. In **Analysis Explorer**, add headings, search results or selected line ranges to the package. Return to **Evidence Selection** to review original ranges, record selection reasons and inspect overlap.
+3. Use **Review and Export** to validate the draft and prepare the inspectable preview. Review the content blocks, approve the package and download the versioned JSON.
+
+The package and report stay in the page session until you close it. Reopen the original report if its evidence becomes unavailable. [Feature scope design](FEATURE_SCOPE_DESIGN.md) · [Evidence package builder design](EVIDENCE_PACKAGE_BUILDER_DESIGN.md) · [Evidence package format](EVIDENCE_PACKAGE_FORMAT.md)
+
 ## Build
+
 
 ```sh
 npm run build

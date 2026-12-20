@@ -13,7 +13,11 @@ import { navigation } from '../../core/navigation';
           [routerLink]="'/' + item.path"
           routerLinkActive="active"
           [routerLinkActiveOptions]="
-            item.path === 'dependencies' || item.path === 'model-explorer' ? nestedMatch : pageMatch
+            item.path === 'dependencies' ||
+            item.path === 'model-explorer' ||
+            item.path === 'analysis'
+              ? nestedMatch
+              : pageMatch
           "
           ariaCurrentWhenActive="page"
         >
