@@ -1,5 +1,31 @@
 # JFramework Studio implementation report
 
+## MVP 09 · AI Workspace and Model Generation Request Builder
+
+Version 0.9.0 activates Input, Generation Configuration, Request Preview and Review and Export. The workspace validates a local MVP 08 package or snapshots the approved session export. It preserves the package, scope, developer notes, selection reasons, independent IDs, original locators, mappings and decoded evidence. The preview includes bounded 80-line evidence windows and the exact serialized request size. Full JSON copy and local download use the exact prepared artifact after developer approval.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed |
+| `npm test -- --watch=false` | 123 tests across 11 files passed, including existing MVP regressions |
+| Chrome on Windows | AIG-001 through AIG-010 passed on the production build |
+
+| Acceptance | Observed result |
+| --- | --- |
+| AIG-001 and AIG-002 | Used the approved MVP 08 package and verified its contents against the open report, then imported the same bytes from a local file selection and generated a request with the report closed and no model open |
+| AIG-003 | Preserved the scope and developer notes, and all four selection IDs, reasons, locators and mappings. Three deduplicated content blocks covered 10,088 original lines and matched their original slices |
+| AIG-004 | Rejected an unsupported package version and malformed JSON |
+| AIG-005 and AIG-006 | Inspected the instructions, response contract and paginated evidence. The instructions-only action supplied the expected text through a test clipboard stub before approval. Editing configuration invalidated the previous approval and changed the prepared request ID |
+| AIG-007 and AIG-008 | Approved and downloaded `WpfAlbasBook.Login.model-generation-request.v0.1.json`. Reopened the 448,591-byte file and verified it matched the copied JSON and reported byte size. The embedded package matched the complete approved 439,584-byte input after parsing |
+| AIG-009 | Read both external reference files at the start and end and verified byte-for-byte equality |
+| AIG-010 | Verified all four workspace views at 1440, 390 and 320 px with no horizontal page overflow, including the expanded preview |
+
+The request ID is deterministic over the source package byte digest, exact configuration and format versions. Approval binds to the prepared object. Replacing or closing input clears the active package, additional instructions and approval immediately. Optional live report verification is presented in the UI and never added to the exported source identity. The browser keeps package parsing and serialization in memory. The browser scenarios exercised request generation, approval and export only. They made no AI service calls and produced no candidate model.
+
+Implementation changes include the new `core/ai-workspace` domain and tests, the lazy `features/ai-workspace` page, the route and shell regression test, shared JFramework principle and SHA-256 helpers, and the application version in the npm manifest and lockfile. The README, architecture and evidence package documentation now describe the workflow.
+
+[AI Workspace design](AI_WORKSPACE_DESIGN.md) · [Request format](MODEL_GENERATION_REQUEST_FORMAT.md) · [Model Generation Profile](MODEL_GENERATION_PROFILE.md) · [Response contract](AI_MODEL_GENERATION_RESPONSE_FORMAT.md)
+
 ## MVP 08 · Feature Scope and Evidence Package Builder
 
 Analysis now supports a model-independent feature scope draft and evidence capture from report headings, search results and line ranges. The package keeps selection reasons and exact locators, deduplicates selected text, and requires review and approval before local JSON export. Existing model and analysis views remain available.

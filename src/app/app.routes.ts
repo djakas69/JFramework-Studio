@@ -4,6 +4,7 @@ import { feature as dependencies } from './features/dependencies/dependencies.ro
 import { feature as modelExplorer } from './features/model-explorer/model-explorer.route';
 import { feature as history } from './features/history/history.route';
 import { feature as analysis } from './features/analysis/analysis.route';
+import { feature as aiWorkspace } from './features/ai-workspace/ai-workspace.route';
 
 export const routes: Routes = [
   {
@@ -65,6 +66,12 @@ export const routes: Routes = [
     title: 'Analysis Explorer',
     loadComponent: () =>
       import('./features/analysis/analysis-explorer').then((module) => module.AnalysisExplorer),
+  },
+  {
+    path: aiWorkspace.path,
+    title: aiWorkspace.label,
+    loadComponent: () =>
+      import('./features/ai-workspace/ai-workspace').then((module) => module.AiWorkspace),
   },
   ...plannedFeatures.map(({ path, label }) => ({
     path,

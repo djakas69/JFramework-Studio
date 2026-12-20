@@ -1,3 +1,5 @@
+export { jframeworkPrinciples as principles } from '../../core/jframework-principles';
+
 export const challenges = [
   'Growing architectural and functional complexity',
   'Missing or outdated documentation',
@@ -57,16 +59,6 @@ export const capabilities = [
     description:
       'Preserve application knowledge beyond individual developers, source code and technology lifecycles.',
   },
-] as const;
-
-export const principles = [
-  'Language Independence',
-  'Progressive Abstraction',
-  'Traceability',
-  'Separation of Facts, Interpretation and Intent',
-  'Functional Verifiability',
-  'JFramework Model as the Primary Source of Information',
-  'Source Integration Independence',
 ] as const;
 
 export const process = [

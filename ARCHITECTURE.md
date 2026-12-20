@@ -10,6 +10,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/core/model/` | Application-level signals store, strict parsing, structural checks, source locations and derived semantic and reference indexes |
 | `src/app/core/analysis/` | Independent evidence store, local worker import, line and heading indexes, search and baseline verification |
 | `src/app/core/evidence-package/` | Session-local feature scope, artifact-bound selections, interval planning, validation and package export |
+| `src/app/core/ai-workspace/` | Evidence-package import, source re-verification, versioned generation contracts, deterministic request construction and exact-preview approval |
 | `src/app/layout/` | Header, collapsible sidebar and footer |
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
 | `src/app/features/model-explorer/` | Import and inspection views, hierarchy, search and structural statistics |
@@ -19,6 +20,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/features/history/` | Session-local Studio revision history and snapshot undo and redo |
 | `src/app/features/analysis/` | Report overview, outline, Evidence Explorer and bounded Raw Analysis windows |
 | `src/app/features/analysis/evidence-package/` | Scope, selection review and local export preview |
+| `src/app/features/ai-workspace/` | Input, generation configuration, bounded request preview and approved copy or download |
 | Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
 
@@ -47,6 +49,12 @@ Statistics derive from the same parsed tree. Raw JSON displays and copies either
 ## Feature scope and evidence packages
 
 `EvidencePackageStore` owns the session-local scope draft, original evidence locators, artifact identity and review state. Report text remains in `AnalysisStore`. Package content is computed from its selected line intervals. The builder merges overlapping or adjacent ranges and preserves each selection ID and reason through an explicit block mapping. Validation and approval are tied to the current draft and artifact revision. An approved export creates a local versioned JSON package. Optional model initialization fills empty scope fields only after developer action and leaves `ModelStore` unchanged. [Evidence package builder design](EVIDENCE_PACKAGE_BUILDER_DESIGN.md)
+
+## AI Workspace and generation artifacts
+
+`AiWorkspaceStore` holds a frozen package snapshot and immutable generation configuration. Input bytes follow the same structural checks whether they come from a file or from `EvidencePackageStore.exportApproved()`. The importer retains the original byte digest and uses existing analysis identity and exact line slices for optional source verification. The Analysis and Model stores remain independently managed.
+
+A versioned instruction template, generation profile and response contract supply the request builder. The builder derives a stable identity from the byte digest, exact configuration and format versions and produces one serialized JSON string and its UTF-8 Blob. The UI previews metadata and bounded content lines. Approval binds to the same prepared object used for clipboard and local file output. Input and configuration changes clear it immediately. This artifact boundary preserves provider independence for future integration. [AI Workspace design](AI_WORKSPACE_DESIGN.md) · [Request format](MODEL_GENERATION_REQUEST_FORMAT.md)
 
 ## Semantic and reference indexes
 

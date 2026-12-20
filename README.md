@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes local model inspection, controlled editing, revision history, analysis evidence inspection, and three Dependencies views for reference inspection, graph exploration and change impact analysis. Five other feature pages remain placeholders.
+JFramework Studio v0.9.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection, controlled editing, revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, and AI request preparation.
 
 ## Prerequisites
 
@@ -41,6 +41,15 @@ Open **Analysis** and select **Import TXT report** to load the analyzer result. 
 3. Use **Review and Export** to validate the draft and prepare the inspectable preview. Review the content blocks, approve the package and download the versioned JSON.
 
 The package and report stay in the page session until you close it. Reopen the original report if its evidence becomes unavailable. [Feature scope design](FEATURE_SCOPE_DESIGN.md) · [Evidence package builder design](EVIDENCE_PACKAGE_BUILDER_DESIGN.md) · [Evidence package format](EVIDENCE_PACKAGE_FORMAT.md)
+
+## Prepare a model generation request
+
+1. In **AI Workspace → Input**, import a version 0.1 Feature Evidence Package or use the package already approved in the current session. A model and Analysis report are optional.
+2. In **Generation Configuration**, review the declared feature scope and enter any additional instructions.
+3. In **Request Preview**, prepare the request and inspect the instructions, profile, mapped evidence, response contract and exact JSON size. Use the block viewer to read selected original report lines.
+4. In **Review and Export**, review the sensitivity notice and approve the prepared request to enable full JSON copy and local download. Input and configuration changes require a fresh approval.
+
+The exported JSON supplies a provider-independent request for a candidate model. Studio prepares the artifact locally. The developer controls any external sharing. [AI Workspace design](AI_WORKSPACE_DESIGN.md) · [Request format](MODEL_GENERATION_REQUEST_FORMAT.md) · [Model Generation Profile](MODEL_GENERATION_PROFILE.md) · [Response contract](AI_MODEL_GENERATION_RESPONSE_FORMAT.md)
 
 ## Build
 
