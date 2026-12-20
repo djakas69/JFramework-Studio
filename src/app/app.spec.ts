@@ -107,7 +107,6 @@ describe('JFramework Studio', () => {
     ['/validation', 'Validation'],
     ['/ai-workspace', 'AI Workspace'],
     ['/verification', 'Verification'],
-    ['/history', 'History'],
   ])('renders the %s placeholder', async (path, title) => {
     await initialize();
     await router.navigateByUrl(path);
@@ -136,6 +135,26 @@ describe('JFramework Studio', () => {
     expect(page.querySelector('main h1')?.textContent).toBe('Reference Explorer');
     expect(page.querySelector('main')?.textContent).toContain('No model open');
     expect(page.querySelector('nav [aria-current="page"]')?.textContent).toContain('Dependencies');
+  });
+
+  it('opens working revision History and links to the controlled editor', async () => {
+    await initialize();
+    const store = TestBed.inject(ModelStore);
+    await store.importFile(
+      new File(['{"developerIntent":{"proposals":[{"id":"SYN"}]}}'], 'history.json'),
+    );
+    await router.navigateByUrl('/history');
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('History');
+    expect(page.querySelector('main article')?.textContent).toContain('Original imported snapshot');
+    const finished = navigationFinished();
+    page.querySelector<HTMLAnchorElement>('main a[href="/model-explorer/edit"]')!.click();
+    await finished;
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('Controlled Model Editing');
+    expect(page.querySelector('studio-sidebar [aria-current=page]')?.textContent).toContain(
+      'Model Explorer',
+    );
   });
 
   it('navigates to a resolved target and opens its exact occurrence in Model Explorer', async () => {

@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes local, read-only model inspection and three Dependencies views for reference inspection, graph exploration and change impact analysis. Seven other feature pages remain placeholders.
+JFramework Studio is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes local model inspection, controlled editing, revision history, and three Dependencies views for reference inspection, graph exploration and change impact analysis. Six other feature pages remain placeholders.
 
 ## Prerequisites
 
@@ -24,7 +24,9 @@ Open [the local app](http://localhost:4200). The development server reloads when
 3. Open **Dependencies** to search and filter indexed elements and inspect outgoing and incoming references. Use **Open target** to follow a resolved relationship or **Open in Model Explorer** to see its source JSON node.
 4. Open **Dependency Graph** and choose a focus element. Use direction, depth and filters to explore its declared references. Select nodes and arrows on the canvas or use **Select visible nodes and edges**.
 5. Open **Change Impact Analysis**, select an occurrence and enter a proposal. Choose **Analyze Impact** to review hypothetical reference resolution, related elements, the Impact Graph and verification candidates.
-6. Use **Import another model** to replace the open file or **Close model** to clear it. A failed replacement leaves the current model open.
+6. Open **Controlled Model Editing** in Model Explorer to prepare, analyze, preview, validate, approve and commit a transaction. **History** shows the working revisions and supports undo and redo.
+7. Use **Export Working JSON** to download the active revision under a new filename. Revision history is lost when the page session ends.
+8. Use **Import another model** to replace the open file or **Close model** to clear it. Studio asks for confirmation when the active revision has unexported changes. A failed replacement leaves the current model open.
 
 Studio reads the file into browser memory for the current page lifecycle. It makes no upload and writes no browser storage. Reloading or closing the page clears the open model. Import checks JSON syntax and basic structure. Warnings allow inspection of unfamiliar sections.
 
@@ -44,4 +46,4 @@ npm test -- --watch=false
 
 The Angular test target runs Vitest with jsdom. Omit `-- --watch=false` for watch mode in an interactive terminal.
 
-See [Architecture](ARCHITECTURE.md) for state and statistics, [Model structure analysis](MODEL_STRUCTURE_ANALYSIS.md) for the reference shape, [Semantic model analysis](SEMANTIC_MODEL_ANALYSIS.md) for identity and categories, [Reference analysis](REFERENCE_ANALYSIS.md) for resolution, [Dependency graph design](DEPENDENCY_GRAPH_DESIGN.md) for graph rules, [Change impact analysis design](CHANGE_IMPACT_ANALYSIS_DESIGN.md) for proposal semantics, and [Implementation report](IMPLEMENTATION_REPORT.md) for verification.
+See [Architecture](ARCHITECTURE.md) for state and statistics, [Model structure analysis](MODEL_STRUCTURE_ANALYSIS.md) for the reference shape, [Semantic model analysis](SEMANTIC_MODEL_ANALYSIS.md) for identity and categories, [Reference analysis](REFERENCE_ANALYSIS.md) for resolution, [Dependency graph design](DEPENDENCY_GRAPH_DESIGN.md) for graph rules, [Change impact analysis design](CHANGE_IMPACT_ANALYSIS_DESIGN.md) for proposal semantics, [Controlled model editing design](CONTROLLED_MODEL_EDITING_DESIGN.md) for transactions and export, and [Implementation report](IMPLEMENTATION_REPORT.md) for verification.

@@ -1,5 +1,26 @@
 # JFramework Studio implementation report
 
+## MVP 06 · Controlled Model Editing
+
+The editor supports source-backed scalar changes, scoped identifier renames with optional reference updates, and eligible subtree removal. It uses the existing impact engine and validates the actual candidate against occurrence-level reference outcomes before approval and atomic commit. Model Explorer shows working and original JSON and offers local export. History shows in-memory revisions, and undo and redo restore complete snapshots.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed |
+| `npm test -- --watch=false` | 81 tests passed across eight files, including MVP 01–05 regressions |
+| Local Chrome | Acceptance scenarios A–F passed. The editor fit 1440, 390, and 320 px viewport widths |
+
+| Scenario | Observed result |
+| --- | --- |
+| A · Modify name | Committed one changed location with zero new integrity errors |
+| B · Rename without reference updates | Blocked with six newly unresolved references |
+| C · Rename with reviewed updates | Committed one identifier and six reference declarations together with zero new integrity errors |
+| D · Rename into an occupied identifier | Blocked with a scoped identifier conflict and reference resolution errors |
+| E · Remove the referenced occurrence | Blocked with six newly unresolved references |
+| F · Undo both successful transactions | Restored the exact original JSON text |
+
+The reference was read from its original location, left unchanged, and kept outside the repository. Automated tests use synthetic models. See [Controlled model editing design](CONTROLLED_MODEL_EDITING_DESIGN.md) for scope, assumptions and download behavior.
+
 ## MVP 05 · Change Impact Analysis
 
 Dependencies includes a third view for read-only proposals. It simulates scoped rename and subtree-removal resolution, preserves reference occurrences and shortest discovered paths, and presents distinct counts for integrity findings, direct and indirect candidates, verification candidates, and manual review. The Impact Graph reuses the existing canvas. It shows original declarations with impact annotations.

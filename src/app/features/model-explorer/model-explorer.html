@@ -3,7 +3,7 @@
 <header class="page-heading">
   <div>
     <h1>Model Explorer</h1>
-    <p>Inspect a JFramework Model and its original JSON.</p>
+    <p>Inspect the working model and the originally imported JSON.</p>
   </div>
   <div class="actions">
     <input
@@ -39,11 +39,19 @@
 }
 
 @if (model) {
+  <div class="actions">
+    <a class="button" routerLink="/model-explorer/edit">Controlled Model Editing</a>
+    <button class="button" type="button" (click)="download()">Export Working JSON</button>
+    <a class="button" routerLink="/history">Revision History</a>
+  </div>
+  @if (exportStatus()) {
+    <p role="status">{{ exportStatus() }}</p>
+  }
   <section class="model-bar" aria-label="Current model">
     <div class="file-icon" aria-hidden="true">{{ '{ }' }}</div>
     <div class="file-title">
       <strong class="file-name" [title]="model.file.name">{{ model.file.name }}</strong>
-      <p>Read-only · {{ readableSize(model.file.size) }}</p>
+      <p>Working revision R{{ store.activeId() }} · {{ readableSize(model.file.size) }}</p>
     </div>
     <span class="loaded" role="status">Model loaded</span>
   </section>
@@ -228,13 +236,32 @@
             }
             @case ('raw') {
               <div class="raw-heading">
-                <h2>Original JSON</h2>
-                <button type="button" class="button" (click)="copyJson()">Copy JSON</button>
+                <h2>
+                  {{
+                    showImported()
+                      ? 'Original imported JSON'
+                      : 'Working JSON · R' + store.activeId()
+                  }}
+                </h2>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="button"
+                    (click)="showImported.set(!showImported()); copyStatus.set('')"
+                  >
+                    {{ showImported() ? 'Show working JSON' : 'Show original imported JSON' }}
+                  </button>
+                  <button type="button" class="button" (click)="copyJson()">Copy JSON</button>
+                </div>
               </div>
               <p class="copy-status" role="status">{{ copyStatus() }}</p>
-              <pre class="raw-json" tabindex="0" aria-label="Original imported JSON">{{
-                model.text
-              }}</pre>
+              <pre
+                class="raw-json"
+                tabindex="0"
+                [attr.aria-label]="
+                  showImported() ? 'Original imported JSON' : 'Active working JSON'
+                "
+                >{{ displayedDocument()?.text }}</pre>
             }
           }
         }
