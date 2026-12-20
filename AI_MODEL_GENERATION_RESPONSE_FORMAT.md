@@ -25,6 +25,6 @@ Return empty arrays for lists with no entries. Each source-specific factual clai
 
 Use original coordinates instead of block-relative coordinates. Distinguish evidence-backed claims from developer declarations, inferred behavior and proposed target design. Describe the missing information and why it matters in each additional evidence request. Leave unsupplied evidence IDs and coordinates out of those requests.
 
-The response holds a proposal for human review. MVP 09 defines the response contract for external use. Integration, response import, validation and acceptance belong to a future workflow.
+The response holds a proposal for human review. MVP 10 validates the response alongside its original request and lets the developer accept it as an isolated review candidate. Model approval, provider execution and application to the active working model remain separate workflows. [AI response review design](AI_RESPONSE_REVIEW_DESIGN.md)
 
 [Model Generation Profile](MODEL_GENERATION_PROFILE.md) · [Request format](MODEL_GENERATION_REQUEST_FORMAT.md)

@@ -1,4 +1,3 @@
-import { visit } from 'jsonc-parser';
 import {
   evidenceText,
   lineIndex,
@@ -14,6 +13,14 @@ import { scopeFields, scopeLists, type FeatureScope } from '../evidence-package/
 import { packageVersion } from '../evidence-package/package-export';
 import { evidencePlan, type SelectionMapping } from '../evidence-package/package-plan';
 import { sha256 } from '../sha256';
+import {
+  checksum,
+  freezeJson,
+  isObject as object,
+  nonblank,
+  parseArtifactJson,
+  positive,
+} from './artifact-json';
 
 export interface EvidenceBlock {
   readonly id: string;
@@ -45,15 +52,6 @@ type ImportResult = { readonly snapshot: EvidencePackageSnapshot } | { readonly 
 
 export type SourceVerification =
   'unavailable' | 'different-report' | 'content-mismatch' | 'verified';
-
-type JsonObject = Record<string, unknown>;
-const object = (value: unknown): value is JsonObject =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const nonblank = (value: unknown): value is string => typeof value === 'string' && !!value.trim();
-const positive = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
-const checksum = (value: unknown): value is string =>
-  typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
 function validateScope(value: unknown): value is FeatureScope {
   return (
@@ -112,7 +110,7 @@ function validateBlock(value: unknown, lineCount: number): value is EvidenceBloc
   return lineIndex(text).length - Number(nonterminal) === endLine - startLine + 1;
 }
 
-function readPackage(raw: unknown) {
+export function validateEvidencePackage(raw: unknown) {
   if (!object(raw) || raw['packageType'] !== 'jframework-feature-evidence')
     throw new Error('Choose a JFramework Feature Evidence Package JSON file.');
   if (raw['formatVersion'] !== packageVersion)
@@ -210,43 +208,6 @@ function readPackage(raw: unknown) {
   };
 }
 
-function freezeJson(root: JsonObject): void {
-  const pending: object[] = [root];
-  while (pending.length) {
-    const node = pending.pop()!;
-    for (const value of Object.values(node)) {
-      if (typeof value === 'number' && !Number.isFinite(value))
-        throw new Error('The package contains a JSON number outside the supported numeric range.');
-      if (value !== null && typeof value === 'object') pending.push(value);
-    }
-    Object.freeze(node);
-  }
-}
-
-function parsePackage(text: string): unknown {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new Error('The evidence package is not valid JSON.');
-  }
-  const keys: Set<string>[] = [];
-  visit(text, {
-    onObjectBegin: () => {
-      keys.push(new Set());
-    },
-    onObjectEnd: () => {
-      keys.pop();
-    },
-    onObjectProperty: (name) => {
-      const current = keys.at(-1)!;
-      if (current.has(name)) throw new Error(`The package has a duplicate JSON property: ${name}.`);
-      current.add(name);
-    },
-  });
-  return parsed;
-}
-
 export async function importEvidencePackage(blob: Blob, filename: string): Promise<ImportResult> {
   try {
     const bytes = await blob.arrayBuffer();
@@ -256,7 +217,7 @@ export async function importEvidencePackage(blob: Blob, filename: string): Promi
     } catch {
       return { error: 'The evidence package must be valid UTF-8.' };
     }
-    const result = readPackage(parsePackage(text));
+    const result = validateEvidencePackage(parseArtifactJson(text, 'evidence package'));
     return {
       snapshot: Object.freeze({
         ...result,
@@ -273,7 +234,7 @@ export async function importEvidencePackage(blob: Blob, filename: string): Promi
 }
 
 export function verifyPackageSource(
-  snapshot: EvidencePackageSnapshot,
+  snapshot: Pick<EvidencePackageSnapshot, 'data'>,
   document: AnalysisDocument | null,
 ): SourceVerification {
   if (!document) return 'unavailable';

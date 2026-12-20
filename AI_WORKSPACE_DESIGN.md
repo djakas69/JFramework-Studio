@@ -25,6 +25,6 @@ Input, configuration and approval live in memory across application routes until
 
 ## Sensitivity and future integration
 
-The request may expose proprietary code, technical details, internal paths or sensitive information. The developer reviews the request before using it with an external service. No automated secret detection, sanitization, external execution, response import or model application is provided. The versioned request and response artifacts define the boundary for a future provider adapter, which would require its own execution and review workflow.
+The request may expose proprietary code, technical details, internal paths or sensitive information. The developer reviews the request before using it with an external service. Request preparation stays local. MVP 10 imports the saved agent response through the adjacent Candidate Review view. Provider execution and application to the active model remain future workflows. [AI response review design](AI_RESPONSE_REVIEW_DESIGN.md)
 
 [Evidence package format](EVIDENCE_PACKAGE_FORMAT.md) · [Request format](MODEL_GENERATION_REQUEST_FORMAT.md) · [Model Generation Profile](MODEL_GENERATION_PROFILE.md) · [Response contract](AI_MODEL_GENERATION_RESPONSE_FORMAT.md)

@@ -15,6 +15,7 @@ import { navigation } from '../../core/navigation';
           [routerLinkActiveOptions]="
             item.path === 'dependencies' ||
             item.path === 'model-explorer' ||
+            item.path === 'ai-workspace' ||
             item.path === 'analysis'
               ? nestedMatch
               : pageMatch

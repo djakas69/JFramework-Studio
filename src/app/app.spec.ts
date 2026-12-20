@@ -128,6 +128,14 @@ describe('JFramework Studio', () => {
     expect(
       [...page.querySelectorAll('main nav button')].map((item) => item.textContent?.trim()),
     ).toEqual(['Input', 'Generation Configuration', 'Request Preview', 'Review and Export']);
+    const reviewNavigation = navigationFinished();
+    page.querySelector<HTMLAnchorElement>('main a[href="/ai-workspace/candidate-review"]')!.click();
+    await reviewNavigation;
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('Model Candidate Review');
+    expect(page.querySelector('studio-sidebar [aria-current="page"]')?.textContent).toContain(
+      'AI Workspace',
+    );
   });
 
   it('opens the Model Explorer from the shared navigation', async () => {

@@ -11,6 +11,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/core/analysis/` | Independent evidence store, local worker import, line and heading indexes, search and baseline verification |
 | `src/app/core/evidence-package/` | Session-local feature scope, artifact-bound selections, interval planning, validation and package export |
 | `src/app/core/ai-workspace/` | Evidence-package import, source re-verification, versioned generation contracts, deterministic request construction and exact-preview approval |
+| `src/app/core/ai-workspace/candidate-review/` | Artifact association, candidate contract and scope checks, isolated indexing, trace resolution, developer assessments, acceptance and review export |
 | `src/app/layout/` | Header, collapsible sidebar and footer |
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
 | `src/app/features/model-explorer/` | Import and inspection views, hierarchy, search and structural statistics |
@@ -21,6 +22,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/features/analysis/` | Report overview, outline, Evidence Explorer and bounded Raw Analysis windows |
 | `src/app/features/analysis/evidence-package/` | Scope, selection review and local export preview |
 | `src/app/features/ai-workspace/` | Input, generation configuration, bounded request preview and approved copy or download |
+| `src/app/features/ai-workspace/candidate-review/` | Candidate inspection, evidence and follow-up review, and accepted-candidate downloads |
 | Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
 
@@ -55,6 +57,12 @@ Statistics derive from the same parsed tree. Raw JSON displays and copies either
 `AiWorkspaceStore` holds a frozen package snapshot and immutable generation configuration. Input bytes follow the same structural checks whether they come from a file or from `EvidencePackageStore.exportApproved()`. The importer retains the original byte digest and uses existing analysis identity and exact line slices for optional source verification. The Analysis and Model stores remain independently managed.
 
 A versioned instruction template, generation profile and response contract supply the request builder. The builder derives a stable identity from the byte digest, exact configuration and format versions and produces one serialized JSON string and its UTF-8 Blob. The UI previews metadata and bounded content lines. Approval binds to the same prepared object used for clipboard and local file output. Input and configuration changes clear it immediately. This artifact boundary preserves provider independence for future integration. [AI Workspace design](AI_WORKSPACE_DESIGN.md) · [Request format](MODEL_GENERATION_REQUEST_FORMAT.md)
+
+## AI response and candidate review
+
+`CandidateReviewStore` owns the independently validated request, immutable response, session-local manual decisions and review approval. It reads the approved request export and Analysis Store without writing into either store. Candidate inspection builds a separate model snapshot and semantic index from the exact candidate source slice. The shared Model Tree uses that snapshot and links back to review traces.
+
+Trace validation resolves the candidate occurrence and original package mapping separately from developer assessment. Source verification can add a revision-bound Analysis Explorer link when the live report and embedded text match. Acceptance serializes standalone candidate JSON and a complete review package with the original envelopes and manual decisions. Input changes revoke acceptance and reset decisions. Decision edits revoke acceptance and retain the other decisions. [AI response review design](AI_RESPONSE_REVIEW_DESIGN.md) · [Review package format](CANDIDATE_REVIEW_PACKAGE_FORMAT.md)
 
 ## Semantic and reference indexes
 

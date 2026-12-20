@@ -1,5 +1,32 @@
 # JFramework Studio implementation report
 
+## MVP 10 · AI Response Import and Model Candidate Review
+
+Version 0.10.0 adds Candidate Review alongside request generation in AI Workspace. It imports the original request and agent response, independently validates both, and opens an isolated candidate tree with scoped reference diagnostics. Trace review resolves candidate locations and the embedded evidence, supports optional verification against the live report, and records developer assessments. Acceptance for further review enables standalone candidate and complete review package downloads.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed |
+| `npm test -- --watch=false` | 144 tests across 12 files passed, including MVP 01–09 regressions |
+| Chrome on Windows | Passed ACR-001 through ACR-012 using the supplied FEAT-001 request and external agent response |
+
+| Acceptance | Observed result |
+| --- | --- |
+| ACR-001 and ACR-002 | Imported both artifacts. Calculated 12 model root sections, 35 valid trace records, zero invalid traces, seven open questions, seven evidence requests, and zero blocking findings |
+| ACR-003 through ACR-005 | Searched the isolated tree by a candidate ID, followed a trace link, and checked the selected candidate value and six exact embedded report lines with no original report open |
+| ACR-006 | Verified the matching original report and followed the revision-bound Analysis Explorer link to the same original lines |
+| ACR-007 | Detected a mismatched request ID, unknown evidence ID, out-of-range coordinates and unresolved model location in temporary in-memory variants. Each blocked acceptance |
+| ACR-008 and ACR-009 | Read original agent questions, deferred an evidence request, recorded a Supported assessment, and verified that editing a review note revoked acceptance. Re-accepted the still-unapproved candidate |
+| ACR-010 | Downloaded and reopened the 20,504-byte candidate JSON and 156,271-byte review package. Verified the full request and response, original candidate trace links, review decisions and unresolved limitations |
+| ACR-011 | Compared the existing reference model's active JSON and revision history before and after the review and export |
+| ACR-012 | Checked all seven review tabs at widths of 1440, 390 and 320 px with no horizontal page overflow |
+
+The five external references and both pre-existing copies in `MVP/10` remained byte-for-byte unchanged. The workspace copies remain untracked and no downloaded review artifacts were added to Git. Request identity recomputation uses the MVP 09 inputs. It does not authenticate the agent or prove semantic support. Developer scope checks are deterministic field comparisons. Trace validity, report verification, manual assessments, model approval and implementation readiness remain separate.
+
+Implementation changes cover the candidate-review domain, tests and lazy Angular feature, plus shared strict artifact parsing, reusable package validation and request identity calculation. Model Tree has an isolated display mode and the sidebar recognizes the nested AI Workspace route. The version manifests, README, architecture, response and workspace documentation were updated.
+
+[AI response review design](AI_RESPONSE_REVIEW_DESIGN.md) · [Evidence traceability validation](EVIDENCE_TRACEABILITY_VALIDATION.md) · [Candidate Review Package format](CANDIDATE_REVIEW_PACKAGE_FORMAT.md)
+
 ## MVP 09 · AI Workspace and Model Generation Request Builder
 
 Version 0.9.0 activates Input, Generation Configuration, Request Preview and Review and Export. The workspace validates a local MVP 08 package or snapshots the approved session export. It preserves the package, scope, developer notes, selection reasons, independent IDs, original locators, mappings and decoded evidence. The preview includes bounded 80-line evidence windows and the exact serialized request size. Full JSON copy and local download use the exact prepared artifact after developer approval.

@@ -2,6 +2,10 @@
   <h1>AI Workspace</h1>
   <p>Prepare a model generation request from reviewed feature evidence.</p>
 </header>
+<nav class="toolbar" aria-label="AI Workspace views">
+  <a routerLink="/ai-workspace" aria-current="page">Model Generation Request</a>
+  <a routerLink="/ai-workspace/candidate-review">Model Candidate Review</a>
+</nav>
 <nav class="toolbar" aria-label="AI Workspace sections">
   @for (item of sections; track item) {
     <button type="button" [attr.aria-pressed]="section() === item" (click)="open(item)">

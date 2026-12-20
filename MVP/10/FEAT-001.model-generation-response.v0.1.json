@@ -1,0 +1,879 @@
+{
+  "responseType": "jframework-model-generation-response",
+  "formatVersion": "0.1",
+  "requestId": "MGR-7696f8763fad8b85c81d5e038e3d2bd5cd854a5dc159e35e0f8aa66313b295e6",
+  "candidateModel": {
+    "metadata": {
+      "modelVersion": "0.1",
+      "status": "candidate",
+      "feature": "WpfAlbasBook Login",
+      "featureIdentifier": "FEAT-001",
+      "sourceTechnology": "C# WPF .NET 6",
+      "targetTechnology": "Angular frontend, Java backend",
+      "baseline": {
+        "id": "baseline",
+        "filename": "result2026_12_17_11_28.txt",
+        "sha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7"
+      },
+      "principles": [
+        "Language Independence",
+        "Progressive Abstraction",
+        "Traceability",
+        "Separation of Facts, Interpretation and Intent",
+        "Functional Verifiability",
+        "JFramework Model as the Primary Source of Information",
+        "Source Integration Independence",
+        "AI Provider Independence"
+      ]
+    },
+    "featureScope": {
+      "identifier": "FEAT-001",
+      "name": "WpfAlbasBook Login",
+      "description": "User authentication and login",
+      "objective": "Generate an initial technology-independent model of the login functionality based on selected technical evidence.",
+      "sourceTechnology": "C# WPF .NET 6",
+      "targetTechnology": "Angular frontend, Java backend",
+      "included": [
+        "User authentication",
+        "User profile retrieval",
+        "User type retrieval"
+      ],
+      "excluded": [
+        "Intro video",
+        "Advertising",
+        "Book gallery",
+        "Book reader",
+        "Book activation"
+      ],
+      "mocked": [],
+      "limitations": [],
+      "openQuestions": [],
+      "developerNotes": []
+    },
+    "useCaseModel": [
+      {
+        "id": "UC-001",
+        "name": "Execute login",
+        "description": "The login command accepts a login window, reads credentials, requests authentication, retrieves user profile and user type, updates the login presentation and attempts a handoff. Exceptions within the try block enter an error-handling branch. This describes the static command flow, not a successful runtime login.",
+        "classification": "observedSourceFact"
+      }
+    ],
+    "conceptualModel": [
+      {
+        "id": "C-001",
+        "name": "Credentials",
+        "description": "Login name from the view model and password from the login window are concatenated into an authentication request.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234651,
+            234653
+          ]
+        }
+      },
+      {
+        "id": "C-002",
+        "name": "Authentication token",
+        "description": "The token is read from the deserialized user object and passed to profile and user type retrieval.",
+        "classification": "observedSourceFact"
+      },
+      {
+        "id": "C-003",
+        "name": "User profile",
+        "description": "A returned profile is assigned to the user object. First and last name are read after the settings-related transformation of that user object.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234671,
+            234677
+          ]
+        }
+      },
+      {
+        "id": "C-004",
+        "name": "User classification",
+        "description": "A value of type UserTypes is obtained using the token and assigned to the user object's userType.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234681,
+            234683
+          ]
+        }
+      },
+      {
+        "id": "C-005",
+        "name": "Remember-login selection",
+        "description": "A checked/unchecked control determines which XML-related view-model routine is invoked.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234659,
+            234666
+          ]
+        }
+      }
+    ],
+    "behaviourModel": {
+      "workflows": [
+        {
+          "id": "WF-001",
+          "name": "Legacy login command flow",
+          "classification": "observedSourceFact",
+          "steps": [
+            {
+              "id": "STEP-001",
+              "name": "Acquire login context",
+              "description": "Cast command parameter to the login window and obtain its view-model instance; create an HTTP client. These operations precede the try block.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234635,
+                  234644
+                ]
+              }
+            },
+            {
+              "id": "STEP-002",
+              "name": "Request authentication",
+              "description": "Read password; send GET request using the base URL expression, login name and password; on return copy password to the view model.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234651,
+                  234653
+                ]
+              }
+            },
+            {
+              "id": "STEP-003",
+              "name": "Extract user response",
+              "description": "Extract the substring from first opening brace through first closing brace and deserialize it into a CUser object.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234654,
+                  234658
+                ]
+              }
+            },
+            {
+              "id": "STEP-004",
+              "name": "Process remember-login choice",
+              "description": "Invoke SetUserInfoToXML when checked, otherwise RemoveUserInfoXML; then read the token from the deserialized user.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234659,
+                  234667
+                ]
+              }
+            },
+            {
+              "id": "STEP-005",
+              "name": "Retrieve profile",
+              "description": "Call requestUserProfile with the token, wait for task completion, obtain the result, assign token and profile, then call SettingsWindow.GetUserInfoFromXML and retain its returned user.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234670,
+                  234676
+                ]
+              }
+            },
+            {
+              "id": "STEP-006",
+              "name": "Set display name",
+              "description": "Set the view-model User field/property to first name, a hyphen, and last name.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234677,
+                  234677
+                ]
+              }
+            },
+            {
+              "id": "STEP-007",
+              "name": "Retrieve user type and update status",
+              "description": "Await requestUserType with token, assign its result, set welcome status with first and last names.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234681,
+                  234685
+                ]
+              }
+            },
+            {
+              "id": "STEP-008",
+              "name": "Log trace",
+              "description": "Invoke the logger with a message containing the login token.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234687,
+                  234687
+                ]
+              }
+            },
+            {
+              "id": "STEP-009",
+              "name": "Handoff at scope boundary",
+              "description": "Instantiate MainMenu with the user, show it and close the login window. The destination's behavior is not modeled.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234690,
+                  234698
+                ]
+              }
+            }
+          ],
+          "exceptionHandling": {
+            "id": "STEP-010",
+            "classification": "observedSourceFact",
+            "description": "For exceptions caught by the try/catch, call the critical logger with the exception and response string, then assign a localized login error to the view-model status using the explicit Albanian language constant and connection_login_button_error key. These actions are attempted sequentially; their successful execution is not proven.",
+            "evidence": {
+              "artifact": "baseline",
+              "lines": [
+                234701,
+                234709
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "businessRules": [
+      {
+        "id": "BR-001",
+        "name": "Remember-login branch",
+        "statement": "If the remember-login control is checked, invoke the XML set routine; otherwise invoke the XML removal routine. Actual persistence contents are unspecified by this evidence.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234659,
+            234666
+          ]
+        }
+      }
+    ],
+    "externalContracts": {
+      "services": [
+        {
+          "id": "EXT-001",
+          "name": "Legacy authentication call",
+          "method": "GET",
+          "path": "/api/authenticate",
+          "baseUrlExpression": "Book.urlPart",
+          "queryParameters": [
+            "username",
+            "password"
+          ],
+          "description": "The command concatenates credentials directly into the query string and attempts to deserialize a brace-delimited response substring as CUser, subsequently reading Token. The protocol, host, full response schema and server-side behavior are unestablished.",
+          "classification": "observedSourceFact"
+        },
+        {
+          "id": "EXT-002",
+          "name": "Profile retrieval call boundary",
+          "operation": "requestUserProfile",
+          "description": "Called on the login view model with login token; a Task<UserProfile> result is awaited synchronously via Wait and Result. No remote endpoint or protocol is established.",
+          "classification": "observedSourceFact",
+          "evidence": {
+            "artifact": "baseline",
+            "lines": [
+              234670,
+              234675
+            ]
+          }
+        },
+        {
+          "id": "EXT-003",
+          "name": "User type retrieval call boundary",
+          "operation": "requestUserType",
+          "description": "Called on the login view model with login token; result of awaited call is assigned to userType. No remote endpoint or protocol is established.",
+          "classification": "observedSourceFact",
+          "evidence": {
+            "artifact": "baseline",
+            "lines": [
+              234681,
+              234683
+            ]
+          }
+        }
+      ]
+    },
+    "technicalFindings": [
+      {
+        "id": "TF-001",
+        "description": "The extracted method body is declared async void, and profile retrieval uses a synchronous task wait inside it.",
+        "classification": "observedSourceFact"
+      },
+      {
+        "id": "TF-002",
+        "description": "Current source constructs an authentication GET query containing the password and copies the password to the login view model.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234651,
+            234653
+          ]
+        }
+      },
+      {
+        "id": "TF-003",
+        "description": "A trace log call includes the token; the catch block passes the response string and exception to the critical logger. Whether they are persisted or transmitted is not established.",
+        "classification": "observedSourceFact"
+      },
+      {
+        "id": "TF-004",
+        "description": "The method uses the first opening and closing braces rather than parsing the entire raw response directly; malformed or nested response handling is not characterized.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234654,
+            234658
+          ]
+        }
+      },
+      {
+        "id": "TF-005",
+        "description": "No explicit token validity check is visible between deserialization and downstream calls; exceptions are handled by the enclosing try/catch, not by an explicit rejection branch in this excerpt.",
+        "classification": "observedSourceFact"
+      },
+      {
+        "id": "TF-006",
+        "description": "Parameter cast, view-model access and HTTP client construction occur before the try block.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234635,
+            234644
+          ]
+        }
+      }
+    ],
+    "traceability": {
+      "evidenceSelections": [
+        {
+          "id": "E-001",
+          "locator": {
+            "filename": "result2026_12_17_11_28.txt",
+            "sha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+            "startLine": 234618,
+            "endLine": 237019
+          },
+          "label": "Method: Public void Execute(object parameter)",
+          "category": "Method",
+          "reason": "Analyze the existing login execution workflow,\nincluding authentication, user profile retrieval,\nuser type retrieval and related behavior."
+        }
+      ],
+      "claimLinks": [
+        {
+          "modelLocation": "/useCaseModel/0",
+          "evidenceTraceabilityIndex": 0
+        },
+        {
+          "modelLocation": "/useCaseModel/0",
+          "evidenceTraceabilityIndex": 1
+        },
+        {
+          "modelLocation": "/useCaseModel/0",
+          "evidenceTraceabilityIndex": 2
+        },
+        {
+          "modelLocation": "/conceptualModel/0",
+          "evidenceTraceabilityIndex": 3
+        },
+        {
+          "modelLocation": "/conceptualModel/1",
+          "evidenceTraceabilityIndex": 4
+        },
+        {
+          "modelLocation": "/conceptualModel/1",
+          "evidenceTraceabilityIndex": 5
+        },
+        {
+          "modelLocation": "/conceptualModel/1",
+          "evidenceTraceabilityIndex": 6
+        },
+        {
+          "modelLocation": "/conceptualModel/2",
+          "evidenceTraceabilityIndex": 7
+        },
+        {
+          "modelLocation": "/conceptualModel/3",
+          "evidenceTraceabilityIndex": 8
+        },
+        {
+          "modelLocation": "/conceptualModel/4",
+          "evidenceTraceabilityIndex": 9
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/name",
+          "evidenceTraceabilityIndex": 10
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/0",
+          "evidenceTraceabilityIndex": 11
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/1",
+          "evidenceTraceabilityIndex": 12
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/2",
+          "evidenceTraceabilityIndex": 13
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/3",
+          "evidenceTraceabilityIndex": 14
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/4",
+          "evidenceTraceabilityIndex": 15
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/5",
+          "evidenceTraceabilityIndex": 16
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/6",
+          "evidenceTraceabilityIndex": 17
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/7",
+          "evidenceTraceabilityIndex": 18
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/8",
+          "evidenceTraceabilityIndex": 19
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/exceptionHandling",
+          "evidenceTraceabilityIndex": 20
+        },
+        {
+          "modelLocation": "/businessRules/0",
+          "evidenceTraceabilityIndex": 21
+        },
+        {
+          "modelLocation": "/externalContracts/services/0",
+          "evidenceTraceabilityIndex": 22
+        },
+        {
+          "modelLocation": "/externalContracts/services/0",
+          "evidenceTraceabilityIndex": 23
+        },
+        {
+          "modelLocation": "/externalContracts/services/1",
+          "evidenceTraceabilityIndex": 24
+        },
+        {
+          "modelLocation": "/externalContracts/services/2",
+          "evidenceTraceabilityIndex": 25
+        },
+        {
+          "modelLocation": "/technicalFindings/0",
+          "evidenceTraceabilityIndex": 26
+        },
+        {
+          "modelLocation": "/technicalFindings/0",
+          "evidenceTraceabilityIndex": 27
+        },
+        {
+          "modelLocation": "/technicalFindings/1",
+          "evidenceTraceabilityIndex": 28
+        },
+        {
+          "modelLocation": "/technicalFindings/2",
+          "evidenceTraceabilityIndex": 29
+        },
+        {
+          "modelLocation": "/technicalFindings/2",
+          "evidenceTraceabilityIndex": 30
+        },
+        {
+          "modelLocation": "/technicalFindings/3",
+          "evidenceTraceabilityIndex": 31
+        },
+        {
+          "modelLocation": "/technicalFindings/4",
+          "evidenceTraceabilityIndex": 32
+        },
+        {
+          "modelLocation": "/technicalFindings/4",
+          "evidenceTraceabilityIndex": 33
+        },
+        {
+          "modelLocation": "/technicalFindings/5",
+          "evidenceTraceabilityIndex": 34
+        }
+      ]
+    },
+    "interpretationPolicy": {
+      "sourceFacts": "Static observations of the supplied excerpt only; not observed runtime outcomes.",
+      "developerIntent": "Feature scope copied from the supplied developer declaration; unspecified decisions remain open.",
+      "targetDesign": "No target implementation decisions are approved."
+    },
+    "functionalVerificationModel": {
+      "scenarios": [
+        {
+          "id": "TEST-001",
+          "classification": "proposedVerification",
+          "scenario": "Given a successful authentication response and successful dependency responses, verify that authentication, profile and classification retrieval are invoked in the specified order.",
+          "status": "proposedNotExecuted",
+          "basis": "WF-001"
+        },
+        {
+          "id": "TEST-002",
+          "classification": "proposedVerification",
+          "scenario": "Exercise both remember-login control values and check the corresponding XML-related call; determine expected storage semantics after reviewing dependency implementation.",
+          "status": "proposedNotExecuted",
+          "basis": "BR-001"
+        },
+        {
+          "id": "TEST-003",
+          "classification": "proposedVerification",
+          "scenario": "Simulate failures at authentication, profile retrieval and user type retrieval and verify the agreed error presentation and absence of unintended progression; exact target expectations require review.",
+          "status": "proposedNotExecuted",
+          "basis": "WF-001"
+        },
+        {
+          "id": "TEST-004",
+          "classification": "proposedVerification",
+          "scenario": "Verify target credentials and token handling against developer-approved security and session requirements once defined.",
+          "status": "proposedNotExecuted",
+          "basis": "TF-002"
+        }
+      ]
+    },
+    "implementationReadiness": {
+      "status": "pendingDeveloperReview",
+      "approvalEstablished": false,
+      "readinessEstablished": false,
+      "reason": "Only one legacy command body and its static analysis are supplied; contracts, dependency behavior and developer decisions remain incomplete."
+    }
+  },
+  "evidenceTraceability": [
+    {
+      "modelLocation": "/useCaseModel/0",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234635,
+      "endLine": 234640
+    },
+    {
+      "modelLocation": "/useCaseModel/0",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234644,
+      "endLine": 234685
+    },
+    {
+      "modelLocation": "/useCaseModel/0",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234690,
+      "endLine": 234709
+    },
+    {
+      "modelLocation": "/conceptualModel/0",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234651,
+      "endLine": 234653
+    },
+    {
+      "modelLocation": "/conceptualModel/1",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234654,
+      "endLine": 234658
+    },
+    {
+      "modelLocation": "/conceptualModel/1",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234667,
+      "endLine": 234675
+    },
+    {
+      "modelLocation": "/conceptualModel/1",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234681,
+      "endLine": 234683
+    },
+    {
+      "modelLocation": "/conceptualModel/2",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234671,
+      "endLine": 234677
+    },
+    {
+      "modelLocation": "/conceptualModel/3",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234681,
+      "endLine": 234683
+    },
+    {
+      "modelLocation": "/conceptualModel/4",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234659,
+      "endLine": 234666
+    },
+    {
+      "modelLocation": "/behaviourModel/workflows/0/name",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234635,
+      "endLine": 234639
+    },
+    {
+      "modelLocation": "/behaviourModel/workflows/0/steps/0",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234635,
+      "endLine": 234644
+    },
+    {
+      "modelLocation": "/behaviourModel/workflows/0/steps/1",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234651,
+      "endLine": 234653
+    },
+    {
+      "modelLocation": "/behaviourModel/workflows/0/steps/2",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234654,
+      "endLine": 234658
+    },
+    {
+      "modelLocation": "/behaviourModel/workflows/0/steps/3",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234659,
+      "endLine": 234667
+    },
+    {
+      "modelLocation": "/behaviourModel/workflows/0/steps/4",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234670,
+      "endLine": 234676
+    },
+    {
+      "modelLocation": "/behaviourModel/workflows/0/steps/5",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234677,
+      "endLine": 234677
+    },
+    {
+      "modelLocation": "/behaviourModel/workflows/0/steps/6",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234681,
+      "endLine": 234685
+    },
+    {
+      "modelLocation": "/behaviourModel/workflows/0/steps/7",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234687,
+      "endLine": 234687
+    },
+    {
+      "modelLocation": "/behaviourModel/workflows/0/steps/8",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234690,
+      "endLine": 234698
+    },
+    {
+      "modelLocation": "/behaviourModel/workflows/0/exceptionHandling",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234701,
+      "endLine": 234709
+    },
+    {
+      "modelLocation": "/businessRules/0",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234659,
+      "endLine": 234666
+    },
+    {
+      "modelLocation": "/externalContracts/services/0",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234651,
+      "endLine": 234658
+    },
+    {
+      "modelLocation": "/externalContracts/services/0",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234667,
+      "endLine": 234667
+    },
+    {
+      "modelLocation": "/externalContracts/services/1",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234670,
+      "endLine": 234675
+    },
+    {
+      "modelLocation": "/externalContracts/services/2",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234681,
+      "endLine": 234683
+    },
+    {
+      "modelLocation": "/technicalFindings/0",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234635,
+      "endLine": 234635
+    },
+    {
+      "modelLocation": "/technicalFindings/0",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234671,
+      "endLine": 234673
+    },
+    {
+      "modelLocation": "/technicalFindings/1",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234651,
+      "endLine": 234653
+    },
+    {
+      "modelLocation": "/technicalFindings/2",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234687,
+      "endLine": 234687
+    },
+    {
+      "modelLocation": "/technicalFindings/2",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234701,
+      "endLine": 234705
+    },
+    {
+      "modelLocation": "/technicalFindings/3",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234654,
+      "endLine": 234658
+    },
+    {
+      "modelLocation": "/technicalFindings/4",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234655,
+      "endLine": 234683
+    },
+    {
+      "modelLocation": "/technicalFindings/4",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234701,
+      "endLine": 234709
+    },
+    {
+      "modelLocation": "/technicalFindings/5",
+      "evidenceId": "E-001",
+      "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+      "startLine": 234635,
+      "endLine": 234644
+    }
+  ],
+  "interpretationsAndUncertainties": [
+    "The workflow is a static description of attempted operations, not evidence that authentication succeeds or that the token authorizes anything.",
+    "XML routine names suggest remember-login behavior but cannot establish which information is written, removed, or read.",
+    "The settings call may enrich or alter the user; its effect is unknown.",
+    "Credential-bearing query construction and sensitive logging arguments suggest confidentiality risks; actual transport, logging sinks and exposure are not established. These are legacy observations, not target requirements.",
+    "Blocking task wait inside an asynchronous command may affect responsiveness; no runtime effect has been verified.",
+    "MainMenu handoff is an observed boundary only; excluded destination functionality is not modeled.",
+    "The developer-declared technology target does not determine target component boundaries, API design, or session policy."
+  ],
+  "openQuestions": [
+    "What constitutes authentication success or rejection, including missing or invalid tokens and error responses?",
+    "Which credential and token transport, storage and session policies should the target implementation use?",
+    "What information should remember-login persist, if any, and how should settings affect the returned profile?",
+    "What are the profile and user type contracts, including failure and cancellation behavior?",
+    "What is the desired post-login behavior within the declared feature scope?",
+    "What error presentation, localization and logging policies should be preserved or changed?",
+    "Should the target retain or remove legacy remember-login behavior and settings integration, which are observed but not explicitly included or excluded by the supplied scope?"
+  ],
+  "additionalEvidenceRequests": [
+    {
+      "missingInformation": "Implementations of LoginViewModel.requestUserProfile and LoginViewModel.requestUserType, including their dependencies and response types.",
+      "reason": "Establish actual profile and user-type service contracts, parsing, error handling and possible side effects."
+    },
+    {
+      "missingInformation": "Authentication base URL definition and CUser/token response definitions, plus any available sanitized provider contract documentation.",
+      "reason": "Determine transport, response shape, success/failure semantics and configuration without inventing endpoint details."
+    },
+    {
+      "missingInformation": "LoginCommand.CanExecute and login view/XAML, bindings and relevant event handlers.",
+      "reason": "Determine actual invocation preconditions, controls, status binding and other login entry paths."
+    },
+    {
+      "missingInformation": "LoginViewModel.SetUserInfoToXML, RemoveUserInfoXML and SettingsWindow.GetUserInfoFromXML.",
+      "reason": "Determine stored data, removal behavior and transformations of user information."
+    },
+    {
+      "missingInformation": "UserProfile, UserTypes and relevant CUser declarations.",
+      "reason": "Determine domain fields, classification values and nullability."
+    },
+    {
+      "missingInformation": "Relevant logger implementation or configuration and localization resource for connection_login_button_error.",
+      "reason": "Determine handling of sensitive content and actual error presentation."
+    },
+    {
+      "missingInformation": "Existing tests or sanitized runtime observations for the in-scope login scenarios.",
+      "reason": "Distinguish source-level intent from observed behavior and establish verification baselines."
+    }
+  ],
+  "knownLimitations": [
+    "Only selection E-001 is available: the static Execute method report excerpt, including its source extraction and analyzer output.",
+    "No original full report, dependency bodies, provider responses, runtime observations or verification results were independently inspected for this generation.",
+    "The selected excerpt cannot establish the complete login feature or all execution paths into it.",
+    "The target model is a partial, unapproved candidate; no implementation readiness is established.",
+    "The model uses the supplied Model Generation Profile 0.1, not a formally complete canonical JFramework schema.",
+    "No implementation code was generated, no external systems were contacted, and no functional verification tests were executed."
+  ]
+}

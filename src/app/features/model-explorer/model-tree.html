@@ -98,7 +98,17 @@
           </div>
         }
       </dl>
-      @if (dependencyParams(); as params) {
+      @if (isolated()) {
+        @if (traceLinks()?.get(active().node.offset); as links) {
+          <div class="dependency-links">
+            @for (index of links; track index) {
+              <button type="button" (click)="reviewTrace.emit(index)">
+                Review trace {{ index + 1 }}
+              </button>
+            }
+          </div>
+        }
+      } @else if (dependencyParams(); as params) {
         <div class="dependency-links">
           <a routerLink="/dependencies" [queryParams]="params">Reference Explorer</a>
           <a routerLink="/dependencies/graph" [queryParams]="params">Dependency Graph</a>
@@ -106,7 +116,9 @@
         </div>
       }
     </div>
-    <studio-model-evidence-links [model]="model()" [node]="active().node" [path]="path()" />
+    @if (!isolated()) {
+      <studio-model-evidence-links [model]="model()" [node]="active().node" [path]="path()" />
+    }
     <pre tabindex="0" aria-label="Selected JSON value">{{ selectedJson() }}</pre>
   </section>
 </div>
