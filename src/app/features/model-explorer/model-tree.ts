@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { elementLabels } from '../../core/model/element-index';
 import { rawValue, valueLabel, type LoadedModel } from '../../core/model/json-model';
@@ -16,7 +16,10 @@ export class ModelTree {
   readonly model = input.required<LoadedModel>();
   readonly initialOffset = input<number | null>(null);
   readonly initialIdentity = input<number | null>(null);
-  readonly revision = input.required<number>();
+  readonly revision = input<number | null>(null);
+  readonly isolated = input(false);
+  readonly traceLinks = input<ReadonlyMap<number, readonly number[]>>();
+  readonly reviewTrace = output<number>();
 
   protected readonly query = signal('');
   protected readonly selected = signal<JsonRow | null>(null);
@@ -46,10 +49,12 @@ export class ModelTree {
   );
   protected readonly active = computed(() => this.selected() ?? this.initial());
   protected readonly dependencyParams = computed(() => {
+    const revision = this.revision();
+    if (revision === null || this.isolated()) return null;
     const labels = elementLabels(this.active().node);
     const label =
       labels.find((option) => option.identityOffset === this.initialIdentity()) ?? labels[0];
-    return label ? { revision: this.revision(), element: label.identityOffset } : null;
+    return label ? { revision, element: label.identityOffset } : null;
   });
   protected readonly path = computed(() => jsonPath(this.active()));
   protected readonly selectedJson = computed(() => rawValue(this.model(), this.active().node));

@@ -66,7 +66,7 @@ export interface PreparedGenerationRequest {
   readonly blob: Blob;
 }
 
-async function generationRequestId(
+export async function generationRequestId(
   packageSha256: string,
   configuration: GenerationConfiguration,
 ): Promise<string> {

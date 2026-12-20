@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.9.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection, controlled editing, revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, and AI request preparation.
+JFramework Studio v0.10.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection, controlled editing, revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, and isolated model candidate review.
 
 ## Prerequisites
 
@@ -50,6 +50,14 @@ The package and report stay in the page session until you close it. Reopen the o
 4. In **Review and Export**, review the sensitivity notice and approve the prepared request to enable full JSON copy and local download. Input and configuration changes require a fresh approval.
 
 The exported JSON supplies a provider-independent request for a candidate model. Studio prepares the artifact locally. The developer controls any external sharing. [AI Workspace design](AI_WORKSPACE_DESIGN.md) · [Request format](MODEL_GENERATION_REQUEST_FORMAT.md) · [Model Generation Profile](MODEL_GENERATION_PROFILE.md) · [Response contract](AI_MODEL_GENERATION_RESPONSE_FORMAT.md)
+
+## Review a generated model candidate
+
+1. In **AI Workspace → Model Candidate Review**, import the version 0.1 request and response, or use the approved session request with the corresponding response file.
+2. Inspect the provisional candidate, validation findings and mapped original evidence. An open Analysis report is optional. When an exact report match is verified, an evidence record can open its source range in Analysis Explorer.
+3. Record assessments and request follow-ups, then accept the response for further review to enable the two local downloads. The standalone JSON retains the candidate status. The complete package retains the response and context needed for envelope traces.
+
+The working model and its revision history remain independent from Candidate Review. [Review design](AI_RESPONSE_REVIEW_DESIGN.md) · [Traceability validation](EVIDENCE_TRACEABILITY_VALIDATION.md) · [Review package format](CANDIDATE_REVIEW_PACKAGE_FORMAT.md)
 
 ## Build
 

@@ -1,0 +1,101 @@
+@use '../ai-workspace';
+
+.findings {
+  background: white;
+  overflow-wrap: anywhere;
+}
+
+.findings li + li,
+.scroll-list li + li,
+ol li + li {
+  margin-top: 0.45rem;
+}
+
+.blocking {
+  color: #8e3625;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.filters label,
+.trace-detail,
+.request-item {
+  display: grid;
+  min-width: 0;
+  gap: 0.55rem;
+}
+
+input[type='search'] {
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #aebfce;
+  border-radius: 7px;
+}
+
+.trace-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+  gap: 1rem;
+}
+
+.trace-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+  max-height: 28rem;
+  overflow: auto;
+}
+
+.trace-list li + li {
+  margin-top: 0.35rem;
+}
+
+.trace-list button {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+  gap: 0.2rem;
+}
+
+.trace-detail,
+.request-item {
+  align-content: start;
+  border: 1px solid var(--line);
+  padding: 0.7rem;
+  border-radius: 7px;
+}
+
+.scroll-json,
+.scroll-list {
+  max-height: 20rem;
+  overflow: auto;
+}
+
+.scroll-json {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 7px;
+  background: #f3f6f9;
+  padding: 0.65rem;
+}
+
+.metrics dd {
+  font-weight: 650;
+}
+
+@media (max-width: 900px) {
+  .trace-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trace-list {
+    max-height: 16rem;
+  }
+}

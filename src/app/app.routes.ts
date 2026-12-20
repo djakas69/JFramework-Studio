@@ -68,6 +68,14 @@ export const routes: Routes = [
       import('./features/analysis/analysis-explorer').then((module) => module.AnalysisExplorer),
   },
   {
+    path: aiWorkspace.path + '/candidate-review',
+    title: 'Model Candidate Review',
+    loadComponent: () =>
+      import('./features/ai-workspace/candidate-review/candidate-review').then(
+        (module) => module.CandidateReview,
+      ),
+  },
+  {
     path: aiWorkspace.path,
     title: aiWorkspace.label,
     loadComponent: () =>

@@ -1,0 +1,644 @@
+<header>
+  <h1>Model Candidate Review</h1>
+  <p>Inspect a generated candidate, its evidence, and the decisions that need developer review.</p>
+</header>
+<nav class="toolbar" aria-label="AI Workspace views">
+  <a routerLink="/ai-workspace">Model Generation Request</a>
+  <a routerLink="/ai-workspace/candidate-review" aria-current="page">Model Candidate Review</a>
+</nav>
+<nav class="toolbar" aria-label="Candidate Review sections">
+  @for (item of tabs; track item) {
+    <button type="button" [attr.aria-pressed]="tab() === item" (click)="open(item)">
+      {{ item }}
+    </button>
+  }
+</nav>
+
+@let request = store.request();
+@let response = store.response();
+@if (status()) {
+  <p class="notice" role="status">{{ status() }}</p>
+}
+@if (store.association() === 'mismatch') {
+  <p class="warning" role="alert">The response request ID does not match the imported request.</p>
+}
+@if (store.verification() === 'content-mismatch') {
+  <p class="warning" role="alert">
+    {{ sourceLabels['content-mismatch'] }} Acceptance and export are blocked.
+  </p>
+}
+@if (response && store.findings().length && tab() !== 'Evidence Traceability') {
+  <details class="findings" [open]="tab() === 'Overview' || tab() === 'Review and Export'">
+    <summary>Validation and review findings</summary>
+    <ul>
+      @for (finding of store.findings(); track $index) {
+        <li [class.blocking]="finding.severity === 'error'">
+          <strong>{{
+            finding.severity === 'error'
+              ? 'Blocking'
+              : finding.severity === 'warning'
+                ? 'Warning'
+                : 'Developer review'
+          }}</strong>
+          {{ finding.message }}
+        </li>
+      }
+    </ul>
+  </details>
+}
+
+@switch (tab()) {
+  @case ('Input') {
+    <section class="panel">
+      <h2>Original Model Generation Request</h2>
+      <label for="review-request">Import request JSON</label>
+      <input
+        id="review-request"
+        #requestFile
+        type="file"
+        accept=".json,application/json"
+        (change)="selectFile(requestFile, 'request')"
+      />
+      <div class="toolbar">
+        <button type="button" [disabled]="!store.sessionRequestApproved()" (click)="useSession()">
+          Use approved session request
+        </button>
+        @if (store.requestState().kind !== 'empty') {
+          <button type="button" (click)="close('request')">Close request</button>
+        }
+      </div>
+      @let requestInput = store.requestState();
+      @switch (requestInput.kind) {
+        @case ('reading') {
+          <p role="status">Validating {{ requestInput.filename }}…</p>
+        }
+        @case ('failed') {
+          <p class="warning" role="alert">
+            {{ requestInput.filename }} — {{ requestInput.message }}
+          </p>
+        }
+        @case ('ready') {
+          <p class="notice">Request structure and recomputed MVP 09 identity validated.</p>
+          <dl class="facts">
+            <div>
+              <dt>Filename</dt>
+              <dd>{{ requestInput.value.artifact.filename }}</dd>
+            </div>
+            <div>
+              <dt>Request ID</dt>
+              <dd>
+                <code>{{ requestInput.value.requestId }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Original request SHA-256</dt>
+              <dd>
+                <code>{{ requestInput.value.artifact.sha256 }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Size</dt>
+              <dd>{{ requestInput.value.artifact.byteSize }} bytes</dd>
+            </div>
+          </dl>
+        }
+      }
+    </section>
+    <section class="panel">
+      <h2>AI Model Generation Response</h2>
+      <label for="review-response">Import response JSON</label>
+      <input
+        id="review-response"
+        #responseFile
+        type="file"
+        accept=".json,application/json"
+        (change)="selectFile(responseFile, 'response')"
+      />
+      @if (store.responseState().kind !== 'empty') {
+        <button type="button" (click)="close('response')">Close response</button>
+      }
+      @let responseInput = store.responseState();
+      @switch (responseInput.kind) {
+        @case ('reading') {
+          <p role="status">Validating {{ responseInput.filename }}…</p>
+        }
+        @case ('failed') {
+          <p class="warning" role="alert">
+            {{ responseInput.filename }} — {{ responseInput.message }}
+          </p>
+        }
+        @case ('ready') {
+          <dl class="facts">
+            <div>
+              <dt>Filename</dt>
+              <dd>{{ responseInput.value.artifact.filename }}</dd>
+            </div>
+            <div>
+              <dt>Declared request ID</dt>
+              <dd>
+                <code>{{ responseInput.value.requestId ?? 'Missing' }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Original response SHA-256</dt>
+              <dd>
+                <code>{{ responseInput.value.artifact.sha256 }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Size</dt>
+              <dd>{{ responseInput.value.artifact.byteSize }} bytes</dd>
+            </div>
+          </dl>
+          @if (store.association() === 'matched') {
+            <p class="notice" role="status">Response request ID matches the validated request.</p>
+            <button type="button" (click)="open('Overview')">Open review overview</button>
+          } @else if (!request) {
+            <p>
+              Import the original request to validate the response association and evidence
+              locators.
+            </p>
+          }
+        }
+      }
+    </section>
+  }
+
+  @case ('Overview') {
+    <section class="panel">
+      <h2>Review overview</h2>
+      @if (response) {
+        <dl class="facts metrics">
+          <div>
+            <dt>Request ID</dt>
+            <dd>
+              <code>{{ request?.requestId ?? 'Original request required' }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Response artifact</dt>
+            <dd>{{ response.artifact.filename }}</dd>
+          </div>
+          <div>
+            <dt>Original response SHA-256</dt>
+            <dd>
+              <code>{{ response.artifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Declared candidate status</dt>
+            <dd>{{ response.status ?? 'Missing' }}</dd>
+          </div>
+          @for (metric of metrics(); track metric[0]) {
+            <div>
+              <dt>{{ metric[0] }}</dt>
+              <dd>{{ metric[1] }}</dd>
+            </div>
+          }
+        </dl>
+        <p>{{ sourceLabels[store.verification()] }}</p>
+        <p>
+          Association uses the request ID. Artifact hashes identify the imported bytes. Developer
+          review determines semantic support.
+        </p>
+      } @else {
+        <p>Import a generation response to see candidate review metrics.</p>
+      }
+      <details>
+        <summary>JFramework principles</summary>
+        <ul>
+          @for (item of principles; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      </details>
+    </section>
+  }
+
+  @case ('Candidate Model') {
+    <section class="panel">
+      <h2>Candidate Model</h2>
+      @if (candidate(); as inspection) {
+        <p class="notice">
+          <strong>{{ response?.status ?? 'Status missing' }}</strong> · Read-only review snapshot
+        </p>
+        <dl class="facts">
+          @for (item of inspection.model.metadata; track item.node.offset) {
+            <div>
+              <dt>{{ item.label }}</dt>
+              <dd>{{ item.node.value ?? rawValue(inspection.model, item.node) }}</dd>
+            </div>
+          }
+        </dl>
+        <details>
+          <summary>Model section counts</summary>
+          <dl class="facts">
+            @for (section of statistics()?.sections; track section.node.offset) {
+              <div>
+                <dt>
+                  <code>{{ section.key }}</code>
+                </dt>
+                <dd>{{ section.count }} values</dd>
+              </div>
+            }
+          </dl>
+        </details>
+        <details>
+          <summary>Reference diagnostics</summary>
+          @let info = inspection.semantic.summary;
+          <p>
+            {{ info.elements }} identities · {{ info.recognized }} recognized references ·
+            {{ info.resolved }} resolved · {{ info.unresolved }} unresolved ·
+            {{ info.ambiguous }} ambiguous
+          </p>
+          @for (issue of inspection.model.issues; track issue.message) {
+            <p>{{ issue.message }}</p>
+          }
+          @for (issue of inspection.semantic.diagnostics; track $index) {
+            <p>
+              {{ issue.kind }} · {{ issue.elements[0]?.identifier }} ·
+              {{ issue.elements[0]?.category }}
+            </p>
+          }
+          <ul class="scroll-list">
+            @for (record of inspection.semantic.references; track $index) {
+              <li>
+                <code>{{ record.sourcePath }}</code> · {{ record.kind }} · {{ record.resolution }}
+                @if (record.note) {
+                  · {{ record.note }}
+                }
+              </li>
+            } @empty {
+              <li>No supported reference candidates found.</li>
+            }
+          </ul>
+        </details>
+        <div class="toolbar" aria-label="Candidate display">
+          <button
+            type="button"
+            [attr.aria-pressed]="modelView() === 'Tree'"
+            (click)="modelView.set('Tree')"
+          >
+            Structured JSON
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="modelView() === 'Raw JSON'"
+            (click)="modelView.set('Raw JSON')"
+          >
+            Raw Candidate Model JSON
+          </button>
+        </div>
+        @if (modelView() === 'Tree') {
+          <studio-model-tree
+            [model]="inspection.model"
+            [initialOffset]="offset()"
+            [isolated]="true"
+            [traceLinks]="traceLinks()"
+            (reviewTrace)="showTrace($event)"
+          />
+        } @else {
+          <pre class="scroll-json" tabindex="0" aria-label="Raw Candidate Model JSON">{{
+            inspection.model.text
+          }}</pre>
+        }
+      } @else {
+        <p>Import a response containing a Candidate Model object.</p>
+      }
+    </section>
+  }
+
+  @case ('Evidence Traceability') {
+    <section class="panel">
+      <h2>Evidence Traceability</h2>
+      @if (response) {
+        <p>{{ sourceLabels[store.verification()] }}</p>
+        <div class="filters">
+          <label
+            >Search location, element ID, section or evidence ID
+            <input
+              id="trace-search"
+              type="search"
+              [value]="query()"
+              (input)="query.set($any($event.target).value); resetTraceSelection()"
+            />
+          </label>
+          <label
+            >Model section
+            <select
+              [value]="sectionFilter()"
+              (change)="sectionFilter.set($any($event.target).value); resetTraceSelection()"
+            >
+              <option value="">All sections</option>
+              @for (section of sections(); track section) {
+                <option [value]="section">{{ section }}</option>
+              }
+            </select>
+          </label>
+          <label
+            >Locator validation
+            <select
+              [value]="validationFilter()"
+              (change)="validationFilter.set($any($event.target).value); resetTraceSelection()"
+            >
+              <option value="">All validation results</option>
+              <option value="valid">Valid</option>
+              <option value="invalid">Invalid</option>
+              <option value="awaiting-request">Awaiting matching request</option>
+            </select>
+          </label>
+          <label
+            >Developer review
+            <select
+              [value]="reviewFilter()"
+              (change)="reviewFilter.set($any($event.target).value); resetTraceSelection()"
+            >
+              <option value="">All review statuses</option>
+              @for (state of traceStatuses; track state) {
+                <option [value]="state">{{ state }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="trace-layout">
+          <div>
+            <p>{{ filteredTraces().length }} trace record(s) match</p>
+            <ul class="trace-list">
+              @for (trace of visibleTraces(); track trace.index) {
+                <li>
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="selectedTrace()?.index === trace.index"
+                    (click)="showTrace(trace.index)"
+                  >
+                    <strong
+                      >Trace {{ trace.index + 1 }} ·
+                      {{ trace.evidenceId ?? 'No evidence ID' }}</strong
+                    >
+                    <span>{{
+                      trace.modelLocation === ''
+                        ? '(root)'
+                        : (trace.modelLocation ?? 'Missing location')
+                    }}</span>
+                    <span>{{ trace.status }} · {{ store.traceReview(trace.index).status }}</span>
+                  </button>
+                </li>
+              } @empty {
+                <li>No trace records match.</li>
+              }
+            </ul>
+            @if (filteredTraces().length > tracePageSize) {
+              <div class="toolbar">
+                <button
+                  type="button"
+                  [disabled]="tracePage() === 0"
+                  (click)="tracePage.update(previousPage)"
+                >
+                  Previous records
+                </button>
+                <button
+                  type="button"
+                  [disabled]="(tracePage() + 1) * tracePageSize >= filteredTraces().length"
+                  (click)="tracePage.update(nextPage)"
+                >
+                  Next records
+                </button>
+              </div>
+            }
+          </div>
+          @if (selectedTrace(); as trace) {
+            <article class="trace-detail">
+              <h3>Trace {{ trace.index + 1 }} · {{ trace.status }}</h3>
+              @if (trace.errors.length) {
+                <ul class="warning">
+                  @for (error of trace.errors; track error) {
+                    <li>{{ error }}</li>
+                  }
+                </ul>
+              }
+              @if (trace.target && candidate(); as inspection) {
+                <div>
+                  <p>
+                    Candidate location <code>{{ trace.target.pointer || '(root)' }}</code>
+                  </p>
+                  <pre class="scroll-json" tabindex="0" aria-label="Referenced candidate value">{{
+                    rawValue(inspection.model, trace.target.row.node)
+                  }}</pre>
+                  <button type="button" (click)="showCandidate(trace.target.row.node.offset)">
+                    Open in Candidate Model
+                  </button>
+                </div>
+              }
+              @if (trace.evidence; as item) {
+                <dl class="facts">
+                  <div>
+                    <dt>Evidence ID</dt>
+                    <dd>{{ item.selection.id }} · {{ item.selection.label }}</dd>
+                  </div>
+                  <div>
+                    <dt>Original report filename</dt>
+                    <dd>{{ item.selection.locator.filename }}</dd>
+                  </div>
+                  <div>
+                    <dt>Original baseline SHA-256</dt>
+                    <dd>
+                      <code>{{ item.selection.locator.sha256 }}</code>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Original report lines</dt>
+                    <dd>{{ item.range.start }}–{{ item.range.end }}</dd>
+                  </div>
+                </dl>
+                @if (trace.status === 'valid' && store.verifiedReportRevision() !== null) {
+                  <a
+                    routerLink="/analysis"
+                    [queryParams]="{
+                      artifactRevision: store.verifiedReportRevision(),
+                      start: item.range.start,
+                      end: item.range.end,
+                    }"
+                    >Open original evidence in Analysis Explorer</a
+                  >
+                }
+                <h3>Embedded evidence text</h3>
+                <div class="toolbar">
+                  <button type="button" [disabled]="lineOffset() === 0" (click)="pageLines(-1)">
+                    Previous lines
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="item.range.start + lineOffset() + pageSize > item.range.end"
+                    (click)="pageLines(1)"
+                  >
+                    Next lines
+                  </button>
+                  <span>Showing lines {{ lines()[0]?.number }}–{{ lines().at(-1)?.number }}</span>
+                </div>
+                <div class="raw-preview" tabindex="0" aria-label="Embedded original evidence lines">
+                  @for (line of lines(); track line.number) {
+                    <div>
+                      <span>{{ line.number }}</span><code>{{ line.text }}</code>
+                    </div>
+                  }
+                </div>
+              } @else if (trace.status === 'awaiting-request') {
+                <p>Import the matching request to inspect embedded evidence.</p>
+              }
+              @if (store.association() === 'matched') {
+                <label for="trace-review">Developer evidence assessment</label>
+                <select
+                  id="trace-review"
+                  [value]="store.traceReview(trace.index).status"
+                  (change)="store.updateTrace(trace.index, { status: $any($event.target).value })"
+                >
+                  @for (state of traceStatuses; track state) {
+                    <option [value]="state">{{ state }}</option>
+                  }
+                </select>
+                <label for="trace-note">Evidence review note</label>
+                <textarea
+                  id="trace-note"
+                  rows="3"
+                  [value]="store.traceReview(trace.index).note"
+                  (input)="store.updateTrace(trace.index, { note: $any($event.target).value })"
+                ></textarea>
+              }
+            </article>
+          }
+        </div>
+      } @else {
+        <p>Import a response to inspect its evidence trace records.</p>
+      }
+    </section>
+  }
+
+  @case ('Open Questions') {
+    <section class="panel">
+      <h2>Questions and interpretations</h2>
+      @if (response) {
+        <div class="toolbar" aria-label="Review collections">
+          @for (item of questionViews; track item.key) {
+            <button
+              type="button"
+              [attr.aria-pressed]="questionView() === item"
+              (click)="questionView.set(item)"
+            >
+              {{ item.label }} ({{ response[item.key].length }})
+            </button>
+          }
+        </div>
+        <h3>{{ questionView().label }}</h3>
+        <ol>
+          @for (item of response[questionView().key]; track $index) {
+            <li class="multiline">{{ item }}</li>
+          } @empty {
+            <li>No entries supplied.</li>
+          }
+        </ol>
+      } @else {
+        <p>
+          Import the generation response to review the agent’s questions, interpretations and
+          limitations.
+        </p>
+      }
+    </section>
+  }
+
+  @case ('Evidence Requests') {
+    <section class="panel">
+      <h2>Additional evidence requests</h2>
+      <div class="toolbar">
+        <a routerLink="/analysis">Open Analysis Explorer</a>
+        <a routerLink="/analysis/evidence-package">Open Feature Evidence Package builder</a>
+      </div>
+      @if (response) {
+        <p>Tracking changes record follow-up decisions in this session.</p>
+        @for (item of response.additionalEvidenceRequests; track item.index) {
+          <article class="request-item">
+            <dl class="facts">
+              <div>
+                <dt>Missing information</dt>
+                <dd class="multiline">{{ item.missingInformation }}</dd>
+              </div>
+              <div>
+                <dt>Reason</dt>
+                <dd class="multiline">{{ item.reason }}</dd>
+              </div>
+            </dl>
+            @if (store.association() === 'matched') {
+              <label [for]="'request-status-' + item.index">Tracking status</label>
+              <select
+                [id]="'request-status-' + item.index"
+                [value]="store.requestReview(item.index).status"
+                (change)="
+                  store.updateEvidenceRequest(item.index, { status: $any($event.target).value })
+                "
+              >
+                @for (state of evidenceRequestStatuses; track state) {
+                  <option [value]="state">{{ state }}</option>
+                }
+              </select>
+              <label [for]="'request-note-' + item.index">Developer note</label>
+              <textarea
+                [id]="'request-note-' + item.index"
+                rows="2"
+                [value]="store.requestReview(item.index).note"
+                (input)="
+                  store.updateEvidenceRequest(item.index, { note: $any($event.target).value })
+                "
+              ></textarea>
+            }
+          </article>
+        } @empty {
+          <p>No additional evidence requests supplied.</p>
+        }
+      } @else {
+        <p>Import a generation response to see evidence requests.</p>
+      }
+    </section>
+  }
+
+  @case ('Review and Export') {
+    <section class="panel">
+      <h2>Review and Export</h2>
+      <ul>
+        @for (item of limitations; track item) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+      @if (!store.canAccept()) {
+        <p>
+          Import matching inputs and resolve blocking contract or evidence integrity findings to
+          enable acceptance.
+        </p>
+      }
+      <label class="approval">
+        <input
+          type="checkbox"
+          [disabled]="!store.canAccept()"
+          [checked]="store.accepted()"
+          (change)="accept($any($event.target).checked)"
+        />
+        I accept this response as a candidate for further developer review only.
+      </label>
+      <p class="warning">
+        Review downloaded artifacts for sensitive information before sharing. Retain the response or
+        complete review package for envelope-specific trace links in the standalone candidate.
+      </p>
+      <div class="toolbar">
+        <button type="button" [disabled]="!store.accepted()" (click)="download('candidate')">
+          Export Candidate Model JSON
+        </button>
+        <button
+          class="primary"
+          type="button"
+          [disabled]="!store.accepted()"
+          (click)="download('review')"
+        >
+          Export Candidate Review Package
+        </button>
+      </div>
+    </section>
+  }
+}
