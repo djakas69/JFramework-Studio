@@ -16,6 +16,13 @@
     }
   </div>
 </header>
+<nav class="actions package-nav" aria-label="Feature evidence workflow">
+  <a routerLink="/analysis/evidence-package">Feature Evidence Package</a>
+  <span>{{ evidencePackage.selections().length }} selected ranges</span>
+</nav>
+@if (captureMessage()) {
+  <p class="notice" role="status">{{ captureMessage() }}</p>
+}
 @let status = store.status();
 @if (status.kind === 'reading') {
   <p class="notice" role="status">{{ status.phase }} · {{ status.file }}…</p>
@@ -146,6 +153,13 @@
                   }}</span
                 >
               </button>
+              <studio-evidence-range-actions
+                class="capture"
+                [range]="item.section"
+                [description]="item.section.heading.trim()"
+                [compact]="true"
+                (feedback)="captureMessage.set($event)"
+              />
             </li>
           } @empty {
             <li class="plain">
@@ -225,10 +239,21 @@
             <ul class="hits">
               @for (hit of found.hits; track hit.line) {
                 <li>
-                  <button type="button" (click)="selectRange({ start: hit.line, end: hit.line })">
+                  <button
+                    type="button"
+                    class="hit-target"
+                    (click)="selectRange({ start: hit.line, end: hit.line })"
+                  >
                     <strong>Line {{ hit.line }}</strong
                     ><code>{{ preview(hit) }}</code>
                   </button>
+                  <studio-evidence-range-actions
+                    class="capture"
+                    [range]="{ start: hit.line, end: hit.line }"
+                    [description]="'line ' + hit.line"
+                    [compact]="true"
+                    (feedback)="captureMessage.set($event)"
+                  />
                 </li>
               } @empty {
                 <li>No matching lines.</li>
@@ -240,6 +265,11 @@
           <p class="alert" role="alert">{{ error() }}</p>
         }
         <div class="actions">
+          <studio-evidence-range-actions
+            [range]="range()"
+            [description]="'lines ' + range().start + '–' + range().end"
+            (feedback)="captureMessage.set($event)"
+          />
           <button type="button" (click)="copy('range')">Copy selected evidence</button>
           <button type="button" (click)="copy('locator')">Copy evidence locator</button>
           <span>Selected lines {{ range().start }}–{{ range().end }}</span>

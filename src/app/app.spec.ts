@@ -7,6 +7,7 @@ import { App } from './app';
 import { appConfig } from './app.config';
 import { ModelStore } from './core/model/model-store';
 import { AnalysisStore } from './core/analysis/analysis-store';
+import { EvidencePackageStore } from './core/evidence-package/evidence-package-store';
 
 describe('JFramework Studio', () => {
   let fixture: ComponentFixture<App>;
@@ -179,6 +180,65 @@ describe('JFramework Studio', () => {
     expect(page.querySelector('nav [aria-current="page"]')?.textContent).toContain('Dependencies');
   });
 
+  it('captures report evidence and reviews the package without a model', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    await initialize();
+    await TestBed.inject(AnalysisStore).importFile(
+      new File(
+        [
+          'Solution: Demo\nProjects: 1\nProject: Demo\n  Namespace: Sample\n    Class: Scope\n      Method: Run\n',
+        ],
+        'synthetic.txt',
+      ),
+    );
+    await router.navigateByUrl('/analysis');
+    await fixture.whenStable();
+    const button = (label: string) =>
+      Array.from(page.querySelectorAll<HTMLButtonElement>('main button')).find(
+        (item) => item.textContent?.trim() === label,
+      )!;
+    button('Structure').click();
+    await fixture.whenStable();
+    const filter = page.querySelector<HTMLInputElement>('.panel input[type=search]')!;
+    filter.value = 'Method: Run';
+    filter.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    page
+      .querySelector<HTMLButtonElement>(
+        'button[aria-label="Add to Evidence Package: Method: Run"]',
+      )!
+      .click();
+    await fixture.whenStable();
+    const packages = TestBed.inject(EvidencePackageStore);
+    expect(packages.selections()[0]).toMatchObject({ label: 'Method: Run', category: 'Method' });
+    const navigation = navigationFinished();
+    page.querySelector<HTMLAnchorElement>('a[href="/analysis/evidence-package"]')!.click();
+    await navigation;
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('Feature Evidence Package');
+    expect(page.querySelector('studio-sidebar [aria-current=page]')?.textContent).toContain(
+      'Analysis',
+    );
+    expect(TestBed.inject(ModelStore).model()).toBeNull();
+    packages.setField('identifier', 'synthetic');
+    packages.setField('name', 'Synthetic feature');
+    packages.setField('objective', 'Review the model-free workflow');
+    button('Evidence Selection').click();
+    await fixture.whenStable();
+    const reason = page.querySelector<HTMLTextAreaElement>('.entry-card textarea')!;
+    reason.value = 'Review the original method declaration';
+    reason.dispatchEvent(new Event('input'));
+    button('Review and Export').click();
+    await fixture.whenStable();
+    button('Prepare export preview').click();
+    await vi.waitFor(() => expect(packages.preview()).not.toBeNull());
+    await fixture.whenStable();
+    expect(button('Export evidence package').disabled).toBe(true);
+    page.querySelector<HTMLInputElement>('main input[type=checkbox]')!.click();
+    await fixture.whenStable();
+    expect(button('Export evidence package').disabled).toBe(false);
+  });
+
   it('opens working revision History and links to the controlled editor', async () => {
     await initialize();
     const store = TestBed.inject(ModelStore);
@@ -197,6 +257,99 @@ describe('JFramework Studio', () => {
     expect(page.querySelector('studio-sidebar [aria-current=page]')?.textContent).toContain(
       'Model Explorer',
     );
+  });
+
+  it('synchronizes exact, covered and partially covered evidence controls across views', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    await initialize();
+    await TestBed.inject(AnalysisStore).importFile(
+      new File(
+        [
+          'Solution: Demo\nProjects: 1\nProject: Demo\n  Namespace: Sample\n    Class: Scope\n      Method: Run\n        Detail\n      Method: Follow\n        Detail\n    Class: Other\n',
+        ],
+        'synthetic.txt',
+      ),
+    );
+    const packages = TestBed.inject(EvidencePackageStore);
+    await router.navigateByUrl('/analysis');
+    await fixture.whenStable();
+
+    async function click(target: Element | null | undefined) {
+      expect(target).toBeInstanceOf(HTMLElement);
+      (target as HTMLElement).click();
+      await fixture.whenStable();
+    }
+
+    const tab = (label: string) =>
+      Array.from(page.querySelectorAll('main .tabs button')).find(
+        (button) => button.textContent?.trim() === label,
+      );
+    const row = (label: string) =>
+      Array.from(page.querySelectorAll('.outline li')).find(
+        (item) => item.querySelector('.outline-target strong')?.textContent?.trim() === label,
+      );
+    const action = (container: ParentNode, label: string) =>
+      Array.from(container.querySelectorAll('studio-evidence-range-actions button')).find(
+        (item) => item.textContent?.trim() === label,
+      );
+    function searchStructure() {
+      const filter = page.querySelector<HTMLInputElement>('.panel input[type=search]')!;
+      filter.value = 'Method: Run';
+      filter.dispatchEvent(new Event('input'));
+      return fixture.whenStable();
+    }
+
+    await click(tab('Structure'));
+    await searchStructure();
+    await click(action(row('Class: Scope')!, 'Add to package'));
+    expect(row('Class: Scope')?.textContent).toContain('Added · E-001');
+    expect(row('Method: Run')?.textContent).toContain('Covered by E-001');
+
+    await click(row('Method: Run')?.querySelector('.outline-target'));
+    const rangeActions = () => page.querySelector('.actions > studio-evidence-range-actions')!;
+    expect(rangeActions().textContent).toContain('Covered by E-001');
+    const form = page.querySelector<HTMLFormElement>('form.controls')!;
+    const [start, end] = form.querySelectorAll('input');
+    start!.value = '9';
+    end!.value = '10';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    expect(rangeActions().textContent).toContain('Partially covered');
+    await click(rangeActions().querySelector('button'));
+    expect(rangeActions().textContent).toContain('Added · E-002');
+
+    await click(tab('Structure'));
+    await click(row('Method: Run')?.querySelector('.outline-target'));
+    await click(rangeActions().querySelector('button'));
+    expect(rangeActions().textContent).toContain('Added · E-003');
+    packages.editSelection('E-003', { reason: 'Review the method separately' });
+    await click(tab('Structure'));
+    expect(row('Method: Run')?.textContent).toContain('Added · E-003');
+    await click(action(row('Class: Scope')!, 'Remove from package'));
+    expect(row('Class: Scope')?.textContent).toContain('Partially covered');
+    expect(packages.selections().map((item) => item.id)).toEqual(['E-002', 'E-003']);
+    expect(packages.selections()[1]?.reason).toBe('Review the method separately');
+
+    await click(row('Method: Run')?.querySelector('.outline-target'));
+    expect(rangeActions().textContent).toContain('Added · E-003');
+    await click(rangeActions().querySelector('button'));
+    expect(rangeActions().textContent).toContain('Add to Evidence Package');
+    expect(packages.selections().map((item) => item.id)).toEqual(['E-002']);
+    await click(tab('Structure'));
+    expect(row('Method: Run')?.textContent).not.toContain('Added');
+    expect(action(row('Method: Run')!, 'Add to package')).toBeDefined();
+
+    await click(page.querySelector('.package-nav a'));
+    await click(tab('Evidence Selection'));
+    await click(
+      Array.from(page.querySelectorAll('.entry-card button')).find(
+        (item) => item.textContent?.trim() === 'Remove selection',
+      ),
+    );
+    await click(page.querySelector('main a[href="/analysis"]'));
+    await click(tab('Evidence'));
+    expect(rangeActions().textContent).toContain('Add to Evidence Package');
+    expect(packages.selections()).toEqual([]);
   });
 
   it('navigates to a resolved target and opens its exact occurrence in Model Explorer', async () => {

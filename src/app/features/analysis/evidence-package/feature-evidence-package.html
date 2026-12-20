@@ -1,0 +1,389 @@
+<header class="heading">
+  <p class="eyebrow">Analysis</p>
+  <h1>Feature Evidence Package</h1>
+  <p>Define developer intent and package explicitly selected technical evidence.</p>
+</header>
+<nav class="actions" aria-label="Analysis navigation">
+  <a routerLink="/analysis">Analysis Explorer</a>
+</nav>
+<nav class="tabs" aria-label="Evidence package sections">
+  @for (item of sections; track item) {
+    <button type="button" [attr.aria-pressed]="section() === item" (click)="open(item)">
+      {{ item }}
+    </button>
+  }
+</nav>
+@if (status()) {
+  <p class="notice" role="status">{{ status() }}</p>
+}
+@switch (section()) {
+  @case ('Scope Definition') {
+    <section class="panel">
+      <h2>Scope definition</h2>
+      <p>Enter the feature identifier, name and objective to prepare a package for review.</p>
+      @if (seedText().length) {
+        <details>
+          <summary>Initialize empty fields from the loaded model</summary>
+          <dl class="facts">
+            @for (field of seedText(); track field.label) {
+              <div>
+                <dt>{{ field.label }}</dt>
+                <dd>{{ field.value }}</dd>
+              </div>
+            }
+          </dl>
+          <button type="button" (click)="fillFromModel()">
+            Copy these values into empty fields
+          </button>
+        </details>
+      }
+      <div class="grid">
+        @for (field of fields; track field[0]) {
+          <label
+            >{{ field[1] }}
+            @if (
+              field[0] === 'description' ||
+              field[0] === 'objective' ||
+              field[0] === 'targetTechnology'
+            ) {
+              <textarea
+                rows="2"
+                #value
+                [value]="store.scope()[field[0]]"
+                (input)="store.setField(field[0], value.value)"
+              ></textarea>
+            } @else {
+              <input
+                type="text"
+                #value
+                [value]="store.scope()[field[0]]"
+                (input)="store.setField(field[0], value.value)"
+              />
+            }
+          </label>
+        }
+      </div>
+      <div class="grid">
+        @for (list of lists; track list[0]) {
+          <fieldset>
+            <legend>{{ list[1] }}</legend>
+            @for (entry of store.scope()[list[0]]; track $index; let i = $index) {
+              <div class="entry">
+                <textarea
+                  rows="2"
+                  #value
+                  [attr.aria-label]="list[1] + ' entry ' + (i + 1)"
+                  [value]="entry"
+                  (input)="store.setEntry(list[0], i, value.value)"
+                ></textarea>
+                <button
+                  type="button"
+                  [attr.aria-label]="'Remove ' + list[1] + ' entry ' + (i + 1)"
+                  (click)="store.removeEntry(list[0], i)"
+                >
+                  Remove
+                </button>
+              </div>
+            }
+            <button
+              type="button"
+              [attr.aria-label]="'Add ' + list[1] + ' entry'"
+              (click)="store.appendEntry(list[0])"
+            >
+              Add entry
+            </button>
+          </fieldset>
+        }
+      </div>
+    </section>
+  }
+  @case ('Evidence Selection') {
+    <section class="panel">
+      <h2>Selected evidence</h2>
+      <p>
+        Choose headings, search results or explicit ranges in
+        <a routerLink="/analysis">Analysis Explorer</a>. Add a selection reason here.
+      </p>
+      @if (store.artifact() && !store.sourceAvailable()) {
+        <p class="warning" role="status">
+          Evidence is unavailable for the open report. Reopen the originally selected artifact to
+          preview or export these locators.
+        </p>
+      }
+      <dl class="metrics">
+        <div>
+          <dt>Total selected ranges</dt>
+          <dd>{{ store.selections().length }}</dd>
+        </div>
+        <div>
+          <dt>Total selected line occurrences</dt>
+          <dd>{{ store.plan().totalLineOccurrences }}</dd>
+        </div>
+        <div>
+          <dt>Unique selected lines</dt>
+          <dd>{{ store.plan().uniqueLines }}</dd>
+        </div>
+        <div>
+          <dt>Overlapping lines</dt>
+          <dd>{{ store.plan().overlapLines }}</dd>
+        </div>
+        <div>
+          <dt>Estimated package size</dt>
+          <dd>
+            {{ store.estimatedBytes() === null ? 'Unavailable' : size(store.estimatedBytes()!) }}
+          </dd>
+        </div>
+      </dl>
+      <div class="grid">
+        <label
+          >Search selections<input
+            type="search"
+            #search
+            [value]="query()"
+            (input)="query.set(search.value); visibleLimit.set(50)"
+        /></label>
+        <label
+          >Category
+          <select #type (change)="category.set(type.value); visibleLimit.set(50)">
+            <option value="" [selected]="!categories().includes(category())">All categories</option>
+            @for (item of categories(); track item) {
+              <option [value]="item" [selected]="category() === item">{{ item }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      @for (item of filtered().slice(0, visibleLimit()); track item.id) {
+        <article class="entry-card">
+          <h3>{{ item.id }} · {{ item.label }}</h3>
+          <p>
+            {{ item.category || 'Unclassified' }} · lines {{ item.locator.startLine }}–{{
+              item.locator.endLine
+            }}
+            · {{ item.locator.filename }}
+          </p>
+          @if (item.symbolId) {
+            <p>
+              Declared symbol <code>{{ item.symbolId }}</code>
+            </p>
+          }
+          <div class="grid">
+            <label
+              >Display label<input
+                type="text"
+                #label
+                [value]="item.label"
+                (input)="store.editSelection(item.id, { label: label.value })"
+            /></label>
+            <label
+              >Selection reason<textarea
+                rows="2"
+                #reason
+                [value]="item.reason"
+                (input)="store.editSelection(item.id, { reason: reason.value })"
+              ></textarea>
+            </label>
+          </div>
+          <div class="actions">
+            <button
+              type="button"
+              [disabled]="!store.sourceAvailable()"
+              (click)="inspect(item.locator.startLine, item.locator.endLine)"
+            >
+              Preview original evidence
+            </button>
+            @if (store.sourceAvailable()) {
+              <a
+                routerLink="/analysis"
+                [queryParams]="{
+                  artifactRevision: analysis.revision(),
+                  start: item.locator.startLine,
+                  end: item.locator.endLine,
+                }"
+                >Open original lines</a
+              >
+            }
+            <button type="button" (click)="store.remove(item.id)">Remove selection</button>
+          </div>
+        </article>
+      } @empty {
+        <p>No selections match this view.</p>
+      }
+      @if (filtered().length > visibleLimit()) {
+        <div>
+          <button type="button" (click)="visibleLimit.set(visibleLimit() + 50)">
+            Show more selections
+          </button>
+        </div>
+      }
+      @if (store.plan().overlaps.length) {
+        <details>
+          <summary>Overlap diagnostics · {{ store.plan().overlapLines }} shared lines</summary>
+          <ul>
+            @for (pair of store.plan().overlaps; track $index) {
+              <li>{{ pair.left }} and {{ pair.right }} · {{ pair.kind }} ranges</li>
+            }
+          </ul>
+          @if (store.plan().moreOverlaps) {
+            <p>Showing the first 200 overlapping pairs. Counts include all selections.</p>
+          }
+        </details>
+      }
+    </section>
+  }
+  @case ('Review and Export') {
+    <section class="panel">
+      <div class="heading-row">
+        <h2>Review and export</h2>
+        <strong>{{ store.reviewStatus() }}</strong>
+      </div>
+      <dl class="facts">
+        <div>
+          <dt>Feature</dt>
+          <dd>{{ store.scope().identifier }} {{ store.scope().name }}</dd>
+        </div>
+        <div>
+          <dt>Objective</dt>
+          <dd>{{ store.scope().objective || 'Unspecified' }}</dd>
+        </div>
+        <div>
+          <dt>Artifact</dt>
+          <dd>{{ store.artifact()?.filename || 'Unbound' }}</dd>
+        </div>
+        <div>
+          <dt>Selected evidence</dt>
+          <dd>
+            {{ store.selections().length }} ranges · {{ store.plan().uniqueLines }} unique lines
+          </dd>
+        </div>
+        <div>
+          <dt>Estimated package size</dt>
+          <dd>
+            {{ store.estimatedBytes() === null ? 'Unavailable' : size(store.estimatedBytes()!) }}
+          </dd>
+        </div>
+        @if (store.artifact(); as artifact) {
+          <div class="wide">
+            <dt>Original artifact SHA-256</dt>
+            <dd>
+              <code>{{ artifact.sha256 }}</code>
+            </dd>
+          </div>
+        }
+      </dl>
+      <div class="grid">
+        <div>
+          <h3>Known limitations</h3>
+          <ul>
+            @for (item of store.scope().limitations; track $index) {
+              <li>{{ item }}</li>
+            } @empty {
+              <li>None recorded.</li>
+            }
+          </ul>
+        </div>
+        <div>
+          <h3>Open questions</h3>
+          <ul>
+            @for (item of store.scope().openQuestions; track $index) {
+              <li>{{ item }}</li>
+            } @empty {
+              <li>None recorded.</li>
+            }
+          </ul>
+        </div>
+      </div>
+      <h3>Validation</h3>
+      <ul class="findings">
+        @for (item of store.findings(); track $index) {
+          <li [class.error]="item.severity === 'error'">
+            <strong>{{ item.severity === 'error' ? 'Blocking error' : 'Warning' }}</strong> ·
+            {{ item.evidenceId }} {{ item.message }}
+          </li>
+        } @empty {
+          <li>No structural validation findings.</li>
+        }
+      </ul>
+      <p class="warning">
+        Exports may include extracted source snippets, paths, identifiers or other sensitive
+        technical information. Review the selected content before sharing.
+      </p>
+      <div class="actions">
+        <button
+          type="button"
+          class="primary"
+          [disabled]="store.hasErrors() || building()"
+          (click)="prepare()"
+        >
+          {{ building() ? 'Preparing…' : 'Prepare export preview' }}
+        </button>
+      </div>
+      @if (store.preview(); as prepared) {
+        <h3>Inspectable export preview</h3>
+        <p>
+          {{ prepared.filename }} · {{ prepared.bytes.toLocaleString('en') }} bytes · generated in
+          {{ prepared.milliseconds.toFixed(1) }} ms
+        </p>
+        @if (prepared.bytes >= largeBytes) {
+          <p class="warning">
+            This package is {{ size(prepared.bytes) }}. Confirm that these selected ranges are
+            appropriate for the intended recipient.
+          </p>
+        }
+        <details>
+          <summary>JSON metadata, selections and mappings</summary>
+          <pre>{{ manifestText() }}</pre>
+        </details>
+        <details open>
+          <summary>Deduplicated original content · {{ store.plan().blocks.length }} blocks</summary>
+          <ul class="blocks">
+            @for (block of store.plan().blocks; track block.id) {
+              <li>
+                <button type="button" (click)="inspect(block.start, block.end)">
+                  {{ block.id }} · inspect original lines {{ block.start }}–{{ block.end }}
+                </button>
+              </li>
+            }
+          </ul>
+        </details>
+        <label class="check"
+          ><input
+            type="checkbox"
+            #approval
+            [checked]="store.approved()"
+            (change)="store.approve(approval.checked)"
+          />
+          I have reviewed these selections and approve this package for export.</label
+        >
+        <div class="actions">
+          <button type="button" class="primary" [disabled]="!store.approved()" (click)="download()">
+            Export evidence package
+          </button>
+        </div>
+      }
+    </section>
+  }
+}
+@if (previewRange(); as range) {
+  @if (store.sourceAvailable()) {
+    <section class="panel" aria-label="Original evidence preview" tabindex="-1" #previewPanel>
+      <h2>Original lines {{ range.start }}–{{ range.end }}</h2>
+      <div class="actions">
+        <button type="button" [disabled]="windowStart() <= range.start" (click)="page(-1)">
+          Previous lines
+        </button>
+        <span>{{ windowStart() }}–{{ originals().at(-1)?.line }}</span>
+        <button type="button" [disabled]="originals().at(-1)?.line === range.end" (click)="page(1)">
+          Next lines
+        </button>
+        <button type="button" (click)="previewRange.set(null)">Close preview</button>
+      </div>
+      <div class="raw-preview" tabindex="0">
+        @for (row of originals(); track row.line) {
+          <div>
+            <span>{{ row.line }}</span><code>{{ row.text }}</code>
+          </div>
+        }
+      </div>
+    </section>
+  }
+}

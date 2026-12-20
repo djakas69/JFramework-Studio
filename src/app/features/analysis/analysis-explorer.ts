@@ -19,20 +19,23 @@ import {
 import { searchAnalysis, searchLimit, type AnalysisHit } from '../../core/analysis/analysis-search';
 import { AnalysisStore } from '../../core/analysis/analysis-store';
 import { baselineMessages, verifyBaseline } from '../../core/analysis/baseline-evidence';
+import { EvidencePackageStore } from '../../core/evidence-package/evidence-package-store';
 import { ModelStore } from '../../core/model/model-store';
 import { readableFileSize } from '../../core/model/model-presentation';
+import { EvidenceRangeActions } from './evidence-range-actions';
 
 const views = ['Overview', 'Structure', 'Evidence', 'Raw Analysis'] as const;
 const windowSize = 120;
 
 @Component({
   selector: 'studio-analysis-explorer',
-  imports: [RouterLink],
+  imports: [RouterLink, EvidenceRangeActions],
   templateUrl: './analysis-explorer.html',
   styleUrl: './analysis-explorer.scss',
 })
 export class AnalysisExplorer {
   protected readonly store = inject(AnalysisStore);
+  protected readonly evidencePackage = inject(EvidencePackageStore);
   private readonly models = inject(ModelStore);
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly rawPane = viewChild<ElementRef<HTMLElement>>('rawPane');
@@ -59,6 +62,7 @@ export class AnalysisExplorer {
   protected readonly firstLine = linkedSignal(() => Math.max(1, this.rangeFromLink() - 3));
   protected readonly error = signal('');
   protected readonly copyStatus = signal('');
+  protected readonly captureMessage = signal('');
   protected readonly outlineQuery = signal('');
   protected readonly outlineLimit = signal(200);
   protected readonly expanded = linkedSignal<ReadonlySet<number>>(() => {
@@ -171,6 +175,7 @@ export class AnalysisExplorer {
     this.query.set('');
     this.outlineQuery.set('');
     this.outlineLimit.set(200);
+    this.captureMessage.set('');
     this.selectView('Overview');
   }
 
