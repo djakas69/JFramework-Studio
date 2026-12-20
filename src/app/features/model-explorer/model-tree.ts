@@ -4,10 +4,11 @@ import { elementLabels } from '../../core/model/element-index';
 import { rawValue, valueLabel, type LoadedModel } from '../../core/model/json-model';
 import { jsonPath, walkModel, type JsonRow } from '../../core/model/model-location';
 import { searchModel } from './model-inspection';
+import { ModelEvidenceLinks } from './model-evidence-links';
 
 @Component({
   selector: 'studio-model-tree',
-  imports: [RouterLink],
+  imports: [RouterLink, ModelEvidenceLinks],
   templateUrl: './model-tree.html',
   styleUrl: './model-tree.scss',
 })

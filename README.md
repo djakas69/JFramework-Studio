@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes local model inspection, controlled editing, revision history, and three Dependencies views for reference inspection, graph exploration and change impact analysis. Six other feature pages remain placeholders.
+JFramework Studio is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes local model inspection, controlled editing, revision history, analysis evidence inspection, and three Dependencies views for reference inspection, graph exploration and change impact analysis. Five other feature pages remain placeholders.
 
 ## Prerequisites
 
@@ -30,6 +30,10 @@ Open [the local app](http://localhost:4200). The development server reloads when
 
 Studio reads the file into browser memory for the current page lifecycle. It makes no upload and writes no browser storage. Reloading or closing the page clears the open model. Import checks JSON syntax and basic structure. Warnings allow inspection of unfamiliar sections.
 
+## Inspect analysis evidence
+
+Open **Analysis** and select **Import TXT report** to load the analyzer result. The overview shows the original byte checksum and compares it with the open model's declared baseline. Use **Structure** to browse headings, or **Evidence** and **Raw Analysis** to jump to lines, search and copy a range or locator. In Model Explorer, **Declared evidence** links open a range when the report matches the declared baseline checksum. The report stays in memory for the page session.
+
 ## Build
 
 ```sh
@@ -47,3 +51,5 @@ npm test -- --watch=false
 The Angular test target runs Vitest with jsdom. Omit `-- --watch=false` for watch mode in an interactive terminal.
 
 See [Architecture](ARCHITECTURE.md) for state and statistics, [Model structure analysis](MODEL_STRUCTURE_ANALYSIS.md) for the reference shape, [Semantic model analysis](SEMANTIC_MODEL_ANALYSIS.md) for identity and categories, [Reference analysis](REFERENCE_ANALYSIS.md) for resolution, [Dependency graph design](DEPENDENCY_GRAPH_DESIGN.md) for graph rules, [Change impact analysis design](CHANGE_IMPACT_ANALYSIS_DESIGN.md) for proposal semantics, [Controlled model editing design](CONTROLLED_MODEL_EDITING_DESIGN.md) for transactions and export, and [Implementation report](IMPLEMENTATION_REPORT.md) for verification.
+
+See [Analysis result format](ANALYSIS_RESULT_FORMAT.md) and [Analysis import design](ANALYSIS_IMPORT_DESIGN.md) for report recognition, identity checks and original evidence lookup.
