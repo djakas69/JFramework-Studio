@@ -107,7 +107,6 @@ describe('JFramework Studio', () => {
     ['/projects', 'Projects'],
     ['/developer-intent', 'Developer Intent'],
     ['/validation', 'Validation'],
-    ['/ai-workspace', 'AI Workspace'],
     ['/verification', 'Verification'],
   ])('renders the %s placeholder', async (path, title) => {
     await initialize();
@@ -115,6 +114,20 @@ describe('JFramework Studio', () => {
     await fixture.whenStable();
     expect(page.querySelector('main h1')?.textContent).toBe(title);
     expect(page.querySelector('main')?.textContent).toContain('Planned functionality');
+  });
+
+  it('opens the AI Workspace from the shared navigation', async () => {
+    await initialize();
+    const finished = navigationFinished();
+    page.querySelector<HTMLAnchorElement>('nav a[href="/ai-workspace"]')!.click();
+    await finished;
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('AI Workspace');
+    expect(page.querySelector('main input[type=file]')).not.toBeNull();
+    expect(page.querySelector('nav [aria-current="page"]')?.textContent).toContain('AI Workspace');
+    expect(
+      [...page.querySelectorAll('main nav button')].map((item) => item.textContent?.trim()),
+    ).toEqual(['Input', 'Generation Configuration', 'Request Preview', 'Review and Export']);
   });
 
   it('opens the Model Explorer from the shared navigation', async () => {

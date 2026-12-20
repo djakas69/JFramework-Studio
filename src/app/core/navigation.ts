@@ -25,6 +25,7 @@ export const plannedFeatures = features.filter(
     feature !== modelExplorer &&
     feature !== dependencies &&
     feature !== history &&
-    feature !== analysis,
+    feature !== analysis &&
+    feature !== aiWorkspace,
 );
 export const navigation = [{ path: '', label: 'Home', icon: '⌂' }, ...features] as const;

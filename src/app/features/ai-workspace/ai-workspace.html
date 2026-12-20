@@ -1,0 +1,388 @@
+<header>
+  <h1>AI Workspace</h1>
+  <p>Prepare a model generation request from reviewed feature evidence.</p>
+</header>
+<nav class="toolbar" aria-label="AI Workspace sections">
+  @for (item of sections; track item) {
+    <button type="button" [attr.aria-pressed]="section() === item" (click)="open(item)">
+      {{ item }}
+    </button>
+  }
+</nav>
+
+@if (status()) {
+  <p class="notice" role="status">{{ status() }}</p>
+}
+@if (store.verification() === 'content-mismatch') {
+  <p class="warning" role="alert">
+    The open report matches the declared baseline identity, but the selected text differs. Request
+    preparation and export are blocked while this contradiction is present.
+  </p>
+}
+
+@let snapshot = store.snapshot();
+@let request = store.preview();
+@switch (section()) {
+  @case ('Input') {
+    <section class="panel">
+      <h2>Feature Evidence Package</h2>
+      <label for="package-file">Import local package JSON</label>
+      <input
+        #file
+        id="package-file"
+        type="file"
+        accept=".json,application/json"
+        (change)="importFile(file)"
+      />
+      <div class="toolbar">
+        <button type="button" [disabled]="!store.sessionPackageApproved()" (click)="useSession()">
+          Use approved session package
+        </button>
+        @if (store.input().kind !== 'empty') {
+          <button type="button" (click)="close()">Close input</button>
+        }
+        <a routerLink="/analysis/evidence-package">Open Feature Evidence Package builder</a>
+      </div>
+      @let input = store.input();
+      @switch (input.kind) {
+        @case ('loading') {
+          <p role="status">Validating {{ input.filename }}…</p>
+        }
+        @case ('rejected') {
+          <p class="warning" role="alert">{{ input.filename }} — {{ input.error }}</p>
+        }
+      }
+      @if (snapshot) {
+        <p class="notice" role="status">
+          Package structure validated independently of the imported validation summary.
+        </p>
+        <dl class="facts">
+          <div>
+            <dt>Package filename</dt>
+            <dd>{{ snapshot.filename }}</dd>
+          </div>
+          <div>
+            <dt>Package version</dt>
+            <dd>{{ snapshot.data.formatVersion }}</dd>
+          </div>
+          <div>
+            <dt>Original package SHA-256</dt>
+            <dd>
+              <code>{{ snapshot.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Package size</dt>
+            <dd>{{ size(snapshot.byteSize) }} ({{ snapshot.byteSize }} bytes)</dd>
+          </div>
+          <div>
+            <dt>Evidence selections</dt>
+            <dd>{{ snapshot.data.evidenceSelections.length }}</dd>
+          </div>
+          <div>
+            <dt>Unique evidence lines</dt>
+            <dd>{{ snapshot.uniqueLines }}</dd>
+          </div>
+        </dl>
+        @for (warning of snapshot.warnings; track warning) {
+          <p class="warning">{{ warning }}</p>
+        }
+        <h3>Declared original report identity</h3>
+        <dl class="facts">
+          <div>
+            <dt>Filename</dt>
+            <dd>{{ snapshot.data.baselineArtifact.filename }}</dd>
+          </div>
+          <div>
+            <dt>SHA-256</dt>
+            <dd>
+              <code>{{ snapshot.data.baselineArtifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Original size</dt>
+            <dd>{{ snapshot.data.baselineArtifact.byteSize }} bytes</dd>
+          </div>
+          <div>
+            <dt>Original line count</dt>
+            <dd>{{ snapshot.data.baselineArtifact.lineCount }}</dd>
+          </div>
+        </dl>
+        @switch (store.verification()) {
+          @case ('verified') {
+            <p class="notice">
+              Source verified. The open report matches the declared identity and every content block
+              matches the original text.
+            </p>
+          }
+          @case ('unavailable') {
+            <p>Source verification unavailable. No original Analysis report is open.</p>
+          }
+          @case ('different-report') {
+            <p>
+              Source verification unavailable. The open Analysis report differs from the declared
+              identity.
+            </p>
+          }
+        }
+        <ng-container [ngTemplateOutlet]="scope" />
+      } @else if (input.kind === 'empty') {
+        <p>Choose an exported version 0.1 package or use a package approved in this session.</p>
+      }
+    </section>
+  }
+  @case ('Generation Configuration') {
+    <section class="panel">
+      <h2>Generation Configuration</h2>
+      <dl class="facts">
+        <div>
+          <dt>Task</dt>
+          <dd>{{ task.label }}</dd>
+        </div>
+      </dl>
+      @if (snapshot) {
+        <ng-container [ngTemplateOutlet]="scope" />
+        <label for="extra-instructions">Additional generation instructions</label>
+        <textarea
+          id="extra-instructions"
+          rows="5"
+          [value]="store.configuration().additionalInstructions"
+          (input)="store.setAdditionalInstructions($any($event.target).value)"
+        ></textarea>
+        <p>
+          These instructions apply within the declared scope and leave the imported scope and
+          developer notes intact.
+        </p>
+      } @else {
+        <p>Import an evidence package in Input to configure the request.</p>
+      }
+    </section>
+  }
+  @case ('Request Preview') {
+    <section class="panel">
+      <h2>Request Preview</h2>
+      <p>{{ task.objective }}</p>
+      <button
+        class="primary"
+        type="button"
+        [disabled]="!store.canPrepare() || store.building() || !!request"
+        (click)="store.prepare()"
+      >
+        Prepare request
+      </button>
+      @if (store.building()) {
+        <p role="status">Preparing request…</p>
+      }
+      @if (store.prepareError()) {
+        <p class="warning" role="alert">{{ store.prepareError() }}</p>
+      }
+      @if (request && snapshot) {
+        <dl class="facts">
+          <div>
+            <dt>Request ID</dt>
+            <dd>
+              <code>{{ request.requestId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Exact serialized UTF-8 size</dt>
+            <dd>{{ request.blob.size }} bytes</dd>
+          </div>
+        </dl>
+        <ng-container [ngTemplateOutlet]="scope" />
+        <details open>
+          <summary>Generated instructions</summary>
+          <pre class="instructions">{{ request.instructions }}</pre>
+          <button type="button" (click)="copy('instructions')">
+            Copy generated instructions only
+          </button>
+        </details>
+        <details>
+          <summary>Model Generation Profile · {{ profile.version }}</summary>
+          <p>{{ profile.basis }}</p>
+          @for (group of profileSections; track group.label) {
+            <h3>{{ group.label }}</h3>
+            <dl class="facts">
+              @for (item of group.items; track item[0]) {
+                <div>
+                  <dt>
+                    <code>{{ item[0] }}</code>
+                  </dt>
+                  <dd>{{ item[1] }}</dd>
+                </div>
+              }
+            </dl>
+          }
+          <ul>
+            @for (item of profile.conventions; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </details>
+        <details>
+          <summary>Evidence selections · {{ snapshot.data.evidenceSelections.length }}</summary>
+          <p>Unique evidence lines: {{ snapshot.uniqueLines }}</p>
+          @for (item of snapshot.data.evidenceSelections; track item.id) {
+            <article class="entry">
+              <h3>{{ item.id }} · {{ item.label }}</h3>
+              <p class="multiline">{{ item.reason }}</p>
+              <p>
+                Original lines {{ item.locator.startLine }}–{{ item.locator.endLine }} ·
+                {{ item.locator.filename }}
+              </p>
+              <code>{{ item.locator.sha256 }}</code>
+              @if (mappings().get(item.id); as mapping) {
+                <p>
+                  Block {{ mapping.contentId }} · relative lines {{ mapping.startLineInContent }}–{{
+                    mapping.endLineInContent
+                  }}
+                </p>
+              }
+            </article>
+          }
+        </details>
+        @if (block(); as selected) {
+          <details>
+            <summary>Original evidence blocks · {{ snapshot.data.content.length }}</summary>
+            <label for="block">Content block</label>
+            <select
+              id="block"
+              [value]="selected.id"
+              (change)="selectBlock($any($event.target).value)"
+            >
+              @for (item of snapshot.data.content; track item.id) {
+                <option [value]="item.id">
+                  {{ item.id }} · original lines {{ item.startLine }}–{{ item.endLine }}
+                </option>
+              }
+            </select>
+            <div class="toolbar">
+              <button type="button" [disabled]="offset() === 0" (click)="page(-1)">
+                Previous lines
+              </button>
+              <button
+                type="button"
+                [disabled]="selected.startLine + offset() + pageSize > selected.endLine"
+                (click)="page(1)"
+              >
+                Next lines
+              </button>
+              <span
+                >Showing lines {{ selected.startLine + offset() }}–{{
+                  originalLines().at(-1)?.number
+                }}</span
+              >
+            </div>
+            <div class="raw-preview" tabindex="0" aria-label="Original evidence lines">
+              @for (line of originalLines(); track line.number) {
+                <div>
+                  <span>{{ line.number }}</span><code>{{ line.text }}</code>
+                </div>
+              }
+            </div>
+          </details>
+        }
+        <details>
+          <summary>AI response contract · {{ contract.formatVersion }}</summary>
+          <p>{{ contract.encoding }}</p>
+          <dl class="facts">
+            @for (item of responseFields; track item[0]) {
+              <div>
+                <dt>
+                  <code>{{ item[0] }}</code>
+                </dt>
+                <dd>{{ item[1] }}</dd>
+              </div>
+            }
+          </dl>
+        </details>
+        <details>
+          <summary>Limitations</summary>
+          <ul>
+            @for (item of limitations; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </details>
+        <button type="button" (click)="open('Review and Export')">Review prepared request</button>
+      } @else if (!store.building()) {
+        <p>Prepare a valid input to inspect the exact artifact and its evidence.</p>
+      }
+    </section>
+  }
+  @case ('Review and Export') {
+    <section class="panel">
+      <h2>Review and Export</h2>
+      <p class="warning">
+        The complete request may contain proprietary source code, technical details, internal paths
+        or sensitive information. Review it before supplying it to an external AI service.
+      </p>
+      @if (request) {
+        <dl class="facts">
+          <div>
+            <dt>Prepared request ID</dt>
+            <dd>
+              <code>{{ request.requestId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Exact serialized UTF-8 size</dt>
+            <dd>{{ request.blob.size }} bytes</dd>
+          </div>
+        </dl>
+        <label class="approval">
+          <input
+            type="checkbox"
+            [checked]="store.approved()"
+            (change)="store.approve($any($event.target).checked)"
+          />
+          I approve this exact generation request for export.
+        </label>
+      } @else {
+        <p>Prepare and inspect a request before approving it.</p>
+      }
+      <div class="toolbar">
+        <button type="button" (click)="open('Request Preview')">Open request preview</button>
+        <button type="button" [disabled]="!store.approved()" (click)="copy('request')">
+          Copy complete request JSON
+        </button>
+        <button class="primary" type="button" [disabled]="!store.approved()" (click)="download()">
+          Export request JSON
+        </button>
+      </div>
+    </section>
+  }
+}
+
+<ng-template #scope>
+  @if (snapshot) {
+    @let feature = snapshot.data.featureScope;
+    <h3>Declared feature scope</h3>
+    <dl class="facts">
+      @for (field of fields; track field[0]) {
+        <div>
+          <dt>{{ field[1] }}</dt>
+          <dd class="multiline">{{ feature[field[0]] || 'Unspecified' }}</dd>
+        </div>
+      }
+    </dl>
+    <dl class="facts">
+      @for (list of lists; track list[0]) {
+        <div>
+          <dt>{{ list[1] }}</dt>
+          <dd>
+            @if (feature[list[0]].length) {
+              <ul>
+                @for (item of feature[list[0]]; track $index) {
+                  <li class="multiline">{{ item }}</li>
+                }
+              </ul>
+            } @else {
+              No entries
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  }
+</ng-template>
