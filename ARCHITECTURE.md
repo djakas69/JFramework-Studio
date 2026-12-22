@@ -12,6 +12,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/core/evidence-package/` | Session-local feature scope, artifact-bound selections, interval planning, validation and package export |
 | `src/app/core/ai-workspace/` | Evidence-package import, source re-verification, versioned generation contracts, deterministic request construction and exact-preview approval |
 | `src/app/core/ai-workspace/candidate-review/` | Artifact association, candidate contract and scope checks, isolated indexing, trace resolution, developer assessments, acceptance and review export |
+| `src/app/core/ai-workspace/reconciliation/` | Independent intent import, history replay, operative scope derivation, deterministic request construction and exact export approval |
 | `src/app/core/developer-intent/` | Independent review package validation, decision lifecycle and history, question states, explicit scope and link checks, and exact intent export |
 | `src/app/layout/` | Header, collapsible sidebar and footer |
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
@@ -24,6 +25,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/features/analysis/evidence-package/` | Scope, selection review and local export preview |
 | `src/app/features/ai-workspace/` | Input, generation configuration, bounded request preview and approved copy or download |
 | `src/app/features/ai-workspace/candidate-review/` | Candidate inspection, evidence and follow-up review, and accepted-candidate downloads |
+| `src/app/features/ai-workspace/reconciliation/` | Reconciliation input, approved decision and scope inspection, unresolved context, preview and local export |
 | `src/app/features/developer-intent/` | Feature and question review, decision and constraint editing, isolated source inspection and approval |
 | Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
@@ -71,6 +73,12 @@ Trace validation resolves the candidate occurrence and original package mapping 
 `DeveloperIntentStore` owns the independently validated review context, local question states, decision revisions and exact export approval. The review importer reuses request association, scope checks, candidate indexing and traceability validation. The shared evidence resolver maps explicit intent links to original embedded lines. Live Analysis Store data supplies optional source verification without changing the imported context.
 
 Constraints share the decision type and history model. Structural conflicts use explicit targets, links and statuses. Candidate and evidence inspection remains read-only. Export embeds the original review once with the approved and unresolved intent records. Candidate or working model reconciliation is a separate future operation. [Workspace design](DEVELOPER_INTENT_WORKSPACE_DESIGN.md) · [Intent package format](DEVELOPER_INTENT_PACKAGE_FORMAT.md)
+
+## Model reconciliation request
+
+`ReconciliationStore` owns the independently validated intent snapshot, configuration and exact prepared approval. The importer shares Candidate Review validation and the Developer Intent rules. History replay checks the current decision against the last live revision and verifies approval transitions. Approved revisions and their corresponding explicit scope proposals supply the operative boundary.
+
+The versioned request references operative and non-operative context inside one embedded original intent package. The SHA-256 of the exact intent bytes, format versions, task and configuration determine request identity. Input and configuration changes revoke preview and approval. The workspace uses the approved Developer Intent session export as an optional input and owns no active model, Analysis Store state or provider connection. [Reconciliation design](MODEL_RECONCILIATION_DESIGN.md) · [Request format](MODEL_RECONCILIATION_REQUEST_FORMAT.md)
 
 ## Semantic and reference indexes
 

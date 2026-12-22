@@ -1,0 +1,628 @@
+<header>
+  <h1>Model Reconciliation Workspace</h1>
+  <p>Prepare a local reconciliation request from reviewed developer intent.</p>
+</header>
+<nav class="toolbar" aria-label="AI Workspace views">
+  <a routerLink="/ai-workspace">Model Generation Request</a>
+  <a routerLink="/ai-workspace/candidate-review">Model Candidate Review</a>
+  <a routerLink="/ai-workspace/reconciliation" aria-current="page"
+    >Model Reconciliation Workspace</a
+  >
+</nav>
+<nav class="toolbar" aria-label="Model Reconciliation sections">
+  @for (item of tabs; track item) {
+    <button type="button" [attr.aria-pressed]="tab() === item" (click)="open(item)">
+      {{ item }}
+    </button>
+  }
+</nav>
+
+@let state = store.input();
+@let input = store.context();
+@let request = store.prepared();
+@if (feedback()) {
+  <p class="notice" role="status">{{ feedback() }}</p>
+}
+@if (state.kind === 'failed') {
+  <p class="warning" role="alert">{{ state.filename }} · {{ state.message }}</p>
+}
+
+@switch (tab()) {
+  @case ('Input') {
+    <section class="panel">
+      <h2>Developer Intent Package</h2>
+      <label for="reconciliation-input">Import Developer Intent Package JSON</label>
+      <input
+        id="reconciliation-input"
+        #source
+        type="file"
+        accept=".json,application/json"
+        (change)="selectFile(source)"
+      />
+      <div class="toolbar">
+        <button
+          type="button"
+          [disabled]="!store.sessionAvailable() || state.kind === 'reading'"
+          (click)="useSession()"
+        >
+          Use approved session intent
+        </button>
+        @if (state.kind !== 'empty') {
+          <button type="button" (click)="close()">Close intent</button>
+        }
+        <a routerLink="/developer-intent">Open Developer Intent Workspace</a>
+      </div>
+      @if (state.kind === 'reading') {
+        <p role="status">Validating {{ state.filename }}…</p>
+      } @else if (input) {
+        <p class="notice" role="status">Developer Intent Package validated independently.</p>
+        <dl class="facts">
+          <div>
+            <dt>Filename</dt>
+            <dd>{{ input.artifact.filename }}</dd>
+          </div>
+          <div>
+            <dt>Intent package ID</dt>
+            <dd>
+              <code>{{ input.packageId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Original intent package SHA-256</dt>
+            <dd>
+              <code>{{ input.artifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Original input size</dt>
+            <dd>{{ input.artifact.byteSize }} bytes</dd>
+          </div>
+          <div>
+            <dt>Extracted candidate JSON SHA-256</dt>
+            <dd>
+              <code>{{ input.context.candidateSha256 }}</code>
+            </dd>
+          </div>
+        </dl>
+      } @else if (state.kind === 'empty') {
+        <p>
+          Import a version 0.1 intent package or use the exact approved intent export from this
+          session.
+        </p>
+      }
+    </section>
+  }
+  @case ('Overview') {
+    <section class="panel">
+      <h2>Overview</h2>
+      @if (input) {
+        @let context = input.context;
+        <dl class="facts metrics">
+          <div>
+            <dt>Feature identifier</dt>
+            <dd>{{ context.request.evidence.featureScope.identifier }}</dd>
+          </div>
+          <div>
+            <dt>Feature name</dt>
+            <dd>{{ context.request.evidence.featureScope.name }}</dd>
+          </div>
+          <div>
+            <dt>Candidate status</dt>
+            <dd>{{ context.response.status }}</dd>
+          </div>
+          <div>
+            <dt>Approved operative decisions</dt>
+            <dd>{{ operative().length }}</dd>
+          </div>
+          <div>
+            <dt>Approved constraints</dt>
+            <dd>{{ constraints().length }}</dd>
+          </div>
+          <div>
+            <dt>Approved scope changes</dt>
+            <dd>{{ scopes().length }}</dd>
+          </div>
+          <div>
+            <dt>Non-operative decisions</dt>
+            <dd>{{ contextual().length }}</dd>
+          </div>
+          <div>
+            <dt>Decision history records</dt>
+            <dd>{{ input.historyCount }}</dd>
+          </div>
+          <div>
+            <dt>Unresolved questions</dt>
+            <dd>{{ unresolved().length }}</dd>
+          </div>
+          <div>
+            <dt>Original trace records</dt>
+            <dd>{{ context.traces.length }}</dd>
+          </div>
+        </dl>
+        <details open>
+          <summary>Original artifact provenance</summary>
+          <dl class="facts">
+            <div>
+              <dt>Generation request ID</dt>
+              <dd>
+                <code>{{ context.requestIdentity.requestId }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Candidate review SHA-256 · declared</dt>
+              <dd>
+                <code>{{ input.declaredReviewSha256 }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Original generation request SHA-256 · declared</dt>
+              <dd>
+                <code>{{ context.requestIdentity.originalBytesSha256 }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Original response SHA-256 · declared</dt>
+              <dd>
+                <code>{{ context.responseIdentity.originalBytesSha256 }}</code>
+              </dd>
+            </div>
+          </dl>
+          <p>
+            Original review, request and response checksums are declared identities. Studio verified
+            the association and calculated checksums for the imported intent bytes and the extracted
+            candidate JSON.
+          </p>
+        </details>
+        <details open>
+          <summary>Validation findings · {{ input.findings.length }}</summary>
+          <ul>
+            @for (finding of input.findings; track $index) {
+              <li>
+                {{ finding.severity === 'manual' ? 'Developer review' : 'Warning' }} ·
+                {{ finding.message }}
+              </li>
+            } @empty {
+              <li>No structural or manual findings.</li>
+            }
+          </ul>
+        </details>
+      } @else {
+        <p>Import a valid Developer Intent Package to see its feature and approval summary.</p>
+      }
+    </section>
+  }
+  @case ('Approved Intent') {
+    <section class="panel">
+      <h2>Approved Intent</h2>
+      @if (input) {
+        <p>
+          These exact decision revisions govern the request. They record developer intent about the
+          target model.
+        </p>
+        @for (decision of operative(); track decision.id) {
+          <article class="entry operative-decision">
+            <h3>{{ decision.id }} · Revision {{ decision.revision }} · {{ decision.title }}</h3>
+            <dl class="facts">
+              <div>
+                <dt>Type</dt>
+                <dd>{{ decision.type }}</dd>
+              </div>
+              <div>
+                <dt>Decision approval</dt>
+                <dd>{{ decision.status }}</dd>
+              </div>
+              @if (decision.type === 'Constraint') {
+                <div>
+                  <dt>Constraint category</dt>
+                  <dd>{{ decision.constraintCategory }}</dd>
+                </div>
+                <div>
+                  <dt>Constraint scope</dt>
+                  <dd class="multiline">{{ decision.constraintScope }}</dd>
+                </div>
+              }
+            </dl>
+            <dl>
+              <div>
+                <dt>Developer statement</dt>
+                <dd class="multiline">{{ decision.statement }}</dd>
+              </div>
+              <div>
+                <dt>Rationale</dt>
+                <dd class="multiline">{{ decision.rationale }}</dd>
+              </div>
+            </dl>
+            <ng-container
+              [ngTemplateOutlet]="links"
+              [ngTemplateOutletContext]="{ $implicit: decision }"
+            />
+          </article>
+        } @empty {
+          <p>No operative decisions or proposed target changes are authorized by this package.</p>
+        }
+        @if (contextual().length) {
+          <details open>
+            <summary>Non-operative decision context · {{ contextual().length }}</summary>
+            @for (decision of contextual(); track decision.id) {
+              <article class="entry">
+                <h3>
+                  {{ decision.id }} · Revision {{ decision.revision }} · {{ decision.status }} ·
+                  {{ decision.title || 'Untitled decision' }}
+                </h3>
+                <p>{{ decision.type }} · Non-operative</p>
+                <p class="multiline">{{ decision.statement }}</p>
+                <p class="multiline">{{ decision.rationale }}</p>
+                <ng-container
+                  [ngTemplateOutlet]="links"
+                  [ngTemplateOutletContext]="{ $implicit: decision }"
+                />
+              </article>
+            }
+          </details>
+        }
+        <ng-container [ngTemplateOutlet]="inspection" />
+      } @else {
+        <p>Import an intent package to inspect its approved decisions.</p>
+      }
+    </section>
+  }
+  @case ('Reconciliation Scope') {
+    <section class="panel">
+      <h2>Reconciliation Scope</h2>
+      @if (input) {
+        <h3>Approved explicit scope changes</h3>
+        @for (proposal of scopes(); track proposal.decisionId) {
+          @if (byDecision().get(proposal.decisionId); as decision) {
+            <article class="entry scope-change">
+              <h3>{{ proposal.action }} · {{ proposal.target }}</h3>
+              <p>{{ decision.id }} · Revision {{ decision.revision }} · {{ decision.title }}</p>
+              <ng-container
+                [ngTemplateOutlet]="links"
+                [ngTemplateOutletContext]="{ $implicit: decision }"
+              />
+            </article>
+          }
+        } @empty {
+          <p>No explicit scope changes are approved.</p>
+        }
+        @if (input.proposals.length > scopes().length) {
+          <p>Additional scope proposals are retained with the non-operative decision context.</p>
+        }
+        <ng-container [ngTemplateOutlet]="scope" />
+        <ng-container [ngTemplateOutlet]="inspection" />
+      } @else {
+        <p>Import a valid intent package to review the scope boundary.</p>
+      }
+    </section>
+  }
+  @case ('Unresolved Issues') {
+    <section class="panel">
+      <h2>Unresolved Issues</h2>
+      @if (input) {
+        <details open>
+          <summary>Unresolved questions · {{ unresolved().length }}</summary>
+          @for (question of unresolved(); track question.id) {
+            <article class="entry unresolved-question">
+              <h3>{{ question.id }} · {{ question.status }}</h3>
+              <p class="multiline">{{ question.originalText }}</p>
+              @if (question.note) {
+                <p class="multiline">Developer note · {{ question.note }}</p>
+              }
+              @if (question.decisionIds.length) {
+                <p>Related decisions · {{ question.decisionIds.join(', ') }}</p>
+              }
+            </article>
+          } @empty {
+            <p>No questions are recorded as open or deferred.</p>
+          }
+        </details>
+        @if (input.questions.length > unresolved().length) {
+          <details>
+            <summary>Other original questions</summary>
+            @for (question of input.questions; track question.id) {
+              @if (!isUnresolved(question)) {
+                <article class="entry">
+                  <h3>{{ question.id }} · {{ question.status }}</h3>
+                  <p class="multiline">{{ question.originalText }}</p>
+                  <p class="multiline">{{ question.note }}</p>
+                </article>
+              }
+            }
+          </details>
+        }
+        @if (input.dependencies.length) {
+          <details open>
+            <summary>Unresolved explicit links · {{ input.dependencies.length }}</summary>
+            <ul>
+              @for (item of input.dependencies; track $index) {
+                <li>
+                  {{ item.decisionId }} · Revision {{ item.revision }} · {{ item.kind }}
+                  {{ item.targetId }} · {{ item.targetStatus }}
+                </li>
+              }
+            </ul>
+          </details>
+        }
+        <details open>
+          <summary>Original additional evidence requests</summary>
+          <dl class="facts metrics">
+            @for (item of evidenceRequestSummary(); track item[0]) {
+              <div>
+                <dt>{{ item[0] }}</dt>
+                <dd>{{ item[1] }}</dd>
+              </div>
+            }
+          </dl>
+          @for (item of input.context.evidenceRequests; track item.index) {
+            <article class="entry evidence-request">
+              <h3>{{ item.status }} · {{ item.missingInformation }}</h3>
+              <p class="multiline">{{ item.reason }}</p>
+              @if (item.note) {
+                <p class="multiline">Prior review note · {{ item.note }}</p>
+              }
+            </article>
+          } @empty {
+            <p>No original evidence requests.</p>
+          }
+        </details>
+        <details>
+          <summary>AI interpretations and uncertainties</summary>
+          <ul>
+            @for (item of input.context.response.interpretationsAndUncertainties; track $index) {
+              <li class="multiline">{{ item }}</li>
+            } @empty {
+              <li>No entries supplied.</li>
+            }
+          </ul>
+        </details>
+        <details>
+          <summary>Original limitations</summary>
+          <ul>
+            @for (item of input.context.knownLimitations; track $index) {
+              <li class="multiline">{{ item }}</li>
+            }
+          </ul>
+        </details>
+        <details>
+          <summary>Conflicts requiring developer review</summary>
+          <ul>
+            @for (item of conflicts(); track $index) {
+              <li class="multiline">{{ item.message }}</li>
+            } @empty {
+              <li>No findings recorded.</li>
+            }
+          </ul>
+        </details>
+      } @else {
+        <p>Import an intent package to inspect its unresolved issues.</p>
+      }
+    </section>
+  }
+  @case ('Request Preview') {
+    <section class="panel">
+      <h2>Request Preview</h2>
+      <p>{{ task.objective }}</p>
+      @if (input) {
+        <label for="reconciliation-instructions">Additional reconciliation instructions</label>
+        <textarea
+          id="reconciliation-instructions"
+          rows="4"
+          [value]="store.configuration().additionalInstructions"
+          (input)="store.setAdditionalInstructions($any($event.target).value)"
+        ></textarea>
+        <p>
+          Additional instructions apply within the original Feature Scope and approved scope
+          changes.
+        </p>
+        <button
+          class="primary"
+          type="button"
+          [disabled]="store.building() || !!request"
+          (click)="store.prepare()"
+        >
+          Prepare reconciliation request
+        </button>
+        @if (store.building()) {
+          <p role="status">Preparing request…</p>
+        }
+        @if (store.prepareError()) {
+          <p class="warning" role="alert">{{ store.prepareError() }}</p>
+        }
+        @if (request) {
+          <ng-container [ngTemplateOutlet]="requestIdentity" />
+          <p>
+            {{ operative().length }} approved decisions · {{ constraints().length }} approved
+            constraints · {{ scopes().length }} approved scope changes ·
+            {{ unresolved().length }} unresolved questions
+          </p>
+          <details open>
+            <summary>Generated agent instructions</summary>
+            <pre class="instructions">{{ request.instructions }}</pre>
+            <button type="button" (click)="copy('instructions')">
+              Copy generated instructions only
+            </button>
+          </details>
+          <details open>
+            <summary>Expected response contract · {{ responseContract.formatVersion }}</summary>
+            <dl class="facts">
+              @for (field of responseFields; track field[0]) {
+                <div>
+                  <dt>
+                    <code>{{ field[0] }}</code>
+                  </dt>
+                  <dd>{{ field[1] }}</dd>
+                </div>
+              }
+            </dl>
+          </details>
+          <details>
+            <summary>Request limitations</summary>
+            <ul>
+              @for (item of limitations; track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          </details>
+          <button type="button" (click)="open('Review and Export')">Review prepared request</button>
+        }
+      } @else {
+        <p>Import a valid Developer Intent Package to prepare the request.</p>
+      }
+    </section>
+  }
+  @case ('Review and Export') {
+    <section class="panel">
+      <h2>Review and Export</h2>
+      <p class="warning">
+        Review the artifact before sharing it. It may contain proprietary source, internal paths,
+        developer notes and other sensitive information.
+      </p>
+      @if (request) {
+        <ng-container [ngTemplateOutlet]="requestIdentity" />
+        <label class="approval">
+          <input
+            id="reconciliation-approval"
+            type="checkbox"
+            [checked]="store.approved()"
+            (change)="store.approve($any($event.target).checked)"
+          />
+          I approve this exact model reconciliation request for export.
+        </label>
+      } @else {
+        <p>Prepare the request before approving it for export.</p>
+      }
+      <div class="toolbar">
+        <button type="button" (click)="open('Request Preview')">Open request preview</button>
+        <button type="button" [disabled]="!store.approved()" (click)="copy('request')">
+          Copy complete reconciliation request JSON
+        </button>
+        <button class="primary" type="button" [disabled]="!store.approved()" (click)="download()">
+          Export Model Reconciliation Request
+        </button>
+      </div>
+    </section>
+  }
+}
+
+<ng-template #links let-decision>
+  @if (
+    decision.questionIds.length ||
+    decision.modelLocations.length ||
+    decision.evidenceReferences.length
+  ) {
+    <div class="toolbar">
+      @for (id of decision.questionIds; track id) {
+        <button type="button" (click)="inspectQuestion(id)">Inspect {{ id }}</button>
+      }
+      @for (location of decision.modelLocations; track location) {
+        <button type="button" (click)="inspectLocation(location)">
+          Inspect {{ location || '(root)' }}
+        </button>
+      }
+      @for (reference of decision.evidenceReferences; track $index) {
+        <button type="button" (click)="inspectEvidence(reference)">
+          Inspect {{ reference.evidenceId }} · {{ reference.startLine }}–{{ reference.endLine }}
+        </button>
+      }
+    </div>
+  }
+  @if (decision.relatedDecisionIds.length) {
+    <p>Related developer decisions · {{ decision.relatedDecisionIds.join(', ') }}</p>
+  }
+</ng-template>
+
+<ng-template #inspection>
+  @if (input && (candidate() || evidence() || question())) {
+    <article #inspector class="inspection" tabindex="-1">
+      @if (candidate(); as value) {
+        <h3>Original candidate value</h3>
+        <code>{{ value.pointer || '(root)' }}</code>
+        <pre class="scroll-json" tabindex="0" aria-label="Original candidate value">{{
+          rawValue(input.context.candidate.model, value.row.node)
+        }}</pre>
+      }
+      @if (question(); as value) {
+        <h3>{{ value.id }} · {{ value.status }}</h3>
+        <p class="multiline">{{ value.originalText }}</p>
+        @if (value.note) {
+          <p class="multiline">Developer note · {{ value.note }}</p>
+        }
+      }
+      @if (evidence(); as item) {
+        <h3>Original embedded evidence</h3>
+        <p>
+          {{ item.selection.id }} · {{ item.selection.locator.filename }} · lines
+          {{ item.range.start }}–{{ item.range.end }}
+        </p>
+        <code>{{ item.selection.locator.sha256 }}</code>
+        <div class="toolbar">
+          <button type="button" [disabled]="offset() === 0" (click)="page(-1)">
+            Previous lines
+          </button>
+          <button
+            type="button"
+            [disabled]="item.range.start + offset() + pageSize > item.range.end"
+            (click)="page(1)"
+          >
+            Next lines
+          </button>
+        </div>
+        <div class="raw-preview" tabindex="0" aria-label="Original embedded evidence">
+          @for (line of lines(); track line.number) {
+            <div>
+              <span>{{ line.number }}</span><code>{{ line.text }}</code>
+            </div>
+          }
+        </div>
+      }
+    </article>
+  }
+</ng-template>
+
+<ng-template #scope>
+  @if (input) {
+    @let feature = input.context.request.evidence.featureScope;
+    <details open>
+      <summary>Original developer-declared Feature Scope</summary>
+      <dl class="facts">
+        @for (field of scopeFields; track field[0]) {
+          <div>
+            <dt>{{ field[1] }}</dt>
+            <dd class="multiline">{{ feature[field[0]] || 'Unspecified' }}</dd>
+          </div>
+        }
+        @for (list of scopeLists; track list[0]) {
+          <div>
+            <dt>{{ list[1] }}</dt>
+            <dd>
+              <ul>
+                @for (item of feature[list[0]]; track $index) {
+                  <li class="multiline">{{ item }}</li>
+                } @empty {
+                  <li>No entries</li>
+                }
+              </ul>
+            </dd>
+          </div>
+        }
+      </dl>
+    </details>
+  }
+</ng-template>
+
+<ng-template #requestIdentity>
+  @if (request) {
+    <dl class="facts">
+      <div>
+        <dt>Request ID</dt>
+        <dd>
+          <code>{{ request.requestId }}</code>
+        </dd>
+      </div>
+      <div>
+        <dt>Exact serialized UTF-8 bytes</dt>
+        <dd>{{ request.blob.size }}</dd>
+      </div>
+    </dl>
+  }
+</ng-template>

@@ -1,0 +1,38 @@
+@use '../ai-workspace';
+
+.metrics dd {
+  font-weight: 650;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+
+.entry dl {
+  margin: 0;
+}
+
+.entry dd + dt {
+  margin-top: 0.55rem;
+}
+
+.inspection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.scroll-json {
+  max-height: 20rem;
+  overflow: auto;
+  padding: 0.65rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f3f6f9;
+  border-radius: 7px;
+}

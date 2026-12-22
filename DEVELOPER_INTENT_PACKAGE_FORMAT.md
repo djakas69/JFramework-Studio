@@ -22,4 +22,4 @@ The embedded review is included once. The request and response digests identify 
 
 Decision status carries approval. An export can include approved, draft, proposed, rejected and deferred records together, including unresolved questions. The export approval applies only to the exact prepared package bytes. Candidate status, model approval and readiness remain as recorded by the original context. This format supplies inputs for a future reconciliation workflow.
 
-[Workspace design](DEVELOPER_INTENT_WORKSPACE_DESIGN.md) · [Developer decision lifecycle](DEVELOPER_DECISION_LIFECYCLE.md) · [Candidate Review Package format](CANDIDATE_REVIEW_PACKAGE_FORMAT.md)
+[Workspace design](DEVELOPER_INTENT_WORKSPACE_DESIGN.md) · [Developer decision lifecycle](DEVELOPER_DECISION_LIFECYCLE.md) · [Candidate Review Package format](CANDIDATE_REVIEW_PACKAGE_FORMAT.md) · [Model reconciliation design](MODEL_RECONCILIATION_DESIGN.md)

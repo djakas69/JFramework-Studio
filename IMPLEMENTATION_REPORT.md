@@ -1,5 +1,31 @@
 # JFramework Studio implementation report
 
+## MVP 12 · Model Reconciliation Workspace
+
+Version 0.12.0 adds local Model Reconciliation Request preparation under AI Workspace. The workspace validates an imported or approved-session Developer Intent Package, derives the operative boundary from individual decision approvals, and preserves the candidate, original scope, history, technical evidence and unresolved context. Request preparation and approval neither execute reconciliation nor change the working model.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed |
+| `npm test -- --watch=false` | 180 tests across 14 files passed, including MVP 01–11 regressions |
+| Chrome on Windows | MRW-001 through MRW-013 passed against the final production build |
+
+| Acceptance | Observed result |
+| --- | --- |
+| MRW-001 through MRW-003 | Imported the 191,120-byte exact reference without an open working model or Analysis report. Validated DI-001 revision 13 with BR-001, Q-003 and E-001 lines 234659–234666. Validated DI-002 revision 17 with TF-003, Q-006 and E-001 lines 234687 and 234701–234705. Calculated two operative decisions, one approved constraint, two scope changes, 30 history records and 35 original trace records |
+| MRW-004 | Preserved seven unresolved questions, the two open question links on approved decisions, and the original evidence request tracking of six Open and one Deferred |
+| MRW-005 and MRW-006 | Rejected malformed JSON, an unresolved candidate path, out-of-range evidence, mismatched request identity and inconsistent approval history. A valid withdrawal variant kept the Proposed decision and its scope proposal out of operative intent even after request approval |
+| MRW-007 through MRW-009 | Inspected eight exact embedded report lines. Reopened the 200,957-byte local request and verified its unchanged nested intent package, original candidate, scope, revision references and unresolved context. The same input and configuration reproduced identical bytes and ID. Copy output checked with a clipboard stub matched the downloaded bytes and the preview size |
+| MRW-010 | Configuration edits and replacements immediately revoked the prior request and approval. Rejected replacements left no exportable artifact |
+| MRW-011 and MRW-012 | Prepared and downloaded the request while Chrome networking was disabled after the workspace loaded. The working model JSON, revision history and all eight original files matched their starting state |
+| MRW-013 | Checked all seven tabs at 1440, 390 and 320 px with no horizontal page overflow |
+
+The checkout had CRLF line endings in the outer intent document. For acceptance, the test restored LF only outside the embedded review in a temporary copy. Its 191,120 bytes matched the brief's SHA-256 `ae817c4c19f8130cf5c82d549f49fa79439b6f84a9e3789149f1a7c551f61a16`. No source artifact was edited. Studio always checksums the actual imported bytes and does not normalize the input. The original review, request and response digests remain declared when only embedded objects are available.
+
+The change adds the reconciliation domain and tests, its lazy AI Workspace route and navigation, version manifests and updated documentation. History checks establish internal consistency rather than authorship. Valid evidence locations do not settle semantic conflicts. The request keeps unresolved issues visible, and the response contract leaves the candidate pending developer review. No reference or generated artifact was added to Git.
+
+[Reconciliation design](MODEL_RECONCILIATION_DESIGN.md) · [Request format](MODEL_RECONCILIATION_REQUEST_FORMAT.md) · [Response contract](MODEL_RECONCILIATION_RESPONSE_FORMAT.md)
+
 ## MVP 11 · Developer Intent Workspace
 
 Version 0.11.0 activates Developer Intent with an independently validated Candidate Review Package as its immutable context. Developers can inspect original AI questions and evidence-request tracking, create decisions from questions or candidate values, record constraints, and review and approve decisions individually. The exact approved intent export retains all decision states, unresolved questions, history and the complete reviewed context.

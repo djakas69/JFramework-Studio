@@ -137,6 +137,31 @@ describe('JFramework Studio', () => {
     );
   });
 
+  it('opens Model Reconciliation Workspace under AI Workspace', async () => {
+    await initialize();
+    await router.navigateByUrl('/ai-workspace');
+    await fixture.whenStable();
+    const finished = navigationFinished();
+    page.querySelector<HTMLAnchorElement>('main a[href="/ai-workspace/reconciliation"]')!.click();
+    await finished;
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('Model Reconciliation Workspace');
+    expect(
+      [...page.querySelectorAll('main nav button')].map((item) => item.textContent?.trim()),
+    ).toEqual([
+      'Input',
+      'Overview',
+      'Approved Intent',
+      'Reconciliation Scope',
+      'Unresolved Issues',
+      'Request Preview',
+      'Review and Export',
+    ]);
+    expect(page.querySelector('studio-sidebar [aria-current="page"]')?.textContent).toContain(
+      'AI Workspace',
+    );
+  });
+
   it('opens Developer Intent Workspace from the shared navigation', async () => {
     await initialize();
     const finished = navigationFinished();

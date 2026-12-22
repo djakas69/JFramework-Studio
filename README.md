@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.11.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection, controlled editing, revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model candidate review, and developer intent.
+JFramework Studio v0.12.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection, controlled editing, revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model candidate review, developer intent, and reconciliation request preparation.
 
 ## Prerequisites
 
@@ -67,6 +67,14 @@ The working model and its revision history remain independent from Candidate Rev
 4. In **Review and Export**, review the unresolved items, prepare the Developer Intent Package, then approve the exact snapshot to enable local download.
 
 The package records explicit developer intent for later reconciliation. The original review context, candidate and active model stay intact. [Workspace design](DEVELOPER_INTENT_WORKSPACE_DESIGN.md) · [Decision lifecycle](DEVELOPER_DECISION_LIFECYCLE.md) · [Intent package format](DEVELOPER_INTENT_PACKAGE_FORMAT.md)
+
+## Prepare a reconciliation request
+
+1. In **AI Workspace → Model Reconciliation Workspace**, import a version 0.1 Developer Intent Package or use the approved session export.
+2. Inspect approved decision revisions, their explicit scope changes and supporting evidence. Review original unresolved questions and existing evidence-request tracking.
+3. In **Request Preview**, enter any additional instructions and prepare the request. Approve the exact artifact in **Review and Export** to enable full JSON copy and local download.
+
+The resulting request defines what an external agent may reconcile and keeps candidate review separate from model approval. Preparation stays local. [Reconciliation design](MODEL_RECONCILIATION_DESIGN.md) · [Request format](MODEL_RECONCILIATION_REQUEST_FORMAT.md) · [Response contract](MODEL_RECONCILIATION_RESPONSE_FORMAT.md)
 
 ## Build
 
