@@ -54,6 +54,49 @@ Stabilization changed the shared model rules and index (`reference-rules.ts`, `s
 
 [Reference recognition rules](REFERENCE_ANALYSIS.md) · [Git attributes](.gitattributes)
 
+### MVP 14 final repository integrity
+
+Studio remains at v0.14.0. The final audit read raw Git index blobs with `git cat-file blob` and compared SHA-256, byte counts and exact bytes with independently verified originals. The audit started with the two MVP 13 anchors from the acceptance brief and followed their downstream provenance through the reconciliation request, developer intent and candidate review. The previous manual export digest and embedded review and candidate identities verified the MVP 14 adoption package.
+
+The pre-restoration discrepancies are listed here. The exact expected values are in the next table. All other protected paths already matched.
+
+| Repository path | Initial working tree bytes and SHA-256 | Initial index bytes and SHA-256 |
+| --- | --- | --- |
+| `MVP/10/FEAT-001.model-generation-request.v0.1.json` | 116,214 · `51af277766cfa474ef23a16ccec1e39c6535ed8f11385e1e8d3fe16d6edc0113` | 116,051 · `5302c97bdebf2e86e33347c09ca7947436766773caf67180e5795b5e603c381c` |
+| `MVP/10/FEAT-001.model-generation-response.v0.1.json` | 34,304 · `f4e84f64389a899386843738dafd0698f2b3e127918eec0c4cf770926629ce00` | 33,425 · `cf0ea6313b40bcf5735b869849d09bf3ef72b970690843966706964923b5bd5f` |
+| `MVP/11/FEAT-001.candidate-model.json` | 21,074 · `6b00ef9cf66aef0a5551bca43374b09521f2a61aa32c5aba509ddaf81db0186e` | 20,504 · `efbe06e5981b0d1f779130e77175aa737a79cd1e2568d05f29c2ce8576eae1db` |
+| `MVP/11/FEAT-001.candidate-review.v0.1.json` | 157,552 · `2328697c28363b217f5142dc1362754b6559b250d94d664887427b70d346b533` | 156,252 · `8fb46df4a58ac8fab3eb949266ce50ae558c51cb50af0d11bfadcd88cdc82271` |
+| `MVP/11/FEAT-001.developer-intent.v0.1.json` | 192,193 · `9f11b7dd079d77ca37a4301c6b545719e6e4f96998dedf2e497a6718cc0e5fb5` | 189,821 · `94a804aa4d5b071c35dbd098961da0f3012041e4875857ee4b266f1a27b23454` |
+| `MVP/12/FEAT-001.model-reconciliation-request.v0.1.json` | 202,029 · `48fb2b3e4045a28fd68fd684004aaa74b9e0b6a6863e98a8d88f2cd6e9c0fe3f` | 199,658 · `7ceebb0aa889016e0f58bb6947aeb807e415f3e4c7548bb3b80846453d5912b8` |
+| `MVP/13/FEAT-001.model-reconciliation-request.v0.1.json` | 202,196 · `aa8e2b16b9d310be7bc9fdcba95e64770b4c3fd1f53954f273ea0dd4d474d5af` | 199,658 · `7ceebb0aa889016e0f58bb6947aeb807e415f3e4c7548bb3b80846453d5912b8` |
+
+The two MVP 10 working copies were restored from the independently verified originals in `C:/TEST-JFRAMEWORK/WpfAlbasBook/MVP`. The MVP 13 reconciliation request was restored directly from the verified MVP 12 working copy. The three MVP 11 working copies and the MVP 12 request already contained the expected bytes. Only the five index corrections were staged. The existing `.gitattributes` was verified in the working tree and index and had no staged change.
+
+| Repository path | Expected bytes and SHA-256 | Final working tree | Final Git index | Effective Git text attribute | Trusted provenance | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `MVP/10/FEAT-001.model-generation-request.v0.1.json` | 116,051 · `5302c97bdebf2e86e33347c09ca7947436766773caf67180e5795b5e603c381c` | Matches expected | Matches expected | `-text` | Original archived generation request | Working copy restored |
+| `MVP/10/FEAT-001.model-generation-response.v0.1.json` | 33,425 · `cf0ea6313b40bcf5735b869849d09bf3ef72b970690843966706964923b5bd5f` | Matches expected | Matches expected | `-text` | Original archived generation response | Working copy restored |
+| `MVP/11/FEAT-001.candidate-model.json` | 21,074 · `6b00ef9cf66aef0a5551bca43374b09521f2a61aa32c5aba509ddaf81db0186e` | Matches expected | Matches expected | `-text` | Developer intent candidate SHA-256 and exact candidate-review slice | Verified and staged |
+| `MVP/11/FEAT-001.candidate-review.v0.1.json` | 157,552 · `2328697c28363b217f5142dc1362754b6559b250d94d664887427b70d346b533` | Matches expected | Matches expected | `-text` | Developer intent candidate review identity | Verified and staged |
+| `MVP/11/FEAT-001.developer-intent.v0.1.json` | 192,193 · `9f11b7dd079d77ca37a4301c6b545719e6e4f96998dedf2e497a6718cc0e5fb5` | Matches expected | Matches expected | `-text` | Exact reconciliation request source intent identity | Verified and staged |
+| `MVP/12/FEAT-001.model-reconciliation-request.v0.1.json` | 202,029 · `48fb2b3e4045a28fd68fd684004aaa74b9e0b6a6863e98a8d88f2cd6e9c0fe3f` | Matches expected | Matches expected | `-text` | Exact reconciliation review request identity | Verified and staged |
+| `MVP/13/FEAT-001.model-reconciliation-request.v0.1.json` | 202,029 · `48fb2b3e4045a28fd68fd684004aaa74b9e0b6a6863e98a8d88f2cd6e9c0fe3f` | Matches expected | Matches expected | `-text` | Exact reconciliation review request identity and verified MVP 12 copy | Verified and staged |
+| `MVP/13/FEAT-001.model-reconciliation-response.v0.1.json` | 38,424 · `e5bdd443b1a6725f85bd5f3c725a37e1bfcdab08a66ccf00eb00d1b2c067a531` | Matches expected | Matches expected | `-text` | Exact reconciliation review response identity | Verified |
+| `MVP/13/FEAT-001.model-reconciliation-review.v0.1.json` | 343,238 · `e2dbe486f62d4d5001447b9406b68a436e15eba2e68ddecaf7841b45ce384677` | Matches expected | Matches expected | `-text` | Supplied SHA-256 and byte count | Verified |
+| `MVP/13/FEAT-001.reconciled-candidate-model.json` | 26,425 · `7ebd0128ce412154f023b70a822d8f5cdc484fdb70fa963693d65af9cfaf7467` | Matches expected | Matches expected | `-text` | Supplied SHA-256 and byte count | Verified |
+| `MVP/14/FEAT-001.adopted-working-model.json` | 26,425 · `7ebd0128ce412154f023b70a822d8f5cdc484fdb70fa963693d65af9cfaf7467` | Matches expected | Matches expected | `-text` | Adoption candidate identity and supplied SHA-256 and byte count | Verified |
+| `MVP/14/FEAT-001.model-adoption.v0.1.json` | 351,613 · `aac6c11abde78de999ba97ec339af2c7457882e4f8056476d5685acd8585c435` | Matches expected | Matches expected | `-text` | Previously verified manual export with matching embedded review and candidate | Verified |
+
+All 12 verified blobs remain byte-exact through Git’s checkout filter with `core.autocrlf=true`. The developer approved the five artifact corrections for v0.14.0. Earlier blobs remain in Git history.
+
+Studio’s existing application validators passed on raw index bytes for the generation request and response, candidate review, developer intent, both reconciliation request copies, reconciliation response and reconciliation review. The generation artifacts matched their recorded identities, reconciliation independently validated DI-001 revision 13 and DI-002 revision 17, and the adoption package retained the verified review and exact adopted model identity. The review was valid both as a file and with the exact request and response supplied. The production build passed and all 228 automated tests passed across 15 files.
+
+Accepted limitations remain in place.
+
+- Three developer decision `evidenceReferences` remain unclassified.
+- Two scope-change proposal references have no indexed source element for graph traversal.
+- Structural dependency analysis does not establish semantic completeness or functional verification.
+
 ## MVP 13 · Model Reconciliation Review
 
 Version 0.13.0 adds offline-capable local review of reconciliation requests and responses. Studio validates the association and operative revisions, calculates structural differences, checks traceability and protected source context, and records developer assessments separately. Candidate acceptance and exact export approval are independent. The active model and its revision history remain independent of review.
