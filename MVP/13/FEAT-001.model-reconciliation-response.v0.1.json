@@ -1,0 +1,972 @@
+{
+  "responseType": "jframework-model-reconciliation-response",
+  "formatVersion": "0.1",
+  "requestId": "MRR-b5f570d542237f1a42fd519e99e4c058252670818b7cab47637754f3d6b1610c",
+  "reconciledCandidateModel": {
+    "metadata": {
+      "modelVersion": "0.1",
+      "status": "candidate",
+      "feature": "WpfAlbasBook Login",
+      "featureIdentifier": "FEAT-001",
+      "sourceTechnology": "C# WPF .NET 6",
+      "targetTechnology": "Angular frontend, Java backend",
+      "baseline": {
+        "id": "baseline",
+        "filename": "result2026_12_17_11_28.txt",
+        "sha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7"
+      },
+      "principles": [
+        "Language Independence",
+        "Progressive Abstraction",
+        "Traceability",
+        "Separation of Facts, Interpretation and Intent",
+        "Functional Verifiability",
+        "JFramework Model as the Primary Source of Information",
+        "Source Integration Independence",
+        "AI Provider Independence"
+      ]
+    },
+    "featureScope": {
+      "identifier": "FEAT-001",
+      "name": "WpfAlbasBook Login",
+      "description": "User authentication and login",
+      "objective": "Generate an initial technology-independent model of the login functionality based on selected technical evidence.",
+      "sourceTechnology": "C# WPF .NET 6",
+      "targetTechnology": "Angular frontend, Java backend",
+      "included": [
+        "User authentication",
+        "User profile retrieval",
+        "User type retrieval"
+      ],
+      "excluded": [
+        "Intro video",
+        "Advertising",
+        "Book gallery",
+        "Book reader",
+        "Book activation"
+      ],
+      "mocked": [],
+      "limitations": [],
+      "openQuestions": [],
+      "developerNotes": []
+    },
+    "useCaseModel": [
+      {
+        "id": "UC-001",
+        "name": "Execute login",
+        "description": "The login command accepts a login window, reads credentials, requests authentication, retrieves user profile and user type, updates the login presentation and attempts a handoff. Exceptions within the try block enter an error-handling branch. This describes the static command flow, not a successful runtime login.",
+        "classification": "observedSourceFact"
+      }
+    ],
+    "conceptualModel": [
+      {
+        "id": "C-001",
+        "name": "Credentials",
+        "description": "Login name from the view model and password from the login window are concatenated into an authentication request.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234651,
+            234653
+          ]
+        }
+      },
+      {
+        "id": "C-002",
+        "name": "Authentication token",
+        "description": "The token is read from the deserialized user object and passed to profile and user type retrieval.",
+        "classification": "observedSourceFact"
+      },
+      {
+        "id": "C-003",
+        "name": "User profile",
+        "description": "A returned profile is assigned to the user object. First and last name are read after the settings-related transformation of that user object.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234671,
+            234677
+          ]
+        }
+      },
+      {
+        "id": "C-004",
+        "name": "User classification",
+        "description": "A value of type UserTypes is obtained using the token and assigned to the user object's userType.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234681,
+            234683
+          ]
+        }
+      },
+      {
+        "id": "C-005",
+        "name": "Remember-login selection",
+        "description": "A checked/unchecked control determines which XML-related view-model routine is invoked.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234659,
+            234666
+          ]
+        }
+      }
+    ],
+    "behaviourModel": {
+      "workflows": [
+        {
+          "id": "WF-001",
+          "name": "Legacy login command flow",
+          "classification": "observedSourceFact",
+          "steps": [
+            {
+              "id": "STEP-001",
+              "name": "Acquire login context",
+              "description": "Cast command parameter to the login window and obtain its view-model instance; create an HTTP client. These operations precede the try block.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234635,
+                  234644
+                ]
+              }
+            },
+            {
+              "id": "STEP-002",
+              "name": "Request authentication",
+              "description": "Read password; send GET request using the base URL expression, login name and password; on return copy password to the view model.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234651,
+                  234653
+                ]
+              }
+            },
+            {
+              "id": "STEP-003",
+              "name": "Extract user response",
+              "description": "Extract the substring from first opening brace through first closing brace and deserialize it into a CUser object.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234654,
+                  234658
+                ]
+              }
+            },
+            {
+              "id": "STEP-004",
+              "name": "Process remember-login choice",
+              "description": "Invoke SetUserInfoToXML when checked, otherwise RemoveUserInfoXML; then read the token from the deserialized user.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234659,
+                  234667
+                ]
+              }
+            },
+            {
+              "id": "STEP-005",
+              "name": "Retrieve profile",
+              "description": "Call requestUserProfile with the token, wait for task completion, obtain the result, assign token and profile, then call SettingsWindow.GetUserInfoFromXML and retain its returned user.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234670,
+                  234676
+                ]
+              }
+            },
+            {
+              "id": "STEP-006",
+              "name": "Set display name",
+              "description": "Set the view-model User field/property to first name, a hyphen, and last name.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234677,
+                  234677
+                ]
+              }
+            },
+            {
+              "id": "STEP-007",
+              "name": "Retrieve user type and update status",
+              "description": "Await requestUserType with token, assign its result, set welcome status with first and last names.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234681,
+                  234685
+                ]
+              }
+            },
+            {
+              "id": "STEP-008",
+              "name": "Log trace",
+              "description": "Invoke the logger with a message containing the login token.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234687,
+                  234687
+                ]
+              }
+            },
+            {
+              "id": "STEP-009",
+              "name": "Handoff at scope boundary",
+              "description": "Instantiate MainMenu with the user, show it and close the login window. The destination's behavior is not modeled.",
+              "classification": "observedSourceFact",
+              "evidence": {
+                "artifact": "baseline",
+                "lines": [
+                  234690,
+                  234698
+                ]
+              }
+            }
+          ],
+          "exceptionHandling": {
+            "id": "STEP-010",
+            "classification": "observedSourceFact",
+            "description": "For exceptions caught by the try/catch, call the critical logger with the exception and response string, then assign a localized login error to the view-model status using the explicit Albanian language constant and connection_login_button_error key. These actions are attempted sequentially; their successful execution is not proven.",
+            "evidence": {
+              "artifact": "baseline",
+              "lines": [
+                234701,
+                234709
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "businessRules": [
+      {
+        "id": "BR-001",
+        "name": "Remember-login branch",
+        "statement": "If the remember-login control is checked, invoke the XML set routine; otherwise invoke the XML removal routine. Actual persistence contents are unspecified by this evidence.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234659,
+            234666
+          ]
+        }
+      },
+      {
+        "id": "BR-002",
+        "name": "Target Remember Login persistence",
+        "statement": "When Remember Login is enabled, persist only the username.\nWhen disabled, remove the previously stored username.\nNever persist the password.",
+        "classification": "developerIntent",
+        "governingDecision": {
+          "decisionId": "DI-001",
+          "revision": 13
+        },
+        "sourceModelReferences": [
+          "BR-001"
+        ],
+        "scopeTarget": "Remember Login"
+      },
+      {
+        "id": "BR-003",
+        "name": "Target sensitive data logging restriction",
+        "statement": "Passwords, authentication tokens and sensitive authentication response data must never be written to application logs.",
+        "classification": "developerIntent",
+        "governingDecision": {
+          "decisionId": "DI-002",
+          "revision": 17
+        },
+        "sourceModelReferences": [
+          "TF-003"
+        ],
+        "scopeTarget": "Application logging",
+        "constraintCategory": "Security",
+        "constraintScope": "Login functionality"
+      }
+    ],
+    "externalContracts": {
+      "services": [
+        {
+          "id": "EXT-001",
+          "name": "Legacy authentication call",
+          "method": "GET",
+          "path": "/api/authenticate",
+          "baseUrlExpression": "Book.urlPart",
+          "queryParameters": [
+            "username",
+            "password"
+          ],
+          "description": "The command concatenates credentials directly into the query string and attempts to deserialize a brace-delimited response substring as CUser, subsequently reading Token. The protocol, host, full response schema and server-side behavior are unestablished.",
+          "classification": "observedSourceFact"
+        },
+        {
+          "id": "EXT-002",
+          "name": "Profile retrieval call boundary",
+          "operation": "requestUserProfile",
+          "description": "Called on the login view model with login token; a Task<UserProfile> result is awaited synchronously via Wait and Result. No remote endpoint or protocol is established.",
+          "classification": "observedSourceFact",
+          "evidence": {
+            "artifact": "baseline",
+            "lines": [
+              234670,
+              234675
+            ]
+          }
+        },
+        {
+          "id": "EXT-003",
+          "name": "User type retrieval call boundary",
+          "operation": "requestUserType",
+          "description": "Called on the login view model with login token; result of awaited call is assigned to userType. No remote endpoint or protocol is established.",
+          "classification": "observedSourceFact",
+          "evidence": {
+            "artifact": "baseline",
+            "lines": [
+              234681,
+              234683
+            ]
+          }
+        }
+      ]
+    },
+    "technicalFindings": [
+      {
+        "id": "TF-001",
+        "description": "The extracted method body is declared async void, and profile retrieval uses a synchronous task wait inside it.",
+        "classification": "observedSourceFact"
+      },
+      {
+        "id": "TF-002",
+        "description": "Current source constructs an authentication GET query containing the password and copies the password to the login view model.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234651,
+            234653
+          ]
+        }
+      },
+      {
+        "id": "TF-003",
+        "description": "A trace log call includes the token; the catch block passes the response string and exception to the critical logger. Whether they are persisted or transmitted is not established.",
+        "classification": "observedSourceFact"
+      },
+      {
+        "id": "TF-004",
+        "description": "The method uses the first opening and closing braces rather than parsing the entire raw response directly; malformed or nested response handling is not characterized.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234654,
+            234658
+          ]
+        }
+      },
+      {
+        "id": "TF-005",
+        "description": "No explicit token validity check is visible between deserialization and downstream calls; exceptions are handled by the enclosing try/catch, not by an explicit rejection branch in this excerpt.",
+        "classification": "observedSourceFact"
+      },
+      {
+        "id": "TF-006",
+        "description": "Parameter cast, view-model access and HTTP client construction occur before the try block.",
+        "classification": "observedSourceFact",
+        "evidence": {
+          "artifact": "baseline",
+          "lines": [
+            234635,
+            234644
+          ]
+        }
+      }
+    ],
+    "traceability": {
+      "evidenceSelections": [
+        {
+          "id": "E-001",
+          "locator": {
+            "filename": "result2026_12_17_11_28.txt",
+            "sha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+            "startLine": 234618,
+            "endLine": 237019
+          },
+          "label": "Method: Public void Execute(object parameter)",
+          "category": "Method",
+          "reason": "Analyze the existing login execution workflow,\nincluding authentication, user profile retrieval,\nuser type retrieval and related behavior."
+        }
+      ],
+      "claimLinks": [
+        {
+          "modelLocation": "/useCaseModel/0",
+          "evidenceTraceabilityIndex": 0
+        },
+        {
+          "modelLocation": "/useCaseModel/0",
+          "evidenceTraceabilityIndex": 1
+        },
+        {
+          "modelLocation": "/useCaseModel/0",
+          "evidenceTraceabilityIndex": 2
+        },
+        {
+          "modelLocation": "/conceptualModel/0",
+          "evidenceTraceabilityIndex": 3
+        },
+        {
+          "modelLocation": "/conceptualModel/1",
+          "evidenceTraceabilityIndex": 4
+        },
+        {
+          "modelLocation": "/conceptualModel/1",
+          "evidenceTraceabilityIndex": 5
+        },
+        {
+          "modelLocation": "/conceptualModel/1",
+          "evidenceTraceabilityIndex": 6
+        },
+        {
+          "modelLocation": "/conceptualModel/2",
+          "evidenceTraceabilityIndex": 7
+        },
+        {
+          "modelLocation": "/conceptualModel/3",
+          "evidenceTraceabilityIndex": 8
+        },
+        {
+          "modelLocation": "/conceptualModel/4",
+          "evidenceTraceabilityIndex": 9
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/name",
+          "evidenceTraceabilityIndex": 10
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/0",
+          "evidenceTraceabilityIndex": 11
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/1",
+          "evidenceTraceabilityIndex": 12
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/2",
+          "evidenceTraceabilityIndex": 13
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/3",
+          "evidenceTraceabilityIndex": 14
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/4",
+          "evidenceTraceabilityIndex": 15
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/5",
+          "evidenceTraceabilityIndex": 16
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/6",
+          "evidenceTraceabilityIndex": 17
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/7",
+          "evidenceTraceabilityIndex": 18
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/steps/8",
+          "evidenceTraceabilityIndex": 19
+        },
+        {
+          "modelLocation": "/behaviourModel/workflows/0/exceptionHandling",
+          "evidenceTraceabilityIndex": 20
+        },
+        {
+          "modelLocation": "/businessRules/0",
+          "evidenceTraceabilityIndex": 21
+        },
+        {
+          "modelLocation": "/externalContracts/services/0",
+          "evidenceTraceabilityIndex": 22
+        },
+        {
+          "modelLocation": "/externalContracts/services/0",
+          "evidenceTraceabilityIndex": 23
+        },
+        {
+          "modelLocation": "/externalContracts/services/1",
+          "evidenceTraceabilityIndex": 24
+        },
+        {
+          "modelLocation": "/externalContracts/services/2",
+          "evidenceTraceabilityIndex": 25
+        },
+        {
+          "modelLocation": "/technicalFindings/0",
+          "evidenceTraceabilityIndex": 26
+        },
+        {
+          "modelLocation": "/technicalFindings/0",
+          "evidenceTraceabilityIndex": 27
+        },
+        {
+          "modelLocation": "/technicalFindings/1",
+          "evidenceTraceabilityIndex": 28
+        },
+        {
+          "modelLocation": "/technicalFindings/2",
+          "evidenceTraceabilityIndex": 29
+        },
+        {
+          "modelLocation": "/technicalFindings/2",
+          "evidenceTraceabilityIndex": 30
+        },
+        {
+          "modelLocation": "/technicalFindings/3",
+          "evidenceTraceabilityIndex": 31
+        },
+        {
+          "modelLocation": "/technicalFindings/4",
+          "evidenceTraceabilityIndex": 32
+        },
+        {
+          "modelLocation": "/technicalFindings/4",
+          "evidenceTraceabilityIndex": 33
+        },
+        {
+          "modelLocation": "/technicalFindings/5",
+          "evidenceTraceabilityIndex": 34
+        }
+      ]
+    },
+    "interpretationPolicy": {
+      "sourceFacts": "Static observations of the supplied excerpt only; not observed runtime outcomes.",
+      "developerIntent": "Original feature scope remains unchanged. The separate developerIntent section records the explicitly approved target behavior and scope changes for DI-001 revision 13 and DI-002 revision 17; unspecified decisions remain open.",
+      "targetDesign": "BR-002 and BR-003 express approved target requirements, not observed source facts or an approved implementation design. Existing observed source facts remain unchanged. No target implementation design, model approval or implementation readiness is established."
+    },
+    "functionalVerificationModel": {
+      "scenarios": [
+        {
+          "id": "TEST-001",
+          "classification": "proposedVerification",
+          "scenario": "Given a successful authentication response and successful dependency responses, verify that authentication, profile and classification retrieval are invoked in the specified order.",
+          "status": "proposedNotExecuted",
+          "basis": "WF-001"
+        },
+        {
+          "id": "TEST-002",
+          "classification": "proposedVerification",
+          "scenario": "Exercise both remember-login control values and check the corresponding XML-related call; determine expected storage semantics after reviewing dependency implementation.",
+          "status": "proposedNotExecuted",
+          "basis": "BR-001"
+        },
+        {
+          "id": "TEST-003",
+          "classification": "proposedVerification",
+          "scenario": "Simulate failures at authentication, profile retrieval and user type retrieval and verify the agreed error presentation and absence of unintended progression; exact target expectations require review.",
+          "status": "proposedNotExecuted",
+          "basis": "WF-001"
+        },
+        {
+          "id": "TEST-004",
+          "classification": "proposedVerification",
+          "scenario": "Verify target credentials and token handling against developer-approved security and session requirements once defined.",
+          "status": "proposedNotExecuted",
+          "basis": "TF-002"
+        },
+        {
+          "id": "TEST-005",
+          "classification": "proposedVerification",
+          "scenario": "For target Remember Login enabled, verify that only the username is persisted by Remember Login and the password is not persisted.",
+          "status": "proposedNotExecuted",
+          "basis": "BR-002",
+          "governingDecision": {
+            "decisionId": "DI-001",
+            "revision": 13
+          }
+        },
+        {
+          "id": "TEST-006",
+          "classification": "proposedVerification",
+          "scenario": "For target Remember Login disabled with a previously stored username, verify that the stored username is removed and the password is not persisted.",
+          "status": "proposedNotExecuted",
+          "basis": "BR-002",
+          "governingDecision": {
+            "decisionId": "DI-001",
+            "revision": 13
+          }
+        },
+        {
+          "id": "TEST-007",
+          "classification": "proposedVerification",
+          "scenario": "Exercise target login logging across successful and failing attempts, including trace and exception logging, and verify that passwords, authentication tokens and sensitive authentication response data are never written to application logs. Use synthetic values and inspect relevant application logging outputs.",
+          "status": "proposedNotExecuted",
+          "basis": "BR-003",
+          "governingDecision": {
+            "decisionId": "DI-002",
+            "revision": 17
+          }
+        }
+      ]
+    },
+    "implementationReadiness": {
+      "status": "pendingDeveloperReview",
+      "approvalEstablished": false,
+      "readinessEstablished": false,
+      "reason": "Only one legacy command body and its static analysis are supplied; contracts, dependency behavior and developer decisions remain incomplete."
+    },
+    "developerIntent": {
+      "decisions": [
+        {
+          "id": "DI-001",
+          "revision": 13,
+          "featureId": "FEAT-001",
+          "title": "Remember Login Persistence",
+          "type": "Change",
+          "statement": "When Remember Login is enabled, persist only the username.\nWhen disabled, remove the previously stored username.\nNever persist the password.",
+          "rationale": "Preserve login convenience while avoiding password persistence.",
+          "questionIds": [
+            "Q-003"
+          ],
+          "modelLocations": [
+            "BR-001"
+          ],
+          "evidenceReferences": [
+            {
+              "evidenceId": "E-001",
+              "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+              "startLine": 234659,
+              "endLine": 234666
+            }
+          ],
+          "relatedDecisionIds": [],
+          "scopeTarget": "Remember Login",
+          "constraintCategory": null,
+          "constraintScope": "",
+          "status": "Approved",
+          "classification": "developerIntent",
+          "targetRuleIds": [
+            "BR-002"
+          ]
+        },
+        {
+          "id": "DI-002",
+          "revision": 17,
+          "featureId": "FEAT-001",
+          "title": "Sensitive Data Logging",
+          "type": "Constraint",
+          "statement": "Passwords, authentication tokens and sensitive authentication response data must never be written to application logs.",
+          "rationale": "Prevent exposure of sensitive authentication data through application logging.",
+          "questionIds": [
+            "Q-006"
+          ],
+          "modelLocations": [
+            "TF-003"
+          ],
+          "evidenceReferences": [
+            {
+              "evidenceId": "E-001",
+              "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+              "startLine": 234687,
+              "endLine": 234687
+            },
+            {
+              "evidenceId": "E-001",
+              "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+              "startLine": 234701,
+              "endLine": 234705
+            }
+          ],
+          "relatedDecisionIds": [],
+          "scopeTarget": "Application logging",
+          "constraintCategory": "Security",
+          "constraintScope": "Login functionality",
+          "status": "Approved",
+          "classification": "developerIntent",
+          "targetRuleIds": [
+            "BR-003"
+          ]
+        }
+      ],
+      "scopeChangeProposals": [
+        {
+          "decisionId": "DI-001",
+          "action": "Change functionality",
+          "target": "Remember Login",
+          "status": "Approved"
+        },
+        {
+          "decisionId": "DI-002",
+          "action": "Add restriction",
+          "target": "Application logging",
+          "status": "Approved"
+        }
+      ]
+    }
+  },
+  "decisionReconciliationResults": [
+    {
+      "decisionId": "DI-001",
+      "revision": 13,
+      "outcome": "applied",
+      "affectedModelLocations": [
+        "/businessRules/1",
+        "/developerIntent/decisions/0",
+        "/developerIntent/scopeChangeProposals/0",
+        "/functionalVerificationModel/scenarios/4",
+        "/functionalVerificationModel/scenarios/5",
+        "/interpretationPolicy/developerIntent",
+        "/interpretationPolicy/targetDesign"
+      ],
+      "reason": "The approved target persistence requirements and explicit scope change are represented separately from BR-001, with proposed verification scenarios. The persistence behavior is specified at the model level only; legacy storage contents, settings interaction and implementation details remain unknown."
+    },
+    {
+      "decisionId": "DI-002",
+      "revision": 17,
+      "outcome": "applied",
+      "affectedModelLocations": [
+        "/businessRules/2",
+        "/developerIntent/decisions/1",
+        "/developerIntent/scopeChangeProposals/1",
+        "/functionalVerificationModel/scenarios/6",
+        "/interpretationPolicy/developerIntent",
+        "/interpretationPolicy/targetDesign"
+      ],
+      "reason": "The approved Login application logging constraint and explicit scope change are represented separately from TF-003, with a proposed verification scenario. The required restriction is specified at the model level only; actual logger behavior, sanitization implementation and error presentation/localization are not established."
+    }
+  ],
+  "modelChangeTraceability": [
+    {
+      "changeSummary": "Add separate target persistence rule BR-002, exact approved intent and scope-change record, proposed verification TEST-005 and TEST-006, and clarify target-vs-source interpretation. Preserve the observed legacy branch BR-001.",
+      "originalModelLocations": [
+        "/businessRules/0",
+        "/featureScope",
+        "/functionalVerificationModel",
+        "/interpretationPolicy"
+      ],
+      "affectedModelLocations": [
+        "/businessRules/1",
+        "/developerIntent/decisions/0",
+        "/developerIntent/scopeChangeProposals/0",
+        "/functionalVerificationModel/scenarios/4",
+        "/functionalVerificationModel/scenarios/5",
+        "/interpretationPolicy/developerIntent",
+        "/interpretationPolicy/targetDesign"
+      ],
+      "governingDecisions": [
+        {
+          "decisionId": "DI-001",
+          "revision": 13
+        }
+      ],
+      "evidenceReferences": [
+        {
+          "evidenceId": "E-001",
+          "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+          "startLine": 234659,
+          "endLine": 234666
+        }
+      ],
+      "idChanges": []
+    },
+    {
+      "changeSummary": "Add separate security restriction BR-003, exact approved intent and scope-change record, proposed verification TEST-007, and clarify target-vs-source interpretation. Preserve the observed logging finding TF-003.",
+      "originalModelLocations": [
+        "/technicalFindings/2",
+        "/featureScope",
+        "/functionalVerificationModel",
+        "/interpretationPolicy"
+      ],
+      "affectedModelLocations": [
+        "/businessRules/2",
+        "/developerIntent/decisions/1",
+        "/developerIntent/scopeChangeProposals/1",
+        "/functionalVerificationModel/scenarios/6",
+        "/interpretationPolicy/developerIntent",
+        "/interpretationPolicy/targetDesign"
+      ],
+      "governingDecisions": [
+        {
+          "decisionId": "DI-002",
+          "revision": 17
+        }
+      ],
+      "evidenceReferences": [
+        {
+          "evidenceId": "E-001",
+          "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+          "startLine": 234687,
+          "endLine": 234687
+        },
+        {
+          "evidenceId": "E-001",
+          "baselineSha256": "172d619d8f93269f9342425d7d82c56c4b679996ae952db14f0b53b808d1adf7",
+          "startLine": 234701,
+          "endLine": 234705
+        }
+      ],
+      "idChanges": []
+    }
+  ],
+  "unresolvedQuestions": [
+    {
+      "questionId": "Q-001",
+      "originalText": "What constitutes authentication success or rejection, including missing or invalid tokens and error responses?",
+      "status": "Open",
+      "note": "",
+      "reason": "No approved decision defines authentication success, rejection, token validity or error response semantics."
+    },
+    {
+      "questionId": "Q-002",
+      "originalText": "Which credential and token transport, storage and session policies should the target implementation use?",
+      "status": "Open",
+      "note": "",
+      "reason": "The two approved decisions address Remember Login persistence and application logging only; credential/token transport, other storage and session policies remain undecided."
+    },
+    {
+      "questionId": "Q-003",
+      "originalText": "What information should remember-login persist, if any, and how should settings affect the returned profile?",
+      "status": "Open",
+      "note": "Remember Login should persist the username only, never the password.\nThe effect of settings on the returned user profile requires further investigation.",
+      "reason": "DI-001 revision 13 establishes target Remember Login username-only persistence and removal. Effects of settings on the returned user profile remain unknown; the original question and note remain open."
+    },
+    {
+      "questionId": "Q-004",
+      "originalText": "What are the profile and user type contracts, including failure and cancellation behavior?",
+      "status": "Open",
+      "note": "",
+      "reason": "Profile and user-type contracts, failure and cancellation behavior require additional evidence and developer review."
+    },
+    {
+      "questionId": "Q-005",
+      "originalText": "What is the desired post-login behavior within the declared feature scope?",
+      "status": "Open",
+      "note": "",
+      "reason": "No approved decision establishes desired post-login navigation or handoff behavior."
+    },
+    {
+      "questionId": "Q-006",
+      "originalText": "What error presentation, localization and logging policies should be preserved or changed?",
+      "status": "Open",
+      "note": "",
+      "reason": "DI-002 revision 17 establishes a sensitive-data logging restriction only. Error presentation, localization and remaining logging policies are not decided."
+    },
+    {
+      "questionId": "Q-007",
+      "originalText": "Should the target retain or remove legacy remember-login behavior and settings integration, which are observed but not explicitly included or excluded by the supplied scope?",
+      "status": "Open",
+      "note": "",
+      "reason": "DI-001 authorizes a specific target Remember Login change, but does not determine the broader legacy settings integration or all legacy behavior to retain/remove."
+    }
+  ],
+  "unresolvedConflicts": [],
+  "additionalEvidenceRequests": [
+    {
+      "missingInformation": "Implementations of LoginViewModel.requestUserProfile and LoginViewModel.requestUserType, including their dependencies and response types.",
+      "reason": "Establish actual profile and user-type service contracts, parsing, error handling and possible side effects. Original tracking status: Deferred. Prior review note: To be addressed in the next evidence collection iteration.",
+      "originalRequestIndex": 0,
+      "questionIds": [
+        "Q-004"
+      ]
+    },
+    {
+      "missingInformation": "Authentication base URL definition and CUser/token response definitions, plus any available sanitized provider contract documentation.",
+      "reason": "Determine transport, response shape, success/failure semantics and configuration without inventing endpoint details. Original tracking status: Open.",
+      "originalRequestIndex": 1,
+      "questionIds": [
+        "Q-001",
+        "Q-002"
+      ]
+    },
+    {
+      "missingInformation": "LoginCommand.CanExecute and login view/XAML, bindings and relevant event handlers.",
+      "reason": "Determine actual invocation preconditions, controls, status binding and other login entry paths. Original tracking status: Open.",
+      "originalRequestIndex": 2,
+      "questionIds": [
+        "Q-001",
+        "Q-003",
+        "Q-005"
+      ]
+    },
+    {
+      "missingInformation": "LoginViewModel.SetUserInfoToXML, RemoveUserInfoXML and SettingsWindow.GetUserInfoFromXML.",
+      "reason": "Determine stored data, removal behavior and transformations of user information. Original tracking status: Open.",
+      "originalRequestIndex": 3,
+      "decisionIds": [
+        "DI-001"
+      ],
+      "questionIds": [
+        "Q-003",
+        "Q-007"
+      ]
+    },
+    {
+      "missingInformation": "UserProfile, UserTypes and relevant CUser declarations.",
+      "reason": "Determine domain fields, classification values and nullability. Original tracking status: Open.",
+      "originalRequestIndex": 4,
+      "questionIds": [
+        "Q-004"
+      ]
+    },
+    {
+      "missingInformation": "Relevant logger implementation or configuration and localization resource for connection_login_button_error.",
+      "reason": "Determine handling of sensitive content and actual error presentation. Original tracking status: Open.",
+      "originalRequestIndex": 5,
+      "decisionIds": [
+        "DI-002"
+      ],
+      "questionIds": [
+        "Q-006"
+      ]
+    },
+    {
+      "missingInformation": "Existing tests or sanitized runtime observations for the in-scope login scenarios.",
+      "reason": "Distinguish source-level intent from observed behavior and establish verification baselines. Original tracking status: Open.",
+      "originalRequestIndex": 6,
+      "decisionIds": [
+        "DI-001",
+        "DI-002"
+      ],
+      "questionIds": [
+        "Q-001",
+        "Q-004",
+        "Q-005",
+        "Q-006",
+        "Q-007"
+      ]
+    }
+  ],
+  "knownLimitations": [
+    "Only selection E-001 is available: the static Execute method report excerpt, including its source extraction and analyzer output.",
+    "No original full report, dependency bodies, provider responses, runtime observations or verification results were independently inspected for this generation.",
+    "The selected excerpt cannot establish the complete login feature or all execution paths into it.",
+    "The target model is a partial, unapproved candidate; no implementation readiness is established.",
+    "The model uses the supplied Model Generation Profile 0.1, not a formally complete canonical JFramework schema.",
+    "No implementation code was generated, no external systems were contacted, and no functional verification tests were executed.",
+    "Reconciliation applies DI-001 revision 13 and DI-002 revision 17 at the model-requirement level only. No implementation was generated, executed or verified.",
+    "Original source observations, original feature scope, original traceability links and all prior verification scenarios remain unchanged. Original evidenceTraceability indices still refer to the embedded original generation response in the reconciliation request; retain that request with this response.",
+    "All seven original questions remain Open; the original evidence request tracking remains six Open and one Deferred. No additional developer decisions or scope approvals are inferred.",
+    "No specific persistence mechanism, credential transport, token storage, API contract, logging implementation or post-login behavior is selected. Proposed TEST-005 through TEST-007 are not executed.",
+    "The response is a candidate pending developer review. Neither model approval nor implementation readiness is established; absence of recorded conflicts is not proof of semantic completeness."
+  ]
+}
