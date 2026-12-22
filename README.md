@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.10.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection, controlled editing, revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, and isolated model candidate review.
+JFramework Studio v0.11.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection, controlled editing, revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model candidate review, and developer intent.
 
 ## Prerequisites
 
@@ -58,6 +58,15 @@ The exported JSON supplies a provider-independent request for a candidate model.
 3. Record assessments and request follow-ups, then accept the response for further review to enable the two local downloads. The standalone JSON retains the candidate status. The complete package retains the response and context needed for envelope traces.
 
 The working model and its revision history remain independent from Candidate Review. [Review design](AI_RESPONSE_REVIEW_DESIGN.md) · [Traceability validation](EVIDENCE_TRACEABILITY_VALIDATION.md) · [Review package format](CANDIDATE_REVIEW_PACKAGE_FORMAT.md)
+
+## Record developer intent
+
+1. In **Developer Intent → Input**, import a version 0.1 Candidate Review Package or use the accepted session review.
+2. Review original AI questions and the declared Feature Scope. Create decisions manually, from a question or from a selected candidate model value.
+3. Give each decision a statement and rationale, add any relevant links, and approve decisions individually. **Constraints** uses the same approval process with a category and scope.
+4. In **Review and Export**, review the unresolved items, prepare the Developer Intent Package, then approve the exact snapshot to enable local download.
+
+The package records explicit developer intent for later reconciliation. The original review context, candidate and active model stay intact. [Workspace design](DEVELOPER_INTENT_WORKSPACE_DESIGN.md) · [Decision lifecycle](DEVELOPER_DECISION_LIFECYCLE.md) · [Intent package format](DEVELOPER_INTENT_PACKAGE_FORMAT.md)
 
 ## Build
 

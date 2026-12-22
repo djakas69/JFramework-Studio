@@ -1,0 +1,938 @@
+<header>
+  <h1>Developer Intent Workspace</h1>
+  <p>Record target behavior and constraints for a reviewed candidate.</p>
+</header>
+<nav class="toolbar" aria-label="Developer Intent sections">
+  @for (item of tabs; track item) {
+    <button type="button" [attr.aria-pressed]="tab() === item" (click)="open(item)">
+      {{ item }}
+    </button>
+  }
+</nav>
+
+@if (status()) {
+  <p class="notice" role="status">{{ status() }}</p>
+}
+@if (errors().length) {
+  <ul class="warning" role="alert">
+    @for (error of errors(); track $index) {
+      <li>{{ error }}</li>
+    }
+  </ul>
+}
+@let context = store.context();
+@let stats = counts();
+
+@switch (tab()) {
+  @case ('Input') {
+    <section class="panel">
+      <h2>Candidate Review Package</h2>
+      <label for="intent-input">Import Candidate Review Package JSON</label>
+      <input
+        id="intent-input"
+        #input
+        type="file"
+        accept=".json,application/json"
+        (change)="selectFile(input)"
+      />
+      <div class="toolbar">
+        <button
+          type="button"
+          [disabled]="!store.sessionAvailable() || !!store.reading()"
+          (click)="useSession()"
+        >
+          Use accepted session review
+        </button>
+        @if (context || store.reading()) {
+          <button type="button" (click)="close()">Close context</button>
+        }
+        <a routerLink="/ai-workspace/candidate-review">Open Model Candidate Review</a>
+      </div>
+      @if (store.reading()) {
+        <p role="status">Validating {{ store.reading() }}…</p>
+      }
+      @if (store.error()) {
+        <p class="warning" role="alert">{{ store.error() }}</p>
+      }
+      @if (context) {
+        <p class="notice" role="status">Candidate Review Package validated independently.</p>
+        <dl class="facts">
+          <div>
+            <dt>Filename</dt>
+            <dd>{{ context.artifact.filename }}</dd>
+          </div>
+          <div>
+            <dt>Format version</dt>
+            <dd>0.1</dd>
+          </div>
+          <div>
+            <dt>Original review package SHA-256</dt>
+            <dd>
+              <code>{{ context.artifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Exact file size</dt>
+            <dd>{{ context.artifact.byteSize }} bytes</dd>
+          </div>
+          <div>
+            <dt>Extracted candidate JSON SHA-256</dt>
+            <dd>
+              <code>{{ context.candidateSha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Original request SHA-256 · declared</dt>
+            <dd>
+              <code>{{ context.requestIdentity.originalBytesSha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Original response SHA-256 · declared</dt>
+            <dd>
+              <code>{{ context.responseIdentity.originalBytesSha256 }}</code>
+            </dd>
+          </div>
+        </dl>
+        <p>
+          The original request and response digests are declarations carried by the review package.
+        </p>
+        <ng-container [ngTemplateOutlet]="findings" />
+        @if (context.priorFindings.length) {
+          <details>
+            <summary>Original Candidate Review findings</summary>
+            <ul>
+              @for (finding of context.priorFindings; track $index) {
+                <li>{{ finding.severity }} · {{ finding.message }}</li>
+              }
+            </ul>
+          </details>
+        }
+      }
+    </section>
+  }
+  @case ('Overview') {
+    <section class="panel">
+      <h2>Overview</h2>
+      @if (context) {
+        <dl class="facts metrics">
+          <div>
+            <dt>Feature identifier</dt>
+            <dd>{{ context.request.evidence.featureScope.identifier }}</dd>
+          </div>
+          <div>
+            <dt>Feature name</dt>
+            <dd>{{ context.request.evidence.featureScope.name }}</dd>
+          </div>
+          <div>
+            <dt>Original request ID</dt>
+            <dd>
+              <code>{{ context.requestIdentity.requestId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Review package SHA-256</dt>
+            <dd>
+              <code>{{ context.artifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Candidate model status</dt>
+            <dd>{{ context.response.status }}</dd>
+          </div>
+          <div>
+            <dt>Imported AI questions</dt>
+            <dd>{{ context.questions.length }}</dd>
+          </div>
+          <div>
+            <dt>Answered AI questions</dt>
+            <dd>{{ stats.answered }}</dd>
+          </div>
+          <div>
+            <dt>Unanswered AI questions</dt>
+            <dd>{{ stats.unanswered }}</dd>
+          </div>
+          @for (entry of stats.statuses; track entry.status) {
+            <div>
+              <dt>{{ entry.status }} decisions</dt>
+              <dd>{{ entry.count }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Constraints</dt>
+            <dd>{{ stats.constraints }}</dd>
+          </div>
+          <div>
+            <dt>Approved constraints</dt>
+            <dd>{{ stats.approvedConstraints }}</dd>
+          </div>
+        </dl>
+        <details open>
+          <summary>Original evidence requests · {{ context.evidenceRequests.length }}</summary>
+          <dl class="facts">
+            @for (entry of stats.evidence; track entry.status) {
+              <div>
+                <dt>{{ entry.status }}</dt>
+                <dd>{{ entry.count }}</dd>
+              </div>
+            }
+          </dl>
+          @for (item of context.evidenceRequests; track item.index) {
+            <article class="entry">
+              <strong>{{ item.status }} · {{ item.missingInformation }}</strong>
+              <p class="multiline">{{ item.reason }}</p>
+              @if (item.note) {
+                <p class="multiline">Prior review note · {{ item.note }}</p>
+              }
+            </article>
+          }
+        </details>
+        <details>
+          <summary>AI interpretations and uncertainties</summary>
+          <ul>
+            @for (item of context.response.interpretationsAndUncertainties; track $index) {
+              <li class="multiline">{{ item }}</li>
+            }
+          </ul>
+        </details>
+        <ng-container [ngTemplateOutlet]="scope" />
+        <ng-container [ngTemplateOutlet]="findings" />
+      } @else {
+        <p>Import a Candidate Review Package to see the feature and decisions.</p>
+      }
+      <details>
+        <summary>JFramework principles</summary>
+        <ul>
+          @for (item of principles; track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      </details>
+    </section>
+  }
+  @case ('Open Questions') {
+    <section class="panel">
+      <h2>Original AI questions</h2>
+      @if (context) {
+        @for (question of context.questions; track question.id) {
+          <article class="entry" tabindex="-1" [id]="'question-' + question.id">
+            <h3>{{ question.id }}</h3>
+            <p class="multiline">{{ question.text }}</p>
+            <p>
+              Response {{ context.responseIdentity.filename }} · original question
+              {{ question.index + 1 }}
+            </p>
+            <details>
+              <summary>Response provenance</summary>
+              <code>{{ context.responseIdentity.originalBytesSha256 }}</code> · index
+              {{ question.index }}
+            </details>
+            <label [for]="'question-note-' + question.id">Answer or resolution note</label>
+            <textarea
+              #questionNote
+              [id]="'question-note-' + question.id"
+              rows="2"
+              [value]="store.questionReview(question.id).note"
+              [disabled]="!!store.reading()"
+              (change)="setQuestion(question.id, { note: questionNote.value }, questionNote)"
+            ></textarea>
+            <label [for]="'question-status-' + question.id">Question status</label>
+            <select
+              #questionStatus
+              [id]="'question-status-' + question.id"
+              [value]="store.questionReview(question.id).status"
+              [disabled]="!!store.reading()"
+              (change)="
+                setQuestion(question.id, { status: $any($event.target).value }, questionStatus)
+              "
+            >
+              @for (state of questionStatuses; track state) {
+                <option [value]="state">{{ state }}</option>
+              }
+            </select>
+            <div class="toolbar">
+              <button
+                type="button"
+                [disabled]="!!store.reading()"
+                (click)="create({ questionIds: [question.id] })"
+              >
+                Create decision from {{ question.id }}
+              </button>
+              @for (decision of related(question); track decision.id) {
+                <button type="button" (click)="selectDecision(decision)">
+                  {{ decision.id }} · {{ decision.status }} ·
+                  {{ decision.title || 'Untitled decision' }}
+                </button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <p>The agent supplied no questions.</p>
+        }
+        <details>
+          <summary>Original developer-declared scope questions</summary>
+          <ul>
+            @for (item of context.request.evidence.featureScope.openQuestions; track $index) {
+              <li class="multiline">{{ item }}</li>
+            } @empty {
+              <li>No original scope questions.</li>
+            }
+          </ul>
+        </details>
+      } @else {
+        <p>Import a review package to inspect its original questions.</p>
+      }
+    </section>
+  }
+  @case ('Decisions') {
+    <ng-container [ngTemplateOutlet]="editor" />
+  }
+  @case ('Constraints') {
+    <ng-container [ngTemplateOutlet]="editor" />
+  }
+  @case ('Review and Export') {
+    <section class="panel">
+      <h2>Review and Export</h2>
+      @if (context) {
+        <dl class="facts metrics">
+          <div>
+            <dt>Approved decisions</dt>
+            <dd>{{ stats.approved }}</dd>
+          </div>
+          <div>
+            <dt>Unapproved decisions</dt>
+            <dd>{{ stats.unapproved }}</dd>
+          </div>
+          <div>
+            <dt>Approved constraints</dt>
+            <dd>{{ stats.approvedConstraints }}</dd>
+          </div>
+          <div>
+            <dt>Unresolved AI questions</dt>
+            <dd>{{ stats.unresolved.length }}</dd>
+          </div>
+          <div>
+            <dt>Deferred AI questions</dt>
+            <dd>{{ stats.deferred }}</dd>
+          </div>
+        </dl>
+        @if (store.decisions().length) {
+          <details open>
+            <summary>Decision review</summary>
+            <ul>
+              @for (decision of store.decisions(); track decision.id) {
+                <li>
+                  <button type="button" (click)="selectDecision(decision)">
+                    {{ decision.id }} · {{ decision.status }} ·
+                    {{ decision.title || 'Untitled decision' }}
+                  </button>
+                  <p class="multiline">{{ decision.statement }}</p>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+        <details open>
+          <summary>Unresolved questions</summary>
+          <ul>
+            @for (question of stats.unresolved; track question.id) {
+              <li>
+                <button type="button" (click)="openQuestion(question.id)">
+                  {{ question.id }} · {{ store.questionReview(question.id).status }}
+                </button>
+                {{ question.text }}
+                @if (store.questionReview(question.id).note) {
+                  <p class="multiline">{{ store.questionReview(question.id).note }}</p>
+                }
+              </li>
+            } @empty {
+              <li>No open or deferred questions.</li>
+            }
+          </ul>
+        </details>
+        <details open>
+          <summary>Proposed scope changes · {{ props().length }}</summary>
+          <ul>
+            @for (item of props(); track item.decisionId) {
+              <li>
+                {{ item.decisionId }} · {{ item.action }} · {{ item.target }} · {{ item.status }}
+              </li>
+            } @empty {
+              <li>No explicit scope changes.</li>
+            }
+          </ul>
+        </details>
+        <ng-container [ngTemplateOutlet]="findings" />
+        <p class="warning">
+          Review the file before sharing. It may contain proprietary source, internal paths and
+          other sensitive technical information.
+        </p>
+        <p>
+          Package approval authorizes this download. Individual decision approvals and model
+          approval are separate.
+        </p>
+        <button
+          type="button"
+          [disabled]="!store.canPrepare() || store.building() || !!store.prepared()"
+          (click)="prepare()"
+        >
+          Prepare intent package
+        </button>
+        @if (store.prepared(); as prepared) {
+          <dl class="facts">
+            <div>
+              <dt>Package ID</dt>
+              <dd>
+                <code>{{ prepared.id }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Exact UTF-8 bytes</dt>
+              <dd>{{ prepared.blob.size }}</dd>
+            </div>
+          </dl>
+          <label class="approval">
+            <input
+              id="intent-approval"
+              type="checkbox"
+              [checked]="store.approved()"
+              (change)="store.approveExport($any($event.target).checked)"
+            />
+            I approve this exact Developer Intent Package for export.
+          </label>
+        }
+        <button class="primary" type="button" [disabled]="!store.approved()" (click)="download()">
+          Export Developer Intent Package
+        </button>
+        <details>
+          <summary>Package limitations</summary>
+          <ul>
+            @for (item of limitations; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </details>
+      } @else {
+        <p>Import a Candidate Review Package before preparing an intent export.</p>
+      }
+    </section>
+  }
+}
+
+<ng-template #findings>
+  <details open>
+    <summary>Validation and manual review · {{ store.findings().length }}</summary>
+    <ul>
+      @for (finding of store.findings(); track $index) {
+        <li [class.blocking]="finding.severity === 'error'">
+          <strong>{{
+            finding.severity === 'error'
+              ? 'Blocking'
+              : finding.severity === 'warning'
+                ? 'Warning'
+                : 'Developer review'
+          }}</strong>
+          · {{ finding.message }}
+        </li>
+      } @empty {
+        <li>No structural or manual findings.</li>
+      }
+    </ul>
+  </details>
+</ng-template>
+
+<ng-template #scope>
+  @if (context) {
+    @let feature = context.request.evidence.featureScope;
+    <details>
+      <summary>Original developer-declared Feature Scope</summary>
+      <dl class="facts">
+        @for (field of scopeFields; track field[0]) {
+          <div>
+            <dt>{{ field[1] }}</dt>
+            <dd class="multiline">{{ feature[field[0]] || 'Unspecified' }}</dd>
+          </div>
+        }
+        @for (list of scopeLists; track list[0]) {
+          <div>
+            <dt>{{ list[1] }}</dt>
+            <dd>
+              <ul>
+                @for (item of feature[list[0]]; track $index) {
+                  <li class="multiline">{{ item }}</li>
+                } @empty {
+                  <li>No entries</li>
+                }
+              </ul>
+            </dd>
+          </div>
+        }
+      </dl>
+    </details>
+  }
+</ng-template>
+
+<ng-template #editor>
+  <section class="panel">
+    <h2>{{ tab() }}</h2>
+    @if (context) {
+      @let selected = selectedDecision();
+      @let locked = selected?.status === 'Approved' || !!store.reading();
+      <div class="toolbar">
+        <button
+          type="button"
+          [disabled]="!!store.reading()"
+          (click)="create(tab() === 'Constraints' ? { type: 'Constraint' } : {})"
+        >
+          {{ tab() === 'Constraints' ? 'New constraint' : 'New decision' }}
+        </button>
+        <button
+          type="button"
+          [attr.aria-expanded]="treeVisible()"
+          (click)="treeVisible.set(!treeVisible())"
+        >
+          {{ treeVisible() ? 'Hide candidate model' : 'Browse candidate model' }}
+        </button>
+      </div>
+      @if (treeVisible()) {
+        <studio-model-tree
+          [model]="context.candidate.model"
+          [isolated]="true"
+          (selectNode)="chooseNode($event)"
+        />
+        @if (treePointer() !== null) {
+          <div class="toolbar">
+            <button
+              type="button"
+              [disabled]="!!store.reading()"
+              (click)="create({ modelLocations: [treePointer()!] })"
+            >
+              Create decision from candidate value
+            </button>
+            @if (selected) {
+              <button
+                type="button"
+                [disabled]="locked"
+                (click)="linkLocation(selected, treePointer()!)"
+              >
+                Link selected candidate value
+              </button>
+            }
+          </div>
+        }
+      }
+      <div class="filters">
+        <label
+          >Search decisions
+          <input type="search" [value]="query()" (input)="query.set($any($event.target).value)"
+        /></label>
+        @if (tab() === 'Decisions') {
+          <label
+            >Decision type filter
+            <select [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)">
+              <option value="">All decision types</option>
+              @for (type of decisionTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select></label
+          >
+        }
+        <label
+          >Status filter
+          <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+            <option value="">All statuses</option>
+            @for (state of decisionStatuses; track state) {
+              <option [value]="state">{{ state }}</option>
+            }
+          </select></label
+        >
+      </div>
+      <div class="workspace">
+        <ul class="decision-list">
+          @for (item of filtered(); track item.id) {
+            <li>
+              <button
+                type="button"
+                [attr.aria-pressed]="selected?.id === item.id"
+                (click)="selectDecision(item)"
+              >
+                {{ item.id }} · {{ item.title || 'Untitled' }} · {{ item.status }}
+              </button>
+            </li>
+          } @empty {
+            <li>No matching decisions.</li>
+          }
+        </ul>
+        @if (selected; as decision) {
+          @if (tab() === 'Decisions' || decision.type === 'Constraint') {
+            <article class="decision">
+              <h3>{{ decision.id }} · {{ decision.status }}</h3>
+              <p>Feature {{ decision.featureId }} · Revision {{ decision.revision }}</p>
+              <fieldset [disabled]="locked">
+                <label for="intent-title">Title</label>
+                <input
+                  id="intent-title"
+                  type="text"
+                  [value]="decision.title"
+                  (change)="update(decision, { title: $any($event.target).value })"
+                />
+                <label for="intent-type">Decision type</label>
+                <select
+                  id="intent-type"
+                  [value]="decision.type"
+                  (change)="update(decision, { type: $any($event.target).value })"
+                >
+                  @for (type of decisionTypes; track type) {
+                    <option [value]="type">{{ type }}</option>
+                  }
+                </select>
+                <label for="intent-statement">Decision statement</label>
+                <textarea
+                  id="intent-statement"
+                  rows="3"
+                  [value]="decision.statement"
+                  (change)="update(decision, { statement: $any($event.target).value })"
+                ></textarea>
+                <label for="intent-rationale">Rationale</label>
+                <textarea
+                  id="intent-rationale"
+                  rows="3"
+                  [value]="decision.rationale"
+                  (change)="update(decision, { rationale: $any($event.target).value })"
+                ></textarea>
+                @if (decision.type === 'Constraint') {
+                  <label for="intent-category">Constraint category</label>
+                  <select
+                    id="intent-category"
+                    [value]="decision.constraintCategory ?? ''"
+                    (change)="
+                      update(decision, { constraintCategory: $any($event.target).value || null })
+                    "
+                  >
+                    <option value="">Choose category</option>
+                    @for (category of constraintCategories; track category) {
+                      <option [value]="category">{{ category }}</option>
+                    }
+                  </select>
+                  <label for="intent-scope">Constraint scope</label>
+                  <textarea
+                    id="intent-scope"
+                    rows="2"
+                    [value]="decision.constraintScope"
+                    (change)="update(decision, { constraintScope: $any($event.target).value })"
+                  ></textarea>
+                }
+                @if (
+                  decision.type === 'Add' ||
+                  decision.type === 'Exclude' ||
+                  decision.type === 'Change' ||
+                  decision.type === 'Constraint'
+                ) {
+                  <label for="intent-scope-target"
+                    >Explicit scope target · {{ scopeAction[decision.type] }}</label
+                  >
+                  <input
+                    id="intent-scope-target"
+                    type="text"
+                    [value]="decision.scopeTarget"
+                    (change)="update(decision, { scopeTarget: $any($event.target).value })"
+                  />
+                }
+                @if (decision.status !== 'Approved') {
+                  <label for="intent-status">Decision status</label>
+                  <select
+                    id="intent-status"
+                    [value]="decision.status"
+                    (change)="store.setStatus(decision.id, $any($event.target).value)"
+                  >
+                    @for (state of editableStatuses; track state) {
+                      <option [value]="state">{{ state }}</option>
+                    }
+                  </select>
+                }
+              </fieldset>
+              <div class="toolbar">
+                @if (decision.status === 'Approved') {
+                  <button
+                    type="button"
+                    [disabled]="!!store.reading()"
+                    (click)="withdraw(decision.id)"
+                  >
+                    Withdraw approval and edit
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="primary"
+                    [disabled]="
+                      !!store.reading() ||
+                      decision.status === 'Rejected' ||
+                      decision.status === 'Deferred'
+                    "
+                    (click)="approveDecision(decision.id)"
+                  >
+                    Approve decision
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="!!store.reading()"
+                    (click)="remove(decision.id)"
+                  >
+                    Delete decision
+                  </button>
+                }
+              </div>
+              @if (decision.status === 'Draft' || decision.status === 'Proposed') {
+                @for (message of required(decision); track message) {
+                  <p>{{ message }}</p>
+                }
+              }
+              <details open>
+                <summary>Explicit links</summary>
+                <h4>Original AI questions</h4>
+                @for (id of decision.questionIds; track $index) {
+                  <button type="button" (click)="openQuestion(id)">Open {{ id }}</button>
+                }
+                <fieldset [disabled]="locked">
+                  @for (question of context.questions; track question.id) {
+                    <label class="check"
+                      ><input
+                        type="checkbox"
+                        [checked]="decision.questionIds.includes(question.id)"
+                        (change)="
+                          associate(
+                            decision,
+                            'questionIds',
+                            question.id,
+                            $any($event.target).checked
+                          )
+                        "
+                      />{{ question.id }} · {{ question.text }}</label
+                    >
+                  }
+                  @if (store.decisions().length > 1) {
+                    <h4>Related decisions</h4>
+                    @for (other of store.decisions(); track other.id) {
+                      @if (other.id !== decision.id) {
+                        <label class="check"
+                          ><input
+                            type="checkbox"
+                            [checked]="decision.relatedDecisionIds.includes(other.id)"
+                            (change)="
+                              associate(
+                                decision,
+                                'relatedDecisionIds',
+                                other.id,
+                                $any($event.target).checked
+                              )
+                            "
+                          />{{ other.id }} · {{ other.title || 'Untitled' }}</label
+                        >
+                      }
+                    }
+                  }
+                </fieldset>
+                <h4>Candidate model locations</h4>
+                @for (location of decision.modelLocations; track $index) {
+                  <div class="toolbar">
+                    <button type="button" (click)="inspectLocation(location)">
+                      Inspect {{ location || '(root)' }}
+                    </button>
+                    <button
+                      type="button"
+                      [disabled]="locked"
+                      (click)="removeLocation(decision, location)"
+                    >
+                      Remove model link
+                    </button>
+                  </div>
+                }
+                <fieldset [disabled]="locked">
+                  <label for="intent-model-location">Candidate pointer or element ID</label>
+                  <input id="intent-model-location" type="text" #location />
+                  <button
+                    type="button"
+                    (click)="
+                      location.value.trim() && linkLocation(decision, location.value.trim());
+                      location.value = ''
+                    "
+                  >
+                    Add model link
+                  </button>
+                </fieldset>
+                <h4>Supporting technical evidence</h4>
+                @for (reference of decision.evidenceReferences; track $index) {
+                  <div class="toolbar">
+                    <button type="button" (click)="inspectEvidence(reference)">
+                      Inspect {{ reference.evidenceId }} · {{ reference.startLine }}–{{
+                        reference.endLine
+                      }}
+                    </button>
+                    <button
+                      type="button"
+                      [disabled]="locked"
+                      (click)="removeEvidence(decision, reference)"
+                    >
+                      Remove evidence link
+                    </button>
+                  </div>
+                }
+                <fieldset [disabled]="locked">
+                  <label for="intent-evidence">Evidence selection</label>
+                  <select
+                    id="intent-evidence"
+                    [value]="selectionId()"
+                    (change)="chooseEvidence($any($event.target).value)"
+                  >
+                    <option value="">Choose evidence</option>
+                    @for (item of context.request.evidence.evidenceSelections; track item.id) {
+                      <option [value]="item.id">{{ item.id }} · {{ item.label }}</option>
+                    }
+                  </select>
+                  <div class="filters">
+                    <label
+                      >First original line
+                      <input
+                        type="number"
+                        min="1"
+                        [value]="firstLine() ?? ''"
+                        (change)="
+                          firstLine.set(
+                            $any($event.target).value === ''
+                              ? null
+                              : $any($event.target).valueAsNumber
+                          )
+                        "
+                    /></label>
+                    <label
+                      >Last original line
+                      <input
+                        type="number"
+                        min="1"
+                        [value]="lastLine() ?? ''"
+                        (change)="
+                          lastLine.set(
+                            $any($event.target).value === ''
+                              ? null
+                              : $any($event.target).valueAsNumber
+                          )
+                        "
+                    /></label>
+                  </div>
+                  <button
+                    type="button"
+                    [disabled]="!selectionId() || firstLine() === null || lastLine() === null"
+                    (click)="linkRange(decision)"
+                  >
+                    Add evidence link
+                  </button>
+                </fieldset>
+              </details>
+              <details>
+                <summary>Session decision history</summary>
+                <ol>
+                  @for (item of store.history(); track item.sequence) {
+                    @if (item.decisionId === decision.id) {
+                      <li>
+                        Revision {{ item.revision }} · {{ item.event }}
+                        @if (item.snapshot) {
+                          · {{ item.snapshot.status }}
+                        }
+                      </li>
+                    }
+                  }
+                </ol>
+              </details>
+            </article>
+          }
+        }
+      </div>
+      @if (inspectedCandidate(); as result) {
+        <article class="decision">
+          <h3>Candidate model context</h3>
+          @if ('error' in result) {
+            <p class="warning">{{ result.error }}</p>
+          } @else {
+            <p>
+              <code>{{ result.target.pointer || '(root)' }}</code>
+            </p>
+            <pre class="scroll-json" tabindex="0" aria-label="Candidate model value">{{
+              rawValue(context.candidate.model, result.target.row.node)
+            }}</pre>
+            @for (trace of candidateTraces(); track trace.index) {
+              <div class="toolbar">
+                <button type="button" (click)="traceEvidence(trace.index)">
+                  Inspect candidate trace {{ trace.index + 1 }} · {{ trace.evidenceId }}
+                </button>
+                @if (selected) {
+                  <button
+                    type="button"
+                    [disabled]="locked"
+                    (click)="traceEvidence(trace.index, selected)"
+                  >
+                    Link trace {{ trace.index + 1 }} as evidence
+                  </button>
+                }
+              </div>
+            }
+          }
+        </article>
+      }
+      @if (inspectedEvidence(); as result) {
+        <article class="decision">
+          <h3>Technical evidence context</h3>
+          @for (error of result.errors; track error) {
+            <p class="warning">{{ error }}</p>
+          }
+          @if (result.evidence; as item) {
+            <p>
+              {{ item.selection.id }} · {{ item.selection.locator.filename }} · lines
+              {{ item.range.start }}–{{ item.range.end }}
+            </p>
+            <code>{{ item.selection.locator.sha256 }}</code>
+            @if (store.reportRevision() !== null && !result.errors.length) {
+              <p>Embedded text verified against the open report.</p>
+              <a
+                routerLink="/analysis"
+                [queryParams]="{
+                  artifactRevision: store.reportRevision(),
+                  start: item.range.start,
+                  end: item.range.end,
+                }"
+                >Open original evidence in Analysis Explorer</a
+              >
+            } @else {
+              <p>
+                Embedded evidence from the original generation request. Live source verification is
+                unavailable.
+              </p>
+            }
+            <div class="toolbar">
+              <button type="button" [disabled]="lineOffset() === 0" (click)="page(-1)">
+                Previous lines
+              </button>
+              <button
+                type="button"
+                [disabled]="item.range.start + lineOffset() + pageSize > item.range.end"
+                (click)="page(1)"
+              >
+                Next lines
+              </button>
+            </div>
+            <div class="raw-preview" tabindex="0" aria-label="Embedded original evidence lines">
+              @for (line of lines(); track line.number) {
+                <div>
+                  <span>{{ line.number }}</span><code>{{ line.text }}</code>
+                </div>
+              }
+            </div>
+          }
+        </article>
+      }
+      <ng-container [ngTemplateOutlet]="scope" />
+      <ng-container [ngTemplateOutlet]="findings" />
+    } @else {
+      <p>Import a Candidate Review Package before recording developer intent.</p>
+    }
+  </section>
+</ng-template>
