@@ -162,6 +162,26 @@ describe('JFramework Studio', () => {
     );
   });
 
+  it('opens reconciliation review and shows an explicit empty import state', async () => {
+    await initialize();
+    await router.navigateByUrl('/ai-workspace');
+    await fixture.whenStable();
+    const finished = navigationFinished();
+    page
+      .querySelector<HTMLAnchorElement>('main a[href="/ai-workspace/reconciliation-review"]')!
+      .click();
+    await finished;
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('Model Reconciliation Review');
+    expect(page.querySelectorAll('main studio-artifact-input input[hidden]')).toHaveLength(2);
+    expect(page.querySelector('main studio-artifact-input')?.textContent).toContain(
+      'No artifact loaded',
+    );
+    expect(page.querySelector('studio-sidebar [aria-current="page"]')?.textContent).toContain(
+      'AI Workspace',
+    );
+  });
+
   it('opens Developer Intent Workspace from the shared navigation', async () => {
     await initialize();
     const finished = navigationFinished();

@@ -1,3 +1,4 @@
+import { ArtifactInput } from '../../../shared/artifact-input';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -37,7 +38,7 @@ const pageSize = 80;
 
 @Component({
   selector: 'studio-reconciliation-workspace',
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [NgTemplateOutlet, RouterLink, ArtifactInput],
   templateUrl: './reconciliation-workspace.html',
   styleUrl: './reconciliation-workspace.scss',
 })
@@ -143,10 +144,7 @@ export class ReconciliationWorkspace {
     this.clearInspector();
   }
 
-  protected selectFile(input: HTMLInputElement): void {
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
+  protected selectFile(file: File): void {
     this.feedback.set('');
     void this.store.importFile(file);
   }

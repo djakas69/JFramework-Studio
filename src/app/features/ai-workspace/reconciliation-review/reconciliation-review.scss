@@ -1,0 +1,61 @@
+@use '../ai-workspace';
+
+.list,
+.inspector,
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
+  min-width: 0;
+}
+.filters,
+.values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.6rem;
+}
+.rows {
+  max-height: 23rem;
+  overflow: auto;
+  margin: 0;
+  list-style: none;
+  padding: 0;
+}
+.rows li + li {
+  margin-top: 0.35rem;
+}
+.rows button {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.scroll-json {
+  max-height: 23rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f3f6f9;
+  padding: 0.65rem;
+  border-radius: 7px;
+}
+.blocking {
+  color: #8e3625;
+}
+label {
+  display: grid;
+  gap: 0.35rem;
+}
+.approval {
+  display: flex;
+}
+input[type='search'] {
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #aebfce;
+  border-radius: 7px;
+}
+.entry {
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--line);
+}

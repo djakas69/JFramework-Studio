@@ -27,13 +27,12 @@
   @case ('Input') {
     <section class="panel">
       <h2>Candidate Review Package</h2>
-      <label for="intent-input">Import Candidate Review Package JSON</label>
-      <input
-        id="intent-input"
-        #input
-        type="file"
-        accept=".json,application/json"
-        (change)="selectFile(input)"
+      <studio-artifact-input
+        inputId="intent-input"
+        label="Import Candidate Review Package JSON"
+        [filename]="context?.artifact?.filename ?? ''"
+        [failed]="!!store.error() && !context"
+        (selected)="selectFile($event)"
       />
       <div class="toolbar">
         <button

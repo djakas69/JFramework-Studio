@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.12.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection, controlled editing, revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model candidate review, developer intent, and reconciliation request preparation.
+JFramework Studio v0.13.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection, controlled editing, revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model candidate review, developer intent, and reconciliation preparation and review.
 
 ## Prerequisites
 
@@ -75,6 +75,14 @@ The package records explicit developer intent for later reconciliation. The orig
 3. In **Request Preview**, enter any additional instructions and prepare the request. Approve the exact artifact in **Review and Export** to enable full JSON copy and local download.
 
 The resulting request defines what an external agent may reconcile and keeps candidate review separate from model approval. Preparation stays local. [Reconciliation design](MODEL_RECONCILIATION_DESIGN.md) · [Request format](MODEL_RECONCILIATION_REQUEST_FORMAT.md) · [Response contract](MODEL_RECONCILIATION_RESPONSE_FORMAT.md)
+
+## Review a reconciliation response
+
+1. In **AI Workspace → Model Reconciliation Review**, import the version 0.1 request and response or use the approved session request.
+2. Compare the original and reconciled models, inspect traceability and unresolved issues, and assess individual decision results and verification scenarios.
+3. Accept the candidate for further development, prepare the package, and approve the exact exports to download candidate JSON and the complete review.
+
+The comparison verifies structural changes and trace coverage. Semantic review remains a developer decision. The active working revision is independent of the reconciled candidate. [Review design and comparison rules](MODEL_RECONCILIATION_REVIEW_DESIGN.md) · [Review package format](MODEL_RECONCILIATION_REVIEW_PACKAGE_FORMAT.md)
 
 ## Build
 

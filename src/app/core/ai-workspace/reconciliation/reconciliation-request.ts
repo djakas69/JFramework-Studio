@@ -81,20 +81,29 @@ export interface PreparedReconciliation {
   readonly blob: Blob;
 }
 
-export async function buildReconciliationRequest(
-  input: ReconciliationInput,
+export async function reconciliationRequestId(
+  originalIntentSha256: string,
   configuration: ReconciliationConfiguration,
-): Promise<PreparedReconciliation> {
+): Promise<string> {
   const versions = reconciliationVersions;
   const identity = [
-    input.artifact.sha256,
+    originalIntentSha256,
     versions.request,
     versions.instructions,
     versions.response,
     reconciliationTask.type,
     configuration.additionalInstructions,
   ];
-  const requestId = 'MRR-' + (await sha256(new TextEncoder().encode(JSON.stringify(identity))));
+  return 'MRR-' + (await sha256(new TextEncoder().encode(JSON.stringify(identity))));
+}
+
+export function reconciliationManifest(
+  input: ReconciliationInput,
+  configuration: ReconciliationConfiguration,
+  requestId: string,
+  originalIntent = { sha256: input.artifact.sha256, byteSize: input.artifact.byteSize },
+) {
+  const versions = reconciliationVersions;
   const instructions = reconciliationInstructions(configuration);
   const scope = input.context.request.evidence.featureScope;
   const decisions = input.decisions.map((item, index) => ({
@@ -111,7 +120,7 @@ export async function buildReconciliationRequest(
       decisionPointer,
     }));
   const approvedById = new Map(approvedDecisions.map((item) => [item.decisionId, item]));
-  const manifest = {
+  return {
     requestType: 'jframework-model-reconciliation-request',
     formatVersion: versions.request,
     requestId,
@@ -121,8 +130,8 @@ export async function buildReconciliationRequest(
     sourceIntentPackage: {
       packageId: input.packageId,
       formatVersion: '0.1',
-      byteSize: input.artifact.byteSize,
-      originalBytesSha256: input.artifact.sha256,
+      byteSize: originalIntent.byteSize,
+      originalBytesSha256: originalIntent.sha256,
       digestBasis: 'Exact imported or approved session Developer Intent Package bytes.',
     },
     feature: { identifier: scope.identifier, name: scope.name },
@@ -193,10 +202,18 @@ export async function buildReconciliationRequest(
     responseContract: reconciliationResponseContract,
     limitations: reconciliationLimitations,
   };
+}
+
+export async function buildReconciliationRequest(
+  input: ReconciliationInput,
+  configuration: ReconciliationConfiguration,
+): Promise<PreparedReconciliation> {
+  const requestId = await reconciliationRequestId(input.artifact.sha256, configuration);
+  const manifest = reconciliationManifest(input, configuration, requestId);
   const json =
     JSON.stringify(manifest, null, 2).slice(0, -2) +
     `,\n  "intentPackage": ${input.artifact.text.trim()}\n}\n`;
-  const base = scope.identifier
+  const base = manifest.feature.identifier
     .trim()
     .replace(/[^a-z0-9._-]+/gi, '-')
     .slice(0, 80)
@@ -207,9 +224,9 @@ export async function buildReconciliationRequest(
       : base;
   return Object.freeze({
     requestId,
-    instructions,
+    instructions: manifest.instructions,
     json,
     blob: new Blob([json], { type: 'application/json' }),
-    filename: `${safe}.model-reconciliation-request.v${versions.request}.json`,
+    filename: `${safe}.model-reconciliation-request.v${reconciliationVersions.request}.json`,
   });
 }

@@ -13,9 +13,9 @@ export interface CandidateInspection {
   readonly offsetsByIdentifier: ReadonlyMap<string, ReadonlySet<number>>;
 }
 
-export function inspectCandidate(artifact: JsonArtifact): CandidateInspection {
+export function inspectCandidate(artifact: JsonArtifact, key = 'candidateModel'): CandidateInspection {
   const root = parseTree(artifact.text);
-  const candidate = root && findNodeAtLocation(root, ['candidateModel']);
+  const candidate = root && findNodeAtLocation(root, [key]);
   if (!candidate || candidate.type !== 'object')
     throw new Error('Candidate Model must be a JSON object.');
   const text = artifact.text.slice(candidate.offset, candidate.offset + candidate.length);

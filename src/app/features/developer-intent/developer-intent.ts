@@ -1,3 +1,4 @@
+import { ArtifactInput } from '../../shared/artifact-input';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
@@ -51,7 +52,7 @@ const pageSize = 80;
 
 @Component({
   selector: 'studio-developer-intent',
-  imports: [NgTemplateOutlet, RouterLink, ModelTree],
+  imports: [NgTemplateOutlet, RouterLink, ModelTree, ArtifactInput],
   templateUrl: './developer-intent.html',
   styleUrl: './developer-intent.scss',
 })
@@ -186,11 +187,8 @@ export class DeveloperIntent {
     this.clearMessages();
   }
 
-  protected selectFile(input: HTMLInputElement): void {
-    const file = input.files?.[0];
-    input.value = '';
-    if (file && this.confirmDiscard('replace'))
-      void this.import(() => this.store.importFile(file, true));
+  protected selectFile(file: File): void {
+    if (this.confirmDiscard('replace')) void this.import(() => this.store.importFile(file, true));
   }
 
   protected useSession(): void {
