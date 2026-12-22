@@ -99,7 +99,9 @@ export function validateCandidate(
         'Prepared reference update does not resolve uniquely to the original target occurrence.';
     } else if (
       current?.resolution === 'unresolved' &&
-      (previous.resolution !== 'unresolved' || previous.identifier !== current.identifier)
+      (previous.resolution !== 'unresolved' ||
+        previous.identifier !== current.identifier ||
+        previous.note !== current.note)
     ) {
       message = 'Newly unresolved reference.';
     } else if (
@@ -119,7 +121,9 @@ export function validateCandidate(
       previous.scope &&
       (!current?.scope ||
         current.scope.context !== previous.scope.context ||
-        current.scope.category !== previous.scope.category)
+        current.scope.category !== previous.scope.category ||
+        current.scope.revision !== previous.scope.revision ||
+        current.locator !== previous.locator)
     ) {
       message = 'Reference declaration would lose or change its supported scope.';
     }

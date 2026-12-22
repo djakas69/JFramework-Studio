@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.13.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection, controlled editing, revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model candidate review, developer intent, and reconciliation preparation and review.
+JFramework Studio v0.14.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection and revision history, controlled editing and adoption, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
 
 ## Prerequisites
 
@@ -83,6 +83,15 @@ The resulting request defines what an external agent may reconcile and keeps can
 3. Accept the candidate for further development, prepare the package, and approve the exact exports to download candidate JSON and the complete review.
 
 The comparison verifies structural changes and trace coverage. Semantic review remains a developer decision. The active working revision is independent of the reconciled candidate. [Review design and comparison rules](MODEL_RECONCILIATION_REVIEW_DESIGN.md) · [Review package format](MODEL_RECONCILIATION_REVIEW_PACKAGE_FORMAT.md)
+
+## Adopt a reconciled working model
+
+1. In **AI Workspace → Model Adoption Workspace**, import a version 0.1 reconciliation review package or use the approved session export. Every operative decision must have an Accepted developer assessment.
+2. Prepare and inspect the adoption proposal, including its comparison with any eligible active model. Review the unresolved context.
+3. Acknowledge outstanding issues and authorize the exact adoption. If replacing a working model, authorize replacement separately. **Adopt as working model** publishes the candidate in revision history.
+4. Open **Export** to prepare and approve the exact adopted model and complete adoption package downloads.
+
+The adopted JSON retains its candidate status. Working adoption preserves provenance and leaves final model approval and implementation readiness unestablished. [Adoption design](MODEL_ADOPTION_DESIGN.md) · [Adoption package format](MODEL_ADOPTION_PACKAGE_FORMAT.md)
 
 ## Build
 

@@ -1,30 +1,44 @@
-import { textValue, type LoadedModel } from './json-model';
+import { declaredRevision, entries, textValue, type LoadedModel } from './json-model';
 import {
   indexElements,
   type ElementContext,
   type IdentityDiagnostic,
   type ModelElement,
 } from './element-index';
-import { jsonPath, locationSegments, schemaPath, walkModel, type JsonRow } from './model-location';
+import {
+  jsonPath,
+  jsonPointer,
+  locationSegments,
+  schemaPath,
+  walkModel,
+  type JsonRow,
+} from './model-location';
 import { referenceRule, type ReferenceKind } from './reference-rules';
 
 export type Resolution = 'resolved' | 'unresolved' | 'ambiguous' | 'external' | 'unsupported';
 
 export interface ReferenceScope {
-  readonly category: string;
+  readonly category: string | readonly string[];
   readonly context: ElementContext;
+  readonly revision?: number;
 }
 
 export function resolveScopedReference(elements: readonly ModelElement[], scope: ReferenceScope) {
-  const candidates = elements.filter(
-    (element) => element.category === scope.category && element.context === scope.context,
+  const categories = typeof scope.category === 'string' ? [scope.category] : scope.category;
+  const matches = elements.filter(
+    (element) => categories.includes(element.category) && element.context === scope.context,
   );
+  const candidates =
+    scope.revision === undefined
+      ? matches
+      : matches.filter((element) => element.revision === scope.revision);
   const resolution =
     candidates.length === 1 ? 'resolved' : candidates.length ? 'ambiguous' : 'unresolved';
   return {
     candidates,
     resolution,
     target: resolution === 'resolved' ? candidates[0] : undefined,
+    revisionMismatch: matches.length > 0 && candidates.length === 0,
   } as const;
 }
 
@@ -35,6 +49,7 @@ export interface ModelReference {
   readonly identifier: string | undefined;
   readonly kind: ReferenceKind;
   readonly scope?: ReferenceScope;
+  readonly locator?: 'pointer';
   readonly resolution: Resolution;
   readonly sources: readonly ModelElement[];
   readonly target: ModelElement | undefined;
@@ -69,6 +84,8 @@ export function buildSemanticIndex(model: LoadedModel): SemanticIndex {
   const incomingByIdentity = new Map<number, ModelReference[]>();
   const owners = new Map<JsonRow, number>();
   const arrayItems = new Map<JsonRow, JsonRow[]>();
+  const rowsByOffset = new Map(rows.map((row) => [row.node.offset, row]));
+  let elementsByPointer: Map<string, ModelElement[]> | undefined;
 
   for (const row of rows) {
     if (row.parent?.node.type === 'array') {
@@ -80,6 +97,21 @@ export function buildSemanticIndex(model: LoadedModel): SemanticIndex {
       ? row.node.offset
       : row.parent && owners.get(row.parent);
     if (owner !== null && owner !== undefined) owners.set(row, owner);
+  }
+
+  function pointerTargets(pointer: string): readonly ModelElement[] {
+    if (!elementsByPointer) {
+      elementsByPointer = new Map();
+      for (const [row, owner] of owners) {
+        const path = jsonPointer(row);
+        const candidates = elementsByPointer.get(path) ?? [];
+        for (const element of byObject.get(owner)!) {
+          if (!candidates.includes(element)) candidates.push(element);
+        }
+        elementsByPointer.set(path, candidates);
+      }
+    }
+    return elementsByPointer.get(pointer) ?? [];
   }
 
   for (const row of rows) {
@@ -96,8 +128,14 @@ export function buildSemanticIndex(model: LoadedModel): SemanticIndex {
       legacy || (sources.length > 0 && sources.every((element) => element.context === 'historical'))
         ? 'historical'
         : 'current';
-    const allowsArray = rule.kind !== 'semantic' || rule.semantic.shape === 'array';
+    const shape = rule.kind === 'semantic' ? rule.semantic.shape : undefined;
+    const allowsArray = !shape || shape === 'array';
     const values = row.node.type === 'array' && allowsArray ? (arrayItems.get(row) ?? []) : [row];
+    const decisionIds =
+      shape === 'governing-decision'
+        ? [...entries(row.node)].filter(({ key }) => key === 'decisionId')
+        : [];
+    if (decisionIds.length === 1) values[0] = rowsByOffset.get(decisionIds[0]!.node.offset)!;
 
     for (const value of values) {
       const identifier = textValue(value.node);
@@ -105,23 +143,48 @@ export function buildSemanticIndex(model: LoadedModel): SemanticIndex {
       let candidates: readonly ModelElement[] = [];
       let note: string | undefined;
       let scope: ReferenceScope | undefined;
+      let locator: ModelReference['locator'];
       if (rule.kind === 'semantic') {
+        const revision = shape === 'governing-decision' ? declaredRevision(row.node) : undefined;
+        const pointer = rule.semantic.allowsPointer && identifier?.startsWith('/');
         const supported =
           identifier !== undefined &&
-          (rule.semantic.shape === 'array' ? row.node.type === 'array' : value === row);
+          (shape === 'governing-decision'
+            ? decisionIds.length === 1 && revision !== undefined
+            : shape !== 'array' || row.node.type === 'array');
         if (!supported) {
           note =
-            rule.semantic.shape === 'array'
-              ? 'Expected an array of non-blank identifier strings.'
-              : 'Expected a non-blank identifier string.';
+            shape === 'governing-decision'
+              ? 'Expected one non-blank decisionId and one positive integer revision in governingDecision.'
+              : shape === 'array'
+                ? 'Expected an array of non-blank reference strings.'
+                : 'Expected a non-blank identifier string.';
+        } else if (pointer && /~(?:[^01]|$)/.test(identifier)) {
+          note = 'JSON Pointer has an invalid escape.';
         } else {
-          scope = { category: rule.semantic.category, context };
-          ({ candidates, resolution } = resolveScopedReference(
-            byIdentifier.get(identifier) ?? [],
-            scope,
-          ));
-          if (resolution !== 'resolved')
-            note = `Target scope: ${context} ${rule.semantic.category}.`;
+          scope = { category: rule.semantic.category, context, revision };
+          if (pointer) locator = 'pointer';
+          const targets = pointer
+            ? pointerTargets(
+                legacy && !/^\/legacyModel(?:\/|$)/.test(identifier)
+                  ? '/legacyModel' + identifier
+                  : identifier,
+              )
+            : (byIdentifier.get(identifier) ?? []);
+          const binding = resolveScopedReference(targets, scope);
+          ({ candidates, resolution } = binding);
+          if (binding.revisionMismatch) {
+            const available = targets
+              .filter(
+                (element) =>
+                  element.category === 'Developer decision' && element.context === context,
+              )
+              .map((element) => element.revision ?? 'missing or malformed');
+            note = `Decision revision mismatch. Expected revision ${revision}. Available revisions: ${[...new Set(available)].join(', ')}.`;
+          } else if (resolution !== 'resolved') {
+            const categories = [rule.semantic.category].flat().join(', ');
+            note = `Target scope: ${context} ${categories}${revision === undefined ? '' : `, revision ${revision}`}.`;
+          }
         }
       } else if (rule.kind === 'external-resource') {
         if (identifier !== undefined && isWebUrl(identifier)) resolution = 'external';
@@ -133,10 +196,12 @@ export function buildSemanticIndex(model: LoadedModel): SemanticIndex {
       const reference: ModelReference = {
         offset: value.node.offset,
         sourcePath: jsonPath(value),
-        property: row.key,
+        property:
+          typeof value.key === 'string' && shape === 'governing-decision' ? value.key : row.key,
         identifier,
         kind: rule.kind,
         scope,
+        locator,
         resolution,
         sources,
         target,

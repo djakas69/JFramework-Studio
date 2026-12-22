@@ -122,6 +122,19 @@ export function analyzeChange(
       element: focus,
     });
   }
+  if (
+    proposal.type === 'remove' &&
+    index.references.some(
+      (reference) => reference.locator === 'pointer' && reference.scope?.context === focus.context,
+    )
+  ) {
+    review.push({
+      rule: 'Positional model locations',
+      explanation:
+        'Removing an element can shift JSON Pointer targets. Review affected model locations before approving an edit.',
+      element: focus,
+    });
+  }
   if (!verification.length) {
     review.push({
       rule: 'Verification coverage unknown',

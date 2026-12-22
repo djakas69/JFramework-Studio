@@ -1,9 +1,11 @@
 import { Component } from '@angular/core';
+import { version } from '../../../../package.json';
 
 @Component({
   selector: 'studio-footer',
   template: `<footer>
-    <strong>JFramework Studio</strong><span>Understand. Model. Transform. Evolve.</span>
+    <strong>JFramework Studio · v{{ version }}</strong>
+    <span>Understand. Model. Transform. Evolve.</span>
   </footer>`,
   styles: `
     footer {
@@ -22,4 +24,6 @@ import { Component } from '@angular/core';
     }
   `,
 })
-export class Footer {}
+export class Footer {
+  protected readonly version = version;
+}

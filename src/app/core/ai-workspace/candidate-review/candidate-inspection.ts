@@ -1,7 +1,12 @@
 import { findNodeAtLocation, parseTree } from 'jsonc-parser';
 import { entries, type LoadedModel } from '../../model/json-model';
 import { inspectModel } from '../../model/model-import';
-import { locationSegments, walkModel, type JsonRow } from '../../model/model-location';
+import {
+  jsonPointer as candidatePointer,
+  locationSegments,
+  walkModel,
+  type JsonRow,
+} from '../../model/model-location';
 import { buildSemanticIndex, type SemanticIndex } from '../../model/semantic-index';
 import type { JsonArtifact } from '../artifact-json';
 
@@ -13,7 +18,10 @@ export interface CandidateInspection {
   readonly offsetsByIdentifier: ReadonlyMap<string, ReadonlySet<number>>;
 }
 
-export function inspectCandidate(artifact: JsonArtifact, key = 'candidateModel'): CandidateInspection {
+export function inspectCandidate(
+  artifact: JsonArtifact,
+  key = 'candidateModel',
+): CandidateInspection {
   const root = parseTree(artifact.text);
   const candidate = root && findNodeAtLocation(root, [key]);
   if (!candidate || candidate.type !== 'object')
@@ -62,11 +70,7 @@ export interface CandidateTarget {
   readonly identifiers: readonly string[];
 }
 
-export function candidatePointer(row: JsonRow): string {
-  return locationSegments(row)
-    .map((segment) => '/' + String(segment).replaceAll('~', '~0').replaceAll('/', '~1'))
-    .join('');
-}
+export { candidatePointer };
 
 type LocationResult = { readonly target: CandidateTarget } | { readonly error: string };
 

@@ -1,4 +1,5 @@
 import { createHash, webcrypto } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
@@ -8,6 +9,8 @@ import { appConfig } from './app.config';
 import { ModelStore } from './core/model/model-store';
 import { AnalysisStore } from './core/analysis/analysis-store';
 import { EvidencePackageStore } from './core/evidence-package/evidence-package-store';
+import { AdoptionStore } from './core/ai-workspace/adoption/adoption-store';
+import { version } from '../../package.json';
 
 describe('JFramework Studio', () => {
   let fixture: ComponentFixture<App>;
@@ -61,6 +64,117 @@ describe('JFramework Studio', () => {
     expect(router.url).toBe('/');
     expect(page.querySelector('main h1')?.textContent).toBe('JFramework Studio');
     expect(page.querySelector('nav [aria-current="page"]')?.textContent).toContain('Home');
+  });
+
+  it('displays the package version in the shared footer across workspaces', async () => {
+    await initialize();
+    expect(page.querySelector('footer strong')?.textContent).toBe(
+      `JFramework Studio · v${version}`,
+    );
+    await router.navigateByUrl('/ai-workspace/adoption');
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toContain('Model Adoption');
+    expect(page.querySelector('footer strong')?.textContent).toBe(
+      `JFramework Studio · v${version}`,
+    );
+  });
+
+  it('validates the original FEAT-001 bytes and navigates its adopted relationships without changing the revision', async () => {
+    vi.stubGlobal('crypto', webcrypto);
+    await initialize();
+    const adoption = TestBed.inject(AdoptionStore);
+    const reviewName = 'FEAT-001.model-reconciliation-review.v0.1.json';
+    const review = readFileSync('MVP/13/' + reviewName, 'utf8');
+    const candidate = readFileSync('MVP/13/FEAT-001.reconciled-candidate-model.json', 'utf8');
+    expect(Buffer.byteLength(review)).toBe(343238);
+    expect(createHash('sha256').update(review).digest('hex')).toBe(
+      'e2dbe486f62d4d5001447b9406b68a436e15eba2e68ddecaf7841b45ce384677',
+    );
+    expect(Buffer.byteLength(candidate)).toBe(26425);
+    expect(createHash('sha256').update(candidate).digest('hex')).toBe(
+      '7ebd0128ce412154f023b70a822d8f5cdc484fdb70fa963693d65af9cfaf7467',
+    );
+    const altered = review.replace(/("originalResponse": \{)(\r?\n)/, '$1 $2');
+    expect(altered).not.toBe(review);
+    expect(await adoption.importFile(new File([altered], reviewName))).toBe(false);
+    expect(adoption.input()).toMatchObject({
+      kind: 'failed',
+      message: expect.stringMatching(/original.*bytes|checksum/i),
+    });
+    expect(await adoption.importFile(new File([review], reviewName))).toBe(true);
+    expect(await adoption.prepare()).toBe(true);
+    adoption.acknowledgeIssues(true);
+    adoption.authorizeAdoption(true);
+    expect(adoption.adopt()).toBe(true);
+    const record = adoption.models.activeAdoption();
+    expect(record?.resulting.revisionId).toBe(1);
+
+    await router.navigateByUrl('/dependencies');
+    await fixture.whenStable();
+    const input = page.querySelector<HTMLInputElement>('main input[type=search]')!;
+    input.value = 'TEST-005';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    const outgoing = page.querySelector('[aria-labelledby="outgoing-title"]')!;
+    expect(outgoing.textContent).toContain('BR-002');
+    expect(outgoing.textContent).toMatch(/DI-001\s*· revision 13/);
+
+    const navigate = async (target: string) => {
+      const finished = navigationFinished();
+      const link = [...page.querySelectorAll<HTMLAnchorElement>('main nav a')].find(
+        (item) => item.pathname === target,
+      )!;
+      link.click();
+      await finished;
+      await fixture.whenStable();
+    };
+    const graphButton = (text: string) =>
+      [...page.querySelectorAll<HTMLButtonElement>('.graph-list button')].find((button) =>
+        button.textContent.trim().startsWith(text),
+      )!;
+    await navigate('/dependencies/graph');
+    expect(page.querySelector('#graph-title')?.textContent).toBe('TEST-005');
+    page.querySelector<HTMLDetailsElement>('.graph-list')!.open = true;
+    for (const [id, label] of [
+      ['BR-002', 'Business rule'],
+      ['DI-001', 'Developer decision'],
+    ]) {
+      graphButton('TEST-005 → ' + id).click();
+      await fixture.whenStable();
+      const details = page.querySelector('[aria-labelledby="selection-title"]')!;
+      expect(details.textContent).toContain(id);
+      if (id === 'DI-001') expect(details.textContent).toContain('revision 13');
+      graphButton(id).click();
+      await fixture.whenStable();
+      expect(details.textContent).toContain(label);
+    }
+
+    graphButton('BR-002').click();
+    await fixture.whenStable();
+    await navigate('/dependencies/impact');
+    const select = [...page.querySelectorAll<HTMLSelectElement>('main select')].find((item) =>
+      item.querySelector('option[value="remove"]'),
+    )!;
+    select.value = 'remove';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('main button[type=submit]')!.click();
+    await fixture.whenStable();
+    const verification = [...page.querySelectorAll<HTMLButtonElement>('main button')].find(
+      (button) => button.textContent.trim() === 'Verification',
+    )!;
+    verification.click();
+    await fixture.whenStable();
+    const results = page.querySelector('[aria-labelledby="results-title"]')!;
+    expect(results.textContent).toContain('TEST-005');
+    expect(results.textContent).toContain('TEST-006');
+    expect(results.textContent).toContain('No recognized verified outcome');
+    expect(adoption.models.activeAdoption()).toBe(record);
+    expect(adoption.models.model()?.text).toBe(candidate);
+    expect(adoption.prepareExport()).toBe(true);
+    expect(adoption.approvedDownloads()).toBeNull();
+    adoption.approveExport(true);
+    expect(await adoption.approvedDownloads()!.model.blob.text()).toBe(candidate);
   });
 
   it('collapses, expands and navigates through the sidebar', async () => {

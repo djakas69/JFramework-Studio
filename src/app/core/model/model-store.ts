@@ -2,6 +2,13 @@ import { Injectable, computed, signal } from '@angular/core';
 import type { LoadedModel, ModelFile, ModelIssue } from './json-model';
 import { inspectModel } from './model-import';
 import type { RevisionChange, RevisionSnapshot } from './model-revision';
+import {
+  replacementBlocker,
+  sameAdoptionBase,
+  type AdoptionAuthorization,
+  type AdoptionBase,
+  type ModelAdoptionRecord,
+} from './model-adoption';
 
 type ImportStatus =
   | { readonly kind: 'idle' }
@@ -36,13 +43,32 @@ export class ModelStore {
   readonly original = computed(() => this.state().history[0]?.model ?? null);
   readonly history = computed(() => this.state().history.map(({ model, ...revision }) => revision));
   readonly activeId = computed(() => this.state().active);
+  readonly activeAdoption = computed(() => {
+    const state = this.state();
+    return state.history.find((entry) => entry.id === state.active)?.adoption ?? null;
+  });
+  readonly adoptionBase = computed<AdoptionBase>(() => {
+    const state = this.state();
+    return Object.freeze({
+      model: state.model,
+      revisionId: state.active,
+      epoch: state.revision,
+      generation: this.request,
+      nextRevision: state.history.length + 1,
+      reading: state.status.kind === 'reading',
+    });
+  });
   readonly canUndo = computed(() => (this.activeId() ?? 0) > 1 && this.status().kind !== 'reading');
   readonly canRedo = computed(
     () => this.state().redo.length > 0 && this.status().kind !== 'reading',
   );
   readonly hasUnexportedChanges = computed(() => {
     const state = this.state();
-    return state.active !== null && state.active > 1 && !state.exported.includes(state.active);
+    return (
+      state.active !== null &&
+      (state.active > 1 || !!state.history.find((entry) => entry.id === state.active)?.adoption) &&
+      !state.exported.includes(state.active)
+    );
   });
 
   async importFile(file: File, discardUnexported = false): Promise<boolean> {
@@ -116,6 +142,70 @@ export class ModelStore {
       redo: [],
     });
     return true;
+  }
+
+  adoptReviewedCandidate(authorization: AdoptionAuthorization): ModelAdoptionRecord | null {
+    const { proposal, outstandingIssuesAcknowledged, replacementAuthorized, adoptionAuthorized } =
+      authorization;
+    const { input, base, previous } = proposal;
+    const current = this.adoptionBase();
+    const active = this.activeAdoption();
+    if (
+      !outstandingIssuesAcknowledged ||
+      !adoptionAuthorized ||
+      (current.model !== null && !replacementAuthorized) ||
+      !sameAdoptionBase(base, current) ||
+      input.blockers.length ||
+      replacementBlocker(current.model, input.feature) ||
+      (active?.review.sha256 === input.artifact.sha256 &&
+        active.resulting.originalBytesSha256 === input.candidateSha256)
+    )
+      return null;
+
+    const state = this.state();
+    const model = input.candidate;
+    const id = current.nextRevision;
+    const timestamp = new Date().toISOString();
+    const adoption: ModelAdoptionRecord = Object.freeze({
+      id: proposal.id,
+      feature: input.feature,
+      safeFeature: input.safe,
+      reviewPackageId: input.packageId,
+      review: input.artifact,
+      previous,
+      resulting: Object.freeze({
+        revisionId: id,
+        filename: model.file.name,
+        originalBytesSha256: input.candidateSha256,
+        byteSize: model.file.size,
+      }),
+      authorization: Object.freeze({
+        outstandingIssuesAcknowledged: true,
+        replacementAuthorized: !!current.model && replacementAuthorized,
+        adoptionAuthorized: true,
+      }),
+      validationFindings: Object.freeze(
+        input.analysis.findings.map((item) => Object.freeze({ ...item })),
+      ),
+      timestamp,
+    });
+    const entry: RevisionSnapshot = Object.freeze({
+      id,
+      parent: state.active,
+      timestamp,
+      model,
+      adoption,
+    });
+    this.state.set({
+      ...state,
+      revision: ++this.request,
+      model,
+      active: id,
+      status: { kind: 'ready', file: model.file },
+      history: [...state.history, entry],
+      redo: [],
+    });
+    return adoption;
   }
 
   undo(): boolean {

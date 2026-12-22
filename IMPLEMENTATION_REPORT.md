@@ -1,5 +1,59 @@
 # JFramework Studio implementation report
 
+## MVP 14 · Controlled Model Adoption
+
+Version 0.14.0 adds Model Adoption to AI Workspace. Studio accepts a review package file or the current session’s explicitly approved review export, verifies artifact identities, and independently recalculates reconciliation findings. Developers prepare a revision-bound proposal, acknowledge outstanding issues, authorize adoption and commit it to the Model Store. Replacing an eligible working model requires separate authorization. The adopted revision retains the exact candidate JSON and an immutable adoption record. Undo and redo keep the adoption provenance associated with its revision. Adoption leaves final model approval, implementation readiness, production readiness and functional verification execution unestablished.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed |
+| `npm test -- --watch=false` | 220 tests passed across 15 files, including all 207 baseline tests and 13 new adoption tests |
+| Chrome on Windows | MAD-001 through MAD-018 passed against the final production build using SHA-256-matched FEAT-001 artifacts |
+
+| Acceptance | Observed result |
+| --- | --- |
+| MAD-001 through MAD-005 | Verified the review and candidate identities and inspected the provenance chain. Retained DI-001 revision 13 and DI-002 revision 17, seven open questions, six Open and one Deferred original evidence requests, and four original plus three added verification scenarios. Scenario assessments did not establish execution. |
+| MAD-006 through MAD-008 | Rejected corrupt and inconsistent packages and blocked adoption when a governing decision needed correction. Import, inspection and proposal preparation left the working model and history unchanged. |
+| MAD-009 and MAD-010 | Required explicit authorization to create revision 1 in an empty Model Store. Used the adopted model in Model Explorer, Reference Explorer, Dependency Graph and Change Impact Analysis. |
+| MAD-011 through MAD-015 | Previewed an eligible replacement and required replacement authorization to create revision 2. Blocked unrelated replacement, invalidated stale authorizations after an active model or input change, and prevented duplicate adoption. Undo restored the previous working model and redo restored the adopted revision and its provenance. |
+| MAD-016 | Separately approved and downloaded the 26,425-byte working model and 351,613-byte adoption package. Reopened both and verified candidate bytes, review provenance and outstanding context. Repeated preparation produced identical bytes and identifiers. |
+| MAD-017 and MAD-018 | All six reference and supporting files matched their original bytes after testing. Verified local review and export preparation with networking disabled and checked all seven tabs at 1440, 390 and 320 px. |
+
+The supplied checkout had line-ending differences in three files. The review was 347,461 bytes instead of 343,238, the standalone candidate was 27,146 bytes instead of 26,425, and the request was 202,196 bytes instead of 202,029. The response was already byte-exact. Chrome used temporary copies that matched the declared review and candidate SHA-256 digests and the review’s embedded request identity. Studio validates the bytes it receives and rejects the altered review because its embedded artifacts fail checksum validation. The original files were left untouched.
+
+An active model with a declared feature ID must match the candidate’s feature ID to qualify for replacement. For the legacy FEAT-001 working model, which lacks an ID, eligibility requires both the exact declared feature name and the exact source baseline checksum. The complete adoption package carries the review context needed to resolve envelope-specific references in the standalone model. Session history and adoption records use the existing in-memory Model Store.
+
+The implementation adds the adoption validator, session store, export and lazy Angular workspace. It integrates with Model Store and Revision History, shares the existing review manifest and comparison logic, and updates routing, documentation and version manifests. Adoption tests extend `reconciliation-review.spec.ts` with package, lifecycle and rendered interaction coverage.
+
+[Model adoption design](MODEL_ADOPTION_DESIGN.md) · [Adoption package format](MODEL_ADOPTION_PACKAGE_FORMAT.md)
+
+### MVP 14 final stabilization
+
+| Item | Root cause and correction |
+| --- | --- |
+| BUG-001 · FEAT-001 references | The shared semantic index recognized legacy fields and collections only. It now classifies verification scenarios and developer decisions and resolves the declared basis, governing decision, rule source, decision target, model location, related decision and scope change links. Governing links require the exact decision revision. Reference Explorer, Dependency Graph and Change Impact Analysis use the same results. Controlled Model Editing protects the decision records and governing links and revalidates positional targets before committing an edit. |
+| IMP-001 · Studio version | The shared footer contained only static text. It now reads `package.json` through the application build and displays **JFramework Studio · v0.14.0** across workspaces. |
+| IMP-002 · Artifact integrity | With Windows Git line-ending conversion enabled and no repository exceptions, both checkout conversion and earlier index normalization could change checksum-bound bytes. Explicit `-text` entries cover the named FEAT-001 files in MVP 10–14. Ordinary source files keep their normal Git line-ending behavior. Studio’s import validation remains byte-based. |
+
+The production build passed. All 228 automated tests passed across 15 files. Eight new tests cover the original FEAT-001 artifacts, incoming and outgoing links, exact decision revisions, missing and ambiguous targets, malformed declarations, evidence and provenance exclusions, historical context, cycle traversal, safe editing, rendered graph and impact navigation, and the footer.
+
+Chrome imported the original review and rejected a copy with one space inserted in the embedded reconciliation response. After adoption, Reference Explorer showed 40 indexed elements, 20 recognized and resolved references, and zero unresolved or ambiguous references. Dependency Graph exposed TEST-005 → BR-002 and TEST-005 → DI-001 revision 13. Change Impact listed TEST-005 and TEST-006 as verification candidates without establishing execution. Chrome also checked exact exports, authorized adoption as R1 and replacement as R2, Undo and Redo, and the shared footer at 1440, 390 and 320 px.
+
+| Reference artifact | Exact bytes and SHA-256 | Git index and working copy |
+| --- | --- | --- |
+| MVP 13 reconciliation review | 343,238 · `e2dbe486f62d4d5001447b9406b68a436e15eba2e68ddecaf7841b45ce384677` | Working copy matches. Index holds 340,867 bytes with SHA-256 `d1ff2f87e3ff534db852fdf792547952cf9c0f22116a627da74da0cc360c580d`. |
+| MVP 13 reconciled candidate | 26,425 · `7ebd0128ce412154f023b70a822d8f5cdc484fdb70fa963693d65af9cfaf7467` | Index matches. Restored the working copy directly from that verified blob. The downloaded working model matches the same SHA-256. |
+| MVP 12 and 13 reconciliation request | 202,029 · `48fb2b3e4045a28fd68fd684004aaa74b9e0b6a6863e98a8d88f2cd6e9c0fe3f` | MVP 12 working copy matches. Both index copies contain 199,658 bytes with SHA-256 `7ceebb0aa889016e0f58bb6947aeb807e415f3e4c7548bb3b80846453d5912b8`. The MVP 13 working copy has 202,196 bytes and also differs. |
+| MVP 13 reconciliation response | 38,424 · `e5bdd443b1a6725f85bd5f3c725a37e1bfcdab08a66ccf00eb00d1b2c067a531` | Index and working copy both match. |
+
+Earlier cross-checks against the downstream package identities show that the two MVP 10 index blobs match their declared hashes, while the Windows checkout copies differ. The exact MVP 11 standalone candidate, candidate review and developer intent working copies match their downstream declarations, while their index blobs differ. Those files were preserved. To restore an affected index entry, use an original export or a retained copy that matches its authoritative size and SHA-256. Copy that file as bytes to the named path, verify the on-disk digest, then stage that path with the new attributes and verify its indexed blob. The exact MVP 13 review already exists in this working tree, and the exact MVP 12 request is also a verified source for the MVP 13 request. Fresh checkouts of the current commit still receive the older blobs until the verified copies are recorded. No artifacts were reserialized, staged or regenerated for this stabilization.
+
+Reference recognition remains limited to the documented relationship structures. An identity-free scope-change proposal has a source location and an incoming reference on its target, while the graph requires an indexed source node. Change Impact flags positional removals for review because array positions can shift. Controlled Model Editing validates the actual new bindings before commit.
+
+Stabilization changed the shared model rules and index (`reference-rules.ts`, `semantic-index.ts`, `element-index.ts`, `model-location.ts` and `json-model.ts`), its candidate inspection caller (`candidate-inspection.ts`), the dependency views and impact engine, and the controlled editor’s candidate preparation, validation and edit policy. The footer is in `footer.ts`. Tests are in `semantic-index.spec.ts` and `app.spec.ts`. Repository and documentation changes are in `.gitattributes`, `REFERENCE_ANALYSIS.md`, `MODEL_GENERATION_PROFILE.md` and this report.
+
+[Reference recognition rules](REFERENCE_ANALYSIS.md) · [Git attributes](.gitattributes)
+
 ## MVP 13 · Model Reconciliation Review
 
 Version 0.13.0 adds offline-capable local review of reconciliation requests and responses. Studio validates the association and operative revisions, calculates structural differences, checks traceability and protected source context, and records developer assessments separately. Candidate acceptance and exact export approval are independent. The active model and its revision history remain independent of review.

@@ -137,6 +137,12 @@
               <dt>Context</dt>
               <dd>{{ readableStatus(element.context) }}</dd>
             </div>
+            @if (element.revision !== undefined) {
+              <div>
+                <dt>Decision revision</dt>
+                <dd>{{ element.revision }}</dd>
+              </div>
+            }
             @if (element.status; as status) {
               <div>
                 <dt>Declared status</dt>
@@ -319,6 +325,9 @@
   @if (reference.identifier !== undefined) {
     <p>
       <code>{{ reference.identifier }}</code>
+      @if (reference.scope?.revision !== undefined) {
+        · revision {{ reference.scope.revision }}
+      }
     </p>
   }
   <a

@@ -19,6 +19,8 @@ The generation profile turns observed reference model and Model Explorer convent
 
 Use a JSON object at the root and preserve section casing. Give candidate elements distinct, stable string `id` values. Historical records can use `originalId` and belong under `legacyModel`. A model-native evidence locator can use an `evidence` object with `artifact` set to the declared `metadata.baseline.id` and `lines` set to the original inclusive coordinate pair. Provide the required traceability records in the response envelope for every source-specific factual claim.
 
+For explicitly declared model relationships, use the paths and target categories in [Reference analysis](REFERENCE_ANALYSIS.md). In a reconciled model, a `governingDecision` on a business rule or verification scenario carries the approved `decisionId` and exact integer `revision`. Scenario `basis` points to a workflow, business rule or technical finding by its declared identifier.
+
 Omit sections with unsupported content. Use conditional language for interpretations. Keep reported observations separate from target proposals and explicit developer intent. The candidate stays pending developer approval and implementation readiness review. Proposed checks belong in the model as proposals. Execution claims require supplied runtime evidence, and the generation workflow does not claim that verification tests ran.
 
 [Model structure analysis](MODEL_STRUCTURE_ANALYSIS.md) · [Reference analysis](REFERENCE_ANALYSIS.md) · [Response contract](AI_MODEL_GENERATION_RESPONSE_FORMAT.md)

@@ -1,7 +1,23 @@
 export interface SemanticRule {
-  readonly category: string;
-  readonly shape: 'string' | 'array';
+  readonly category: string | readonly string[];
+  readonly shape: 'string' | 'array' | 'governing-decision';
+  readonly allowsPointer?: boolean;
 }
+
+const sourceModelCategories = [
+  'Use case',
+  'Concept',
+  'Architecture component',
+  'Screen',
+  'UI component',
+  'UI action',
+  'Workflow',
+  'Workflow operation',
+  'Business rule',
+  'Service contract',
+  'Technical finding',
+];
+const governingDecision = { category: 'Developer decision', shape: 'governing-decision' } as const;
 
 const namedRules = new Map<string, SemanticRule>([
   ['relatedIntent', { category: 'Intent proposal', shape: 'string' }],
@@ -25,6 +41,35 @@ const pathRules = new Map<string, SemanticRule>([
   ['behaviourModel/fallbacks/*/operation', { category: 'Workflow operation', shape: 'string' }],
   ['developerIntent/proposals/*/exception', { category: 'Intent proposal', shape: 'string' }],
   ['developerIntent/proposals/*/exceptionTo', { category: 'Intent proposal', shape: 'string' }],
+  [
+    'functionalVerificationModel/scenarios/*/basis',
+    { category: ['Workflow', 'Business rule', 'Technical finding'], shape: 'string' },
+  ],
+  ['functionalVerificationModel/scenarios/*/governingDecision', governingDecision],
+  ['businessRules/*/governingDecision', governingDecision],
+  ['businessRules/*/sourceModelReferences', { category: sourceModelCategories, shape: 'array' }],
+  ['developerIntent/decisions/*/targetRuleIds', { category: 'Business rule', shape: 'array' }],
+  [
+    'developerIntent/decisions/*/modelLocations',
+    {
+      category: [
+        ...sourceModelCategories,
+        'Intent proposal',
+        'Developer decision',
+        'Verification test',
+      ],
+      shape: 'array',
+      allowsPointer: true,
+    },
+  ],
+  [
+    'developerIntent/decisions/*/relatedDecisionIds',
+    { category: 'Developer decision', shape: 'array' },
+  ],
+  [
+    'developerIntent/scopeChangeProposals/*/decisionId',
+    { category: 'Developer decision', shape: 'string' },
+  ],
 ]);
 
 const evidenceContainers = new Set([
@@ -33,7 +78,10 @@ const evidenceContainers = new Set([
   'componentEvidence',
   'runtimeVisualEvidence',
   'runtimeEvidence',
+  'evidenceReferences',
 ]);
+
+const provenanceContainers = new Set(['traceability', 'provenance', 'previousLineage']);
 
 export type ReferenceKind =
   'semantic' | 'evidence' | 'artifact' | 'lineage' | 'external-resource' | 'unclassified';
@@ -61,7 +109,11 @@ export function referenceRule(
   )
     return { kind: 'artifact' };
   if (path === 'externalContracts/baseUrl/value') return { kind: 'external-resource' };
-  const semantic = inEvidence ? undefined : (pathRules.get(path) ?? namedRules.get(property));
+  const inProvenance = segments
+    .slice(0, -1)
+    .some((segment) => typeof segment === 'string' && provenanceContainers.has(segment));
+  const semantic =
+    inEvidence || inProvenance ? undefined : (pathRules.get(path) ?? namedRules.get(property));
   if (semantic) return { kind: 'semantic', semantic };
   if (
     !inEvidence &&
