@@ -12,6 +12,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/core/evidence-package/` | Session-local feature scope, artifact-bound selections, interval planning, validation and package export |
 | `src/app/core/ai-workspace/` | Evidence-package import, source re-verification, versioned generation contracts, deterministic request construction and exact-preview approval |
 | `src/app/core/ai-workspace/candidate-review/` | Artifact association, candidate contract and scope checks, isolated indexing, trace resolution, developer assessments, acceptance and review export |
+| `src/app/core/developer-intent/` | Independent review package validation, decision lifecycle and history, question states, explicit scope and link checks, and exact intent export |
 | `src/app/layout/` | Header, collapsible sidebar and footer |
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
 | `src/app/features/model-explorer/` | Import and inspection views, hierarchy, search and structural statistics |
@@ -23,6 +24,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/features/analysis/evidence-package/` | Scope, selection review and local export preview |
 | `src/app/features/ai-workspace/` | Input, generation configuration, bounded request preview and approved copy or download |
 | `src/app/features/ai-workspace/candidate-review/` | Candidate inspection, evidence and follow-up review, and accepted-candidate downloads |
+| `src/app/features/developer-intent/` | Feature and question review, decision and constraint editing, isolated source inspection and approval |
 | Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
 
@@ -63,6 +65,12 @@ A versioned instruction template, generation profile and response contract suppl
 `CandidateReviewStore` owns the independently validated request, immutable response, session-local manual decisions and review approval. It reads the approved request export and Analysis Store without writing into either store. Candidate inspection builds a separate model snapshot and semantic index from the exact candidate source slice. The shared Model Tree uses that snapshot and links back to review traces.
 
 Trace validation resolves the candidate occurrence and original package mapping separately from developer assessment. Source verification can add a revision-bound Analysis Explorer link when the live report and embedded text match. Acceptance serializes standalone candidate JSON and a complete review package with the original envelopes and manual decisions. Input changes revoke acceptance and reset decisions. Decision edits revoke acceptance and retain the other decisions. [AI response review design](AI_RESPONSE_REVIEW_DESIGN.md) · [Review package format](CANDIDATE_REVIEW_PACKAGE_FORMAT.md)
+
+## Developer intent
+
+`DeveloperIntentStore` owns the independently validated review context, local question states, decision revisions and exact export approval. The review importer reuses request association, scope checks, candidate indexing and traceability validation. The shared evidence resolver maps explicit intent links to original embedded lines. Live Analysis Store data supplies optional source verification without changing the imported context.
+
+Constraints share the decision type and history model. Structural conflicts use explicit targets, links and statuses. Candidate and evidence inspection remains read-only. Export embeds the original review once with the approved and unresolved intent records. Candidate or working model reconciliation is a separate future operation. [Workspace design](DEVELOPER_INTENT_WORKSPACE_DESIGN.md) · [Intent package format](DEVELOPER_INTENT_PACKAGE_FORMAT.md)
 
 ## Semantic and reference indexes
 

@@ -1,0 +1,98 @@
+@use '../ai-workspace/ai-workspace';
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.35fr);
+  align-items: start;
+  gap: 1rem;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.65rem;
+}
+.entry,
+.decision,
+.filters label {
+  display: grid;
+  min-width: 0;
+  gap: 0.45rem;
+}
+.decision {
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  padding: 0.65rem;
+  border-radius: 8px;
+}
+fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+fieldset[disabled] textarea,
+fieldset[disabled] select,
+fieldset[disabled] input {
+  background: #f3f6f9;
+}
+input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #aebfce;
+  border-radius: 7px;
+  color: var(--ink);
+  background: white;
+}
+select {
+  margin: 0;
+}
+.check {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.entry {
+  margin-top: 0.65rem;
+}
+.decision-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 22rem;
+  overflow: auto;
+}
+.decision-list li + li,
+details li + li {
+  margin-top: 0.35rem;
+}
+.decision-list button {
+  width: 100%;
+  text-align: left;
+}
+.metrics dd {
+  font-weight: 650;
+}
+.blocking {
+  color: #8e3625;
+}
+.scroll-json {
+  max-height: 20rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 7px;
+  background: #f3f6f9;
+  padding: 0.65rem;
+}
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .decision-list {
+    max-height: 11rem;
+  }
+}

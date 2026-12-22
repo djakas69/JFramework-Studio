@@ -48,7 +48,7 @@
             class="node"
             [class.selected]="active() === row"
             [attr.aria-current]="active() === row ? 'true' : null"
-            (click)="selected.set(row)"
+            (click)="select(row)"
           >
             @if (labels().get(row); as label) {
               <span

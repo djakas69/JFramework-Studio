@@ -5,6 +5,7 @@ import { feature as modelExplorer } from './features/model-explorer/model-explor
 import { feature as history } from './features/history/history.route';
 import { feature as analysis } from './features/analysis/analysis.route';
 import { feature as aiWorkspace } from './features/ai-workspace/ai-workspace.route';
+import { feature as developerIntent } from './features/developer-intent/developer-intent.route';
 
 export const routes: Routes = [
   {
@@ -80,6 +81,12 @@ export const routes: Routes = [
     title: aiWorkspace.label,
     loadComponent: () =>
       import('./features/ai-workspace/ai-workspace').then((module) => module.AiWorkspace),
+  },
+  {
+    path: developerIntent.path,
+    title: 'Developer Intent Workspace',
+    loadComponent: () =>
+      import('./features/developer-intent/developer-intent').then((module) => module.DeveloperIntent),
   },
   ...plannedFeatures.map(({ path, label }) => ({
     path,

@@ -105,7 +105,6 @@ describe('JFramework Studio', () => {
 
   it.each([
     ['/projects', 'Projects'],
-    ['/developer-intent', 'Developer Intent'],
     ['/validation', 'Validation'],
     ['/verification', 'Verification'],
   ])('renders the %s placeholder', async (path, title) => {
@@ -135,6 +134,28 @@ describe('JFramework Studio', () => {
     expect(page.querySelector('main h1')?.textContent).toBe('Model Candidate Review');
     expect(page.querySelector('studio-sidebar [aria-current="page"]')?.textContent).toContain(
       'AI Workspace',
+    );
+  });
+
+  it('opens Developer Intent Workspace from the shared navigation', async () => {
+    await initialize();
+    const finished = navigationFinished();
+    page.querySelector<HTMLAnchorElement>('nav a[href="/developer-intent"]')!.click();
+    await finished;
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('Developer Intent Workspace');
+    expect(
+      [...page.querySelectorAll('main nav button')].map((item) => item.textContent?.trim()),
+    ).toEqual([
+      'Input',
+      'Overview',
+      'Open Questions',
+      'Decisions',
+      'Constraints',
+      'Review and Export',
+    ]);
+    expect(page.querySelector('nav [aria-current="page"]')?.textContent).toContain(
+      'Developer Intent',
     );
   });
 

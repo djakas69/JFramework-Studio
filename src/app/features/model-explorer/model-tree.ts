@@ -20,6 +20,7 @@ export class ModelTree {
   readonly isolated = input(false);
   readonly traceLinks = input<ReadonlyMap<number, readonly number[]>>();
   readonly reviewTrace = output<number>();
+  readonly selectNode = output<number>();
 
   protected readonly query = signal('');
   protected readonly selected = signal<JsonRow | null>(null);
@@ -73,6 +74,11 @@ export class ModelTree {
     });
   });
   protected readonly json = valueLabel;
+
+  protected select(row: JsonRow): void {
+    this.selected.set(row);
+    this.selectNode.emit(row.node.offset);
+  }
 
   protected setQuery(query: string): void {
     this.query.set(query);

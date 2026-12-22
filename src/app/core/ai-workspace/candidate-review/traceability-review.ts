@@ -1,16 +1,8 @@
-import { lineIndex, validRange, type EvidenceRange } from '../../analysis/analysis-document';
-import type { EvidenceSelection } from '../../evidence-package/evidence-selection';
 import { isObject, nonblank } from '../artifact-json';
-import type { EvidenceBlock, ImportedEvidencePackage } from '../evidence-package-input';
+import type { ImportedEvidencePackage } from '../evidence-package-input';
+import { evidenceResolver, type TraceEvidence } from './embedded-evidence';
 import { resolveCandidateLocation, type CandidateTarget } from './candidate-inspection';
 import type { ReviewFinding, ReviewResponse } from './review-response';
-
-export interface TraceEvidence {
-  readonly selection: EvidenceSelection;
-  readonly block: EvidenceBlock;
-  readonly starts: Uint32Array;
-  readonly range: EvidenceRange;
-}
 
 export interface ReviewedTrace {
   readonly index: number;
@@ -26,12 +18,7 @@ export function reviewTraceability(
   response: ReviewResponse,
   evidencePackage: ImportedEvidencePackage | null,
 ) {
-  const selections = new Map(evidencePackage?.evidenceSelections.map((item) => [item.id, item]));
-  const mappings = new Map(
-    evidencePackage?.selectionMappings.map((item) => [item.evidenceId, item]),
-  );
-  const blocks = new Map(evidencePackage?.content.map((item) => [item.id, item]));
-  const blockIndexes = new Map<string, Uint32Array>();
+  const resolveEvidence = evidenceResolver(evidencePackage);
   const candidate = response.candidate;
   const traces: ReviewedTrace[] = response.traceRecords.map((record, index) => {
     const errors: string[] = [];
@@ -52,47 +39,14 @@ export function reviewTraceability(
         errors.push('The candidate model is unavailable for location resolution.');
       }
 
-      if (!evidenceId) errors.push('Evidence selection ID must be a non-empty string.');
-      const { baselineSha256, startLine, endLine } = record;
-      if (typeof baselineSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(baselineSha256)) {
-        errors.push('Baseline SHA-256 must be a valid lowercase digest.');
-      } else if (evidencePackage && baselineSha256 !== evidencePackage.baselineArtifact.sha256) {
-        errors.push('Baseline SHA-256 differs from the original evidence package.');
-      }
-
-      if (
-        typeof startLine !== 'number' ||
-        typeof endLine !== 'number' ||
-        !validRange({ start: startLine, end: endLine })
-      ) {
-        errors.push('Evidence coordinates must form a valid one-based inclusive range.');
-      } else if (evidenceId && evidencePackage) {
-        const selection = selections.get(evidenceId);
-        if (!selection) {
-          errors.push('Evidence selection ID is absent from the original request.');
-        } else if (startLine < selection.locator.startLine || endLine > selection.locator.endLine) {
-          errors.push('Evidence coordinates lie outside the selected original range.');
-        } else {
-          const mapping = mappings.get(evidenceId);
-          const block = mapping && blocks.get(mapping.contentId);
-          if (
-            !mapping ||
-            !block ||
-            startLine - block.startLine + 1 < mapping.startLineInContent ||
-            endLine - block.startLine + 1 > mapping.endLineInContent
-          ) {
-            errors.push('Evidence coordinates cannot be resolved through the selection mapping.');
-          } else {
-            const starts = blockIndexes.get(block.id) ?? lineIndex(block.text);
-            blockIndexes.set(block.id, starts);
-            const first = startLine - block.startLine;
-            const last = endLine - block.startLine;
-            if (first < 0 || last >= starts.length || endLine > block.endLine)
-              errors.push('Mapped content lines are unavailable.');
-            else evidence = { selection, block, starts, range: { start: startLine, end: endLine } };
-          }
-        }
-      }
+      const resolved = resolveEvidence({
+        evidenceId: record['evidenceId'],
+        baselineSha256: record['baselineSha256'],
+        startLine: record['startLine'],
+        endLine: record['endLine'],
+      });
+      errors.push(...resolved.errors);
+      evidence = resolved.evidence;
     } else {
       errors.push('Evidence traceability record must be a JSON object.');
     }

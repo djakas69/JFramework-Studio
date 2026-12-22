@@ -1,5 +1,31 @@
 # JFramework Studio implementation report
 
+## MVP 11 · Developer Intent Workspace
+
+Version 0.11.0 activates Developer Intent with an independently validated Candidate Review Package as its immutable context. Developers can inspect original AI questions and evidence-request tracking, create decisions from questions or candidate values, record constraints, and review and approve decisions individually. The exact approved intent export retains all decision states, unresolved questions, history and the complete reviewed context.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed |
+| `npm test -- --watch=false` | 159 tests across 13 files passed, including MVP 01–10 regressions |
+| Chrome on Windows | Passed DIW-001 through DIW-013 with the supplied FEAT-001 artifacts |
+
+| Acceptance | Observed result |
+| --- | --- |
+| DIW-001 and DIW-002 | Imported a byte-identical temporary copy of the supplied review. Validated its original package digest and candidate slice, displayed seven AI questions and preserved the original seven evidence-request reviews |
+| DIW-003 through DIW-005 | Created the remember-login decision from its original question, entered rationale, and explicitly approved it. Confirmed the record was read-only while approved, withdrew approval, amended the rationale and approved the new revision |
+| DIW-006 and DIW-007 | Approved a separate Security constraint. Created a draft from a selected candidate value, inspected six exact embedded source lines and linked the evidence. Reopened the context with the original report loaded and verified the source navigation was available |
+| DIW-008 and DIW-009 | Required an explanation for deferral. Kept six unresolved questions visible throughout review |
+| DIW-010 and DIW-011 | Reopened the 177,604-byte local export. Verified two approved decisions, one draft, the deferral, original question wording, complete review provenance and decision history. A later note change revoked export approval |
+| DIW-012 | Compared all seven supplied reference files byte-for-byte before and after the checks |
+| DIW-013 | Checked all six workspace tabs at widths of 1440, 390 and 320 px with no horizontal page overflow |
+
+The intent domain and lazy feature were added under `core/developer-intent` and `features/developer-intent`. Existing request and candidate validation are reused. The shared trace resolver also validates explicit developer evidence links, and Model Tree exposes candidate occurrence selection. Routing, the navigation regression test, version manifests, README and architecture documentation were updated.
+
+Decision approval and exact package approval are separate. A failed replacement retains the previous intent workspace. Successful replacement starts a fresh workspace after confirmation. The exported review digest identifies exact input bytes. Embedded request and response digests remain declared provenance. Scope checks are deterministic and natural-language reconciliation remains a developer task. The source branch already tracked the two supplied files in `MVP/11`. They were left untouched, and no new reference file or generated export was added.
+
+[Workspace design](DEVELOPER_INTENT_WORKSPACE_DESIGN.md) · [Decision lifecycle](DEVELOPER_DECISION_LIFECYCLE.md) · [Intent package format](DEVELOPER_INTENT_PACKAGE_FORMAT.md)
+
 ## MVP 10 · AI Response Import and Model Candidate Review
 
 Version 0.10.0 adds Candidate Review alongside request generation in AI Workspace. It imports the original request and agent response, independently validates both, and opens an isolated candidate tree with scoped reference diagnostics. Trace review resolves candidate locations and the embedded evidence, supports optional verification against the live report, and records developer assessments. Acceptance for further review enables standalone candidate and complete review package downloads.

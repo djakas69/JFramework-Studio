@@ -62,6 +62,12 @@ export interface CandidateTarget {
   readonly identifiers: readonly string[];
 }
 
+export function candidatePointer(row: JsonRow): string {
+  return locationSegments(row)
+    .map((segment) => '/' + String(segment).replaceAll('~', '~0').replaceAll('/', '~1'))
+    .join('');
+}
+
 type LocationResult = { readonly target: CandidateTarget } | { readonly error: string };
 
 export function resolveCandidateLocation(
@@ -98,9 +104,7 @@ export function resolveCandidateLocation(
     target: {
       row,
       section: String(path[0] ?? '(root)'),
-      pointer: path
-        .map((segment) => '/' + String(segment).replaceAll('~', '~0').replaceAll('/', '~1'))
-        .join(''),
+      pointer: candidatePointer(row),
       identifiers: candidate.identifiersByOffset.get(row.node.offset) ?? [],
     },
   };
