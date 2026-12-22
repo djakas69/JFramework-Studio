@@ -74,6 +74,7 @@ export function analyzeIntegrity(index: SemanticIndex, proposal: ChangeProposal)
       removedDeclarations++;
       continue;
     }
+    if (reference.locator === 'pointer') continue;
     if (!identifiers.has(identifier)) continue;
 
     const original = buckets.get(identifier) ?? [];
@@ -87,14 +88,16 @@ export function analyzeIntegrity(index: SemanticIndex, proposal: ChangeProposal)
     const after = resolveScopedReference(next, scope);
     if (
       before.candidates.length === after.candidates.length &&
+      before.revisionMismatch === after.revisionMismatch &&
       before.candidates.every((element) =>
         after.candidates.some((candidate) => candidate.identityOffset === element.identityOffset),
       )
     )
       continue;
 
-    const explanation =
-      after.resolution === 'unresolved'
+    const explanation = after.revisionMismatch
+      ? 'Matching identities would remain, but none has the declared decision revision.'
+      : after.resolution === 'unresolved'
         ? 'No matching identity remains in the reference’s scope.'
         : after.resolution === 'ambiguous'
           ? before.resolution === 'ambiguous'
@@ -108,7 +111,10 @@ export function analyzeIntegrity(index: SemanticIndex, proposal: ChangeProposal)
       reference,
       before,
       after,
-      rule: 'Exact identifier in declared category and context',
+      rule:
+        scope.revision === undefined
+          ? 'Exact identifier in declared category and context'
+          : 'Exact decision identifier and revision in declared context',
       explanation,
     });
   }

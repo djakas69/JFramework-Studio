@@ -5,7 +5,7 @@ import { jsonPath, type JsonRow } from '../../../core/model/model-location';
 export function protectedKey(key: string | number): boolean {
   return (
     typeof key === 'string' &&
-    /^(legacyModel|metadata|traceability|origin|source|artifact|originalId|sha256|sourceRevision|analyzerRevision)$|evidence|provenance|lineage|checksum/i.test(
+    /^(legacyModel|metadata|traceability|origin|source|artifact|originalId|sha256|sourceRevision|analyzerRevision|governingDecision)$|evidence|provenance|lineage|checksum/i.test(
       key,
     )
   );
@@ -14,6 +14,12 @@ export function protectedKey(key: string | number): boolean {
 export function protectedLocation(row: JsonRow): boolean {
   for (let item: JsonRow | null = row; item; item = item.parent) {
     if (item.parent && protectedKey(item.key)) return true;
+    if (
+      item.parent?.key === 'developerIntent' &&
+      item.parent.parent?.parent === null &&
+      (item.key === 'decisions' || item.key === 'scopeChangeProposals')
+    )
+      return true;
   }
   return false;
 }

@@ -1,4 +1,5 @@
 import type { LoadedModel } from './json-model';
+import type { ModelAdoptionRecord } from './model-adoption';
 
 export interface RevisionChange {
   readonly transaction: string;
@@ -13,6 +14,7 @@ export interface ModelRevision {
   readonly parent: number | null;
   readonly timestamp: string;
   readonly change?: RevisionChange;
+  readonly adoption?: ModelAdoptionRecord;
 }
 
 export interface RevisionSnapshot extends ModelRevision {

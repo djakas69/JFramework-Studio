@@ -38,7 +38,18 @@ import { ModelStore } from '../../core/model/model-store';
               · Parent R{{ revision.parent }}
             }
           </p>
-          @if (revision.change; as change) {
+          @if (revision.adoption; as adoption) {
+            <p><strong>Adopted reconciled candidate</strong> · {{ adoption.feature.name }}</p>
+            <p>
+              <code>{{ adoption.id }}</code>
+            </p>
+            <p>
+              Source review <code>{{ adoption.reviewPackageId }}</code>
+            </p>
+            @if (revision.id === store.activeId()) {
+              <a routerLink="/ai-workspace/adoption">Open Model Adoption Workspace</a>
+            }
+          } @else if (revision.change; as change) {
             <p>
               <strong>{{ change.operation }}</strong> · {{ change.transaction }}
             </p>

@@ -1,4 +1,4 @@
-import { entries, textValue, type JsonNode } from './json-model';
+import { declaredRevision, entries, textValue, type JsonNode } from './json-model';
 import { jsonPath, locationSegments, schemaPath, type JsonRow } from './model-location';
 
 const categories = new Map([
@@ -14,8 +14,10 @@ const categories = new Map([
   ['businessRules/*', 'Business rule'],
   ['externalContracts/services/*', 'Service contract'],
   ['developerIntent/proposals/*', 'Intent proposal'],
+  ['developerIntent/decisions/*', 'Developer decision'],
   ['technicalFindings/*', 'Technical finding'],
   ['functionalVerificationModel/tests/*', 'Verification test'],
+  ['functionalVerificationModel/scenarios/*', 'Verification test'],
   ['runtimeEvidence/providerTransportTests/*', 'Transport evidence'],
   ['openQuestions/*', 'Open question'],
 ]);
@@ -35,6 +37,7 @@ export interface ModelElement extends ElementLabel {
   readonly section: string;
   readonly category: string;
   readonly context: ElementContext;
+  readonly revision?: number;
   readonly path: string;
   readonly identityPath: string;
   readonly description: string | undefined;
@@ -106,6 +109,7 @@ export function indexElements(rows: readonly JsonRow[]) {
         ? undefined
         : { property: statusProperty, value: details.get(statusProperty)! };
     const path = jsonPath(row);
+    const revision = category === 'Developer decision' ? declaredRevision(row.node) : undefined;
     const group = identities.map(
       (identity) =>
         ({
@@ -113,6 +117,9 @@ export function indexElements(rows: readonly JsonRow[]) {
           node: row.node,
           section,
           category,
+          revision,
+          name:
+            identity.name ?? (category === 'Developer decision' ? details.get('title') : undefined),
           context: legacy || identity.identityProperty === 'originalId' ? 'historical' : 'current',
           path,
           identityPath: path + `[${JSON.stringify(identity.identityProperty)}]`,

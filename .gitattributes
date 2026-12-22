@@ -1,0 +1,13 @@
+# Approved FEAT-001 artifacts form a checksum-bound chain. Preserve their exact bytes.
+/MVP/10/FEAT-001.model-generation-request.v0.1.json -text
+/MVP/10/FEAT-001.model-generation-response.v0.1.json -text
+/MVP/11/FEAT-001.candidate-model.json -text
+/MVP/11/FEAT-001.candidate-review.v0.1.json -text
+/MVP/11/FEAT-001.developer-intent.v0.1.json -text
+/MVP/12/FEAT-001.model-reconciliation-request.v0.1.json -text
+/MVP/13/FEAT-001.model-reconciliation-request.v0.1.json -text
+/MVP/13/FEAT-001.model-reconciliation-response.v0.1.json -text
+/MVP/13/FEAT-001.model-reconciliation-review.v0.1.json -text
+/MVP/13/FEAT-001.reconciled-candidate-model.json -text
+/MVP/14/FEAT-001.adopted-working-model.json -text
+/MVP/14/FEAT-001.model-adoption.v0.1.json -text

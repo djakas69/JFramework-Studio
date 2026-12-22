@@ -236,6 +236,9 @@
                   {{ edge.target?.name }} ·
                 }
                 {{ edge.target?.identifier || edge.reference.identifier }}
+                @if (edge.reference.scope?.revision !== undefined) {
+                  · revision {{ edge.reference.scope?.revision }}
+                }
               </dd>
             </div>
             <div>
@@ -295,6 +298,12 @@
               <dt>Context</dt>
               <dd>{{ readableStatus(node.context) }}</dd>
             </div>
+            @if (node.revision !== undefined) {
+              <div>
+                <dt>Decision revision</dt>
+                <dd>{{ node.revision }}</dd>
+              </div>
+            }
             @if (node.status; as status) {
               <div>
                 <dt>Declared status</dt>

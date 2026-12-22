@@ -14,6 +14,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/core/ai-workspace/candidate-review/` | Artifact association, candidate contract and scope checks, isolated indexing, trace resolution, developer assessments, acceptance and review export |
 | `src/app/core/ai-workspace/reconciliation/` | Independent intent import, history replay, operative scope derivation, deterministic request construction and exact export approval |
 | `src/app/core/ai-workspace/reconciliation-review/` | Independent request and response import, stable-ID structural comparison, source protection, traceability and verification checks, and exact review export |
+| `src/app/core/ai-workspace/adoption/` | Independent review package verification, eligibility, revision-bound proposals and exact adoption exports |
 | `src/app/core/developer-intent/` | Independent review package validation, decision lifecycle and history, question states, explicit scope and link checks, and exact intent export |
 | `src/app/layout/` | Header, collapsible sidebar and footer |
 | `src/app/features/home/` | Introduction page, static content and responsive HTML and CSS diagrams |
@@ -28,6 +29,7 @@ The application uses Angular 22, TypeScript 6, standalone components, Angular Ro
 | `src/app/features/ai-workspace/candidate-review/` | Candidate inspection, evidence and follow-up review, and accepted-candidate downloads |
 | `src/app/features/ai-workspace/reconciliation/` | Reconciliation input, approved decision and scope inspection, unresolved context, preview and local export |
 | `src/app/features/ai-workspace/reconciliation-review/` | Before and after inspection, agent outcomes, evidence, unresolved issues, assessments and two-gate export |
+| `src/app/features/ai-workspace/adoption/` | Adoption comparison, outstanding context, provenance, explicit authorization and local export |
 | `src/app/features/developer-intent/` | Feature and question review, decision and constraint editing, isolated source inspection and approval |
 | Other `src/app/features/` folders | Path, title and navigation metadata for each planned feature |
 | `src/app/shared/` | Route-title-driven placeholder shared by the planned features |
@@ -111,6 +113,12 @@ The impact graph shows original declared links with annotations for the proposal
 Controlled Model Editing derives a temporary candidate from source offsets and reuses the Impact Analysis engine and both indexes. The original snapshot remains preserved in the central store. Candidate validation reparses the actual document, builds temporary indexes and checks individual mapped references and targets before approval. Commit atomically updates the active snapshot and history. Undo and redo restore complete snapshots. All snapshot changes advance the in-memory epoch for offset links, computed views and transient proposals.
 
 Studio revision IDs track session history independently of the model's declared version. Model Explorer can download the exact active working revision through a local browser download. See [Controlled model editing design](CONTROLLED_MODEL_EDITING_DESIGN.md).
+
+## Controlled model adoption
+
+`AdoptionStore` owns the independently verified review context and an adoption proposal bound to the exact candidate and current Model Store epoch and import generation. It reuses reconciliation validation and structural comparison, checks operative assessments, and requires separate issue acknowledgment, replacement authorization when applicable and developer authorization. The guarded `ModelStore` transaction appends or initializes a working snapshot together with its immutable adoption record. The normal active model and revision signals continue to drive model and semantic inspectors.
+
+Undo and redo restore the adoption record associated with the selected revision. The active adopted revision supplies exact download bytes through a separate export approval. The model JSON keeps the candidate status, and lifecycle and complete review context remain attached to its revision. [Adoption design](MODEL_ADOPTION_DESIGN.md) · [Adoption package format](MODEL_ADOPTION_PACKAGE_FORMAT.md)
 
 ## Statistics definitions
 

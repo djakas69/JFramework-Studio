@@ -59,3 +59,14 @@ export function valueLabel(model: LoadedModel, node: JsonNode): string {
 export function textValue(node: JsonNode): string | undefined {
   return typeof node.value === 'string' && node.value.trim() ? node.value : undefined;
 }
+
+export function declaredRevision(node: JsonNode): number | undefined {
+  const revisions = [...entries(node)].filter(({ key }) => key === 'revision');
+  const value = revisions[0]?.node.value;
+  return revisions.length === 1 &&
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value > 0
+    ? value
+    : undefined;
+}

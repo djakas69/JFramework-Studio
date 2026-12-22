@@ -138,6 +138,7 @@ export function prepareDocument(
     replace(rows.get(target.identityOffset)!, value, 'identity');
     if (draft.updateReferences) {
       for (const reference of index.incoming(target)) {
+        if (reference.locator === 'pointer') continue;
         const row = rows.get(reference.offset);
         if (
           !row ||

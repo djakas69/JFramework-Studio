@@ -1,0 +1,710 @@
+<header>
+  <h1>Model Adoption Workspace</h1>
+  <p>Review and explicitly adopt an accepted reconciled candidate as a working model.</p>
+</header>
+<nav class="toolbar" aria-label="AI Workspace views">
+  <a routerLink="/ai-workspace">Model Generation Request</a>
+  <a routerLink="/ai-workspace/candidate-review">Model Candidate Review</a>
+  <a routerLink="/ai-workspace/reconciliation">Model Reconciliation Workspace</a>
+  <a routerLink="/ai-workspace/reconciliation-review">Model Reconciliation Review</a>
+  <a routerLink="/ai-workspace/adoption" aria-current="page">Model Adoption Workspace</a>
+</nav>
+<nav class="toolbar" aria-label="Model Adoption sections">
+  @for (item of tabs; track item) {
+    <button type="button" [attr.aria-pressed]="tab() === item" (click)="open(item)">
+      {{ item }}
+    </button>
+  }
+</nav>
+
+@let state = store.input();
+@let input = store.context();
+@let proposal = store.proposal();
+@let active = store.models.model();
+@let record = store.models.activeAdoption();
+@if (status()) {
+  <p class="notice" role="status">{{ status() }}</p>
+}
+@if (state.kind === 'failed') {
+  <p class="warning" role="alert">{{ state.filename }} · {{ state.message }}</p>
+}
+@if (store.stale()) {
+  <p class="warning" role="alert">
+    The working model changed. Prepare another adoption proposal and authorization.
+  </p>
+}
+
+@switch (tab()) {
+  @case ('Input') {
+    <section class="panel">
+      <h2>Model Reconciliation Review Package</h2>
+      <studio-artifact-input
+        inputId="adoption-input"
+        label="Import reconciliation review package JSON"
+        [filename]="input?.artifact?.filename ?? ''"
+        [reading]="state.kind === 'reading' ? state.filename : ''"
+        [failed]="state.kind === 'failed'"
+        (selected)="store.importFile($event)"
+      />
+      <div class="toolbar">
+        <button type="button" [disabled]="!store.sessionAvailable()" (click)="store.useSession()">
+          Use approved session review package
+        </button>
+        @if (state.kind !== 'empty') {
+          <button type="button" (click)="store.close()">Close review package</button>
+        }
+      </div>
+      @if (input) {
+        <p class="notice">Review package independently validated.</p>
+        <dl class="facts">
+          <div>
+            <dt>Review package ID</dt>
+            <dd>
+              <code>{{ input.packageId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Calculated review SHA-256</dt>
+            <dd>
+              <code>{{ input.artifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Review package bytes</dt>
+            <dd>{{ input.artifact.byteSize }}</dd>
+          </div>
+          <div>
+            <dt>Reconciled candidate SHA-256</dt>
+            <dd>
+              <code>{{ input.candidateSha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Candidate bytes</dt>
+            <dd>{{ input.candidate.file.size }}</dd>
+          </div>
+        </dl>
+      }
+    </section>
+  }
+  @case ('Overview') {
+    <section class="panel">
+      <h2>Overview</h2>
+      @if (input) {
+        <dl class="facts metrics">
+          <div>
+            <dt>Feature identifier</dt>
+            <dd>{{ input.feature.identifier }}</dd>
+          </div>
+          <div>
+            <dt>Feature name</dt>
+            <dd>{{ input.feature.name }}</dd>
+          </div>
+          <div>
+            <dt>Review package ID</dt>
+            <dd>
+              <code>{{ input.packageId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Calculated review SHA-256</dt>
+            <dd>
+              <code>{{ input.artifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Reconciled candidate SHA-256</dt>
+            <dd>
+              <code>{{ input.candidateSha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Candidate acceptance</dt>
+            <dd>Accepted for further development</dd>
+          </div>
+          <div>
+            <dt>Adoption eligibility</dt>
+            <dd>{{ store.blockers().length ? 'Blocked' : 'Eligible for proposal' }}</dd>
+          </div>
+          <div>
+            <dt>Active working model</dt>
+            <dd>
+              {{
+                active
+                  ? active.file.name + ' · R' + store.models.activeId()
+                  : 'No working model open'
+              }}
+            </dd>
+          </div>
+          @for (item of incomingCounts(); track item[0]) {
+            <div>
+              <dt>{{ item[0] }}</dt>
+              <dd>{{ item[1] }}</dd>
+            </div>
+          }
+        </dl>
+        @if (store.blockers().length) {
+          <ul class="warning" role="alert">
+            @for (item of store.blockers(); track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        }
+        <h3>Governing decision reviews</h3>
+        @for (item of input.analysis.reviewed; track item.decision.id) {
+          <article class="entry decision-review">
+            <h4>
+              {{ item.decision.id }} · Revision {{ item.decision.revision }} ·
+              {{ input.decisionAssessments[item.decision.id]?.status }}
+            </h4>
+            <p class="multiline">{{ item.decision.statement }}</p>
+            <p class="multiline">{{ input.decisionAssessments[item.decision.id]?.note }}</p>
+          </article>
+        }
+        <h3>Independent findings</h3>
+        <ul>
+          @for (item of input.analysis.findings; track $index) {
+            <li>{{ item.message }}</li>
+          } @empty {
+            <li>No blocking or manual findings.</li>
+          }
+        </ul>
+      } @else {
+        <p>Import a review package to inspect adoption eligibility.</p>
+      }
+    </section>
+  }
+  @case ('Adoption Comparison') {
+    <section class="panel">
+      <h2>Adoption Comparison</h2>
+      @if (input) {
+        <p>
+          {{
+            active
+              ? 'Current working model · ' + active.file.name + ' · R' + store.models.activeId()
+              : 'No working model open. Adoption will establish the initial working revision.'
+          }}
+        </p>
+        <p>Incoming candidate · {{ input.candidate.file.name }}</p>
+        @if (store.blockers().length) {
+          <ul class="warning">
+            @for (item of store.blockers(); track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        }
+        @if (!proposal) {
+          <button
+            type="button"
+            [disabled]="!!store.blockers().length || store.preparing()"
+            (click)="prepare()"
+          >
+            Prepare adoption proposal
+          </button>
+        }
+        @if (proposal?.comparison; as comparison) {
+          <p>Replacement will preserve R{{ proposal?.previous?.revisionId }} in history.</p>
+          <p>
+            {{ comparison.changes.length }} calculated changes against the active working revision
+          </p>
+          <div class="filters">
+            <label
+              >Search values and IDs
+              <input
+                id="adoption-search"
+                type="search"
+                [value]="query()"
+                (input)="filter('query', $any($event.target).value)"
+            /></label>
+            <label
+              >Section
+              <select [value]="section()" (change)="filter('section', $any($event.target).value)">
+                <option value="">All sections</option>
+                @for (item of sections(); track item) {
+                  <option [value]="item">{{ item }}</option>
+                }
+              </select></label
+            >
+            <label
+              >Change type
+              <select [value]="kind()" (change)="filter('kind', $any($event.target).value)">
+                <option value="">All types</option>
+                @for (item of kinds; track item) {
+                  <option [value]="item">{{ item }}</option>
+                }
+              </select></label
+            >
+          </div>
+          <p>{{ filtered().length }} records match</p>
+          <ul class="rows">
+            @for (item of filtered().slice(0, shown()); track $index) {
+              <li>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="selected() === item"
+                  (click)="selected.set(item)"
+                >
+                  {{ item.kind }} · {{ item.identifier ? item.identifier + ' · ' : ''
+                  }}{{ (item.after ?? item.before) || '(root)' }}
+                </button>
+              </li>
+            } @empty {
+              <li>No matching values.</li>
+            }
+          </ul>
+          @if (filtered().length > shown()) {
+            <button type="button" (click)="shown.set(shown() + 80)">Show more values</button>
+          }
+          @if (selected(); as item) {
+            <article class="values">
+              <div>
+                <h3>Current working value</h3>
+                @if (item.beforeNode && active) {
+                  <code>{{ item.before || '(root)' }}</code>
+                  <pre class="scroll-json" tabindex="0">{{
+                    rawValue(active, item.beforeNode)
+                  }}</pre>
+                } @else {
+                  <p>No current value.</p>
+                }
+              </div>
+              <div>
+                <h3>Incoming candidate value</h3>
+                @if (item.afterNode) {
+                  <code>{{ item.after || '(root)' }}</code>
+                  <pre class="scroll-json" tabindex="0">{{
+                    rawValue(input.candidate, item.afterNode)
+                  }}</pre>
+                } @else {
+                  <p>No incoming value.</p>
+                }
+              </div>
+            </article>
+          }
+        }
+        @if (proposal) {
+          <details>
+            <summary>Exact incoming candidate JSON</summary>
+            <pre class="scroll-json" tabindex="0" aria-label="Incoming candidate JSON">{{
+              proposal.input.candidate.text
+            }}</pre>
+          </details>
+        }
+      } @else {
+        <p>Import a review package to compare the incoming candidate.</p>
+      }
+    </section>
+  }
+  @case ('Outstanding Issues') {
+    <section class="panel">
+      <h2>Outstanding Issues</h2>
+      @if (input) {
+        <h3>Original unresolved questions</h3>
+        @for (question of input.request.intent.questions; track question.id) {
+          @if (question.status === 'Open' || question.status === 'Deferred') {
+            <article class="entry question">
+              <h4>{{ question.id }} · {{ question.status }}</h4>
+              <p class="multiline">{{ question.originalText }}</p>
+              @if (question.note) {
+                <p class="multiline">Original note · {{ question.note }}</p>
+              }
+              @if (input.issueNotes[question.id]; as note) {
+                <p class="multiline">Review note · {{ note }}</p>
+              }
+              @for (item of input.response.questions; track item.questionId) {
+                @if (item.questionId === question.id) {
+                  <p class="multiline">Agent reason · {{ item.reason }}</p>
+                }
+              }
+            </article>
+          }
+        }
+        <h3>Original evidence request tracking</h3>
+        @for (item of input.request.intent.context.evidenceRequests; track item.index) {
+          <article class="entry original-evidence-request">
+            <h4>{{ item.status }} · {{ item.missingInformation }}</h4>
+            <p class="multiline">{{ item.reason }}</p>
+            @if (item.note) {
+              <p class="multiline">{{ item.note }}</p>
+            }
+          </article>
+        } @empty {
+          <p>No original evidence requests.</p>
+        }
+        <details>
+          <summary>Agent evidence requests · {{ input.response.evidenceRequests.length }}</summary>
+          @for (item of input.response.evidenceRequests; track $index) {
+            <article class="entry">
+              <h4>{{ item.missingInformation }}</h4>
+              <p class="multiline">{{ item.reason }}</p>
+              @if (input.issueNotes['evidence-' + $index]; as note) {
+                <p class="multiline">Review note · {{ note }}</p>
+              }
+            </article>
+          }
+        </details>
+        <details>
+          <summary>Unresolved conflicts</summary>
+          @for (item of input.response.conflicts; track $index) {
+            <p class="multiline">
+              {{ item.description }} · {{ item.decisionIds.join(', ') }}
+              {{ item.modelLocations.join(', ') }}
+            </p>
+            @if (input.issueNotes['conflict-' + $index]; as note) {
+              <p class="multiline">Review note · {{ note }}</p>
+            }
+          } @empty {
+            <p>No agent-reported conflicts.</p>
+          }
+          @for (item of input.request.intent.findings; track $index) {
+            @if (item.severity === 'manual') {
+              <p>{{ item.message }}</p>
+            }
+          }
+        </details>
+        <h3>Functional verification · {{ input.analysis.scenarios.length }}</h3>
+        <p>
+          Assessments review proposed scenarios. Functional verification execution is unestablished.
+        </p>
+        @for (item of input.analysis.scenarios; track item.reviewKey) {
+          <article class="entry verification-scenario">
+            <h4>{{ item.id }} · {{ item.kind }}</h4>
+            <p class="multiline">{{ item.description }}</p>
+            <dl class="facts">
+              <div>
+                <dt>Declared verification status</dt>
+                <dd>{{ item.status || 'Unspecified' }}</dd>
+              </div>
+              <div>
+                <dt>Developer assessment</dt>
+                <dd>{{ input.verificationAssessments[item.reviewKey]?.status }}</dd>
+              </div>
+              @if (item.governing) {
+                <div>
+                  <dt>Governing revision</dt>
+                  <dd>{{ item.governing.decisionId }} · Revision {{ item.governing.revision }}</dd>
+                </div>
+              }
+            </dl>
+            @if (input.verificationAssessments[item.reviewKey]?.note; as note) {
+              <p class="multiline">{{ note }}</p>
+            }
+          </article>
+        }
+        <h3>Known limitations</h3>
+        <ul>
+          @for (item of displayLimitations(); track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      } @else {
+        <p>Import a review package to see its outstanding issues.</p>
+      }
+    </section>
+  }
+  @case ('Provenance') {
+    <section class="panel">
+      <h2>Provenance</h2>
+      @if (input) {
+        @let intent = input.request.intent;
+        @let original = intent.context;
+        <h3>Incoming review context</h3>
+        <dl class="facts">
+          <div>
+            <dt>Original generation request ID</dt>
+            <dd>
+              <code>{{ original.requestIdentity.requestId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Original generation request SHA-256 · declared</dt>
+            <dd>
+              <code>{{ original.requestIdentity.originalBytesSha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Original generation response SHA-256 · declared</dt>
+            <dd>
+              <code>{{ original.responseIdentity.originalBytesSha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Original Candidate Review SHA-256 · declared</dt>
+            <dd>
+              <code>{{ intent.declaredReviewSha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Developer Intent Package ID</dt>
+            <dd>
+              <code>{{ intent.packageId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Original Developer Intent SHA-256 · declared</dt>
+            <dd>
+              <code>{{ input.request.declaredIntentSha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Model Reconciliation Request ID</dt>
+            <dd>
+              <code>{{ input.request.requestId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Verified Reconciliation Request SHA-256</dt>
+            <dd>
+              <code>{{ input.request.artifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Verified Reconciliation Response SHA-256</dt>
+            <dd>
+              <code>{{ input.response.artifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Model Reconciliation Review Package ID</dt>
+            <dd>
+              <code>{{ input.packageId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Calculated review SHA-256</dt>
+            <dd>
+              <code>{{ input.artifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Exact candidate SHA-256</dt>
+            <dd>
+              <code>{{ input.candidateSha256 }}</code>
+            </dd>
+          </div>
+        </dl>
+        <h3>Approved revisions in the review</h3>
+        <ul>
+          @for (item of input.analysis.reviewed; track item.decision.id) {
+            <li>
+              {{ item.decision.id }} · Revision {{ item.decision.revision }} ·
+              {{ item.decision.title }}
+            </li>
+          }
+        </ul>
+      }
+      @if (record) {
+        <h3>Active revision R{{ record.resulting.revisionId }} provenance</h3>
+        <dl class="facts">
+          @for (item of recordedProvenance(); track item[0]) {
+            <div>
+              <dt>{{ item[0] }}</dt>
+              <dd>
+                <code>{{ item[1] }}</code>
+              </dd>
+            </div>
+          }
+          <div>
+            <dt>Calculated source review SHA-256</dt>
+            <dd>
+              <code>{{ record.review.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Adopted candidate SHA-256</dt>
+            <dd>
+              <code>{{ record.resulting.originalBytesSha256 }}</code>
+            </dd>
+          </div>
+        </dl>
+        <ul>
+          @for (item of recordedDecisions(); track item.id) {
+            <li>{{ item.id }} · Revision {{ item.revision }} · {{ item.status }}</li>
+          }
+        </ul>
+        <a routerLink="/history">Open revision history</a>
+      } @else {
+        <p>The active revision has no adoption record.</p>
+      }
+    </section>
+  }
+  @case ('Review and Adopt') {
+    <section class="panel">
+      <h2>Review and Adopt</h2>
+      @if (input) {
+        @if (store.blockers().length) {
+          <ul class="warning" role="alert">
+            @for (item of store.blockers(); track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        }
+        <button
+          type="button"
+          [disabled]="!!proposal || !!store.blockers().length || store.preparing()"
+          (click)="prepare()"
+        >
+          Prepare adoption proposal
+        </button>
+        @if (proposal) {
+          @let auth = store.authorization();
+          <dl class="facts">
+            <div>
+              <dt>Adoption proposal ID</dt>
+              <dd>
+                <code>{{ proposal.id }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Candidate SHA-256</dt>
+              <dd>
+                <code>{{ proposal.input.candidateSha256 }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Exact candidate UTF-8 bytes</dt>
+              <dd>{{ proposal.input.candidate.file.size }}</dd>
+            </div>
+            <div>
+              <dt>Resulting revision</dt>
+              <dd>R{{ proposal.base.nextRevision }}</dd>
+            </div>
+            @if (proposal.previous; as previous) {
+              <div>
+                <dt>Previous working revision</dt>
+                <dd>R{{ previous.revisionId }} · {{ previous.filename }}</dd>
+              </div>
+              <div>
+                <dt>Previous working SHA-256</dt>
+                <dd>
+                  <code>{{ previous.originalBytesSha256 }}</code>
+                </dd>
+              </div>
+            }
+          </dl>
+          <div class="toolbar">
+            <button type="button" (click)="open('Adoption Comparison')">
+              Inspect adoption comparison
+            </button>
+            <button type="button" (click)="open('Outstanding Issues')">
+              Review outstanding issues
+            </button>
+          </div>
+          <label class="approval"
+            ><input
+              id="ack-adoption-issues"
+              type="checkbox"
+              [checked]="auth?.outstandingIssuesAcknowledged ?? false"
+              (change)="store.acknowledgeIssues($any($event.target).checked)"
+            />
+            I acknowledge the outstanding questions, evidence requests, limitations and verification
+            status.
+          </label>
+          @if (proposal.previous) {
+            <label class="approval"
+              ><input
+                id="authorize-replacement"
+                type="checkbox"
+                [checked]="auth?.replacementAuthorized ?? false"
+                (change)="store.authorizeReplacement($any($event.target).checked)"
+              />
+              I authorize replacing the active working revision. The prior revision will remain in
+              history.
+            </label>
+          }
+          <label class="approval"
+            ><input
+              id="authorize-adoption"
+              type="checkbox"
+              [checked]="auth?.adoptionAuthorized ?? false"
+              [disabled]="
+                !auth?.outstandingIssuesAcknowledged ||
+                (!!proposal.previous && !auth?.replacementAuthorized)
+              "
+              (change)="store.authorizeAdoption($any($event.target).checked)"
+            />
+            I authorize adoption of this exact candidate as the working model.
+          </label>
+          <button type="button" class="primary" [disabled]="!store.canAdopt()" (click)="adopt()">
+            Adopt as working model
+          </button>
+        } @else {
+          <p>Prepare a proposal before authorizing adoption.</p>
+        }
+      }
+      @if (record) {
+        <p>Active adopted working revision · R{{ record.resulting.revisionId }}</p>
+        <div class="toolbar">
+          <a routerLink="/model-explorer">Open Model Explorer</a
+          ><a routerLink="/history">Open revision history</a>
+        </div>
+      }
+      <ul>
+        @for (item of limitations; track item) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+    </section>
+  }
+  @case ('Export') {
+    <section class="panel">
+      <h2>Export</h2>
+      @if (record) {
+        <p>Active adopted working revision · R{{ record.resulting.revisionId }}</p>
+        <p class="warning">
+          Review downloaded artifacts before sharing. Retain the complete adoption package for
+          envelope-specific evidence and trace links.
+        </p>
+        <button
+          type="button"
+          [disabled]="!!store.exportPreview() || store.models.adoptionBase().reading"
+          (click)="prepareExport()"
+        >
+          Prepare adoption exports
+        </button>
+        @if (store.exportPreview(); as exported) {
+          <dl class="facts">
+            <div>
+              <dt>Adoption ID</dt>
+              <dd>
+                <code>{{ exported.adoptionId }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Exact working model UTF-8 bytes</dt>
+              <dd>{{ exported.model.blob.size }}</dd>
+            </div>
+            <div>
+              <dt>Exact adoption package UTF-8 bytes</dt>
+              <dd>{{ exported.package.blob.size }}</dd>
+            </div>
+          </dl>
+          <label class="approval"
+            ><input
+              id="approve-adoption-exports"
+              type="checkbox"
+              [checked]="store.exportApproved()"
+              (change)="store.approveExport($any($event.target).checked)"
+            />
+            I approve these exact adoption exports.
+          </label>
+        }
+        <div class="toolbar">
+          <button type="button" [disabled]="!store.exportApproved()" (click)="download('model')">
+            Export Adopted Working Model JSON
+          </button>
+          <button
+            type="button"
+            class="primary"
+            [disabled]="!store.exportApproved()"
+            (click)="download('package')"
+          >
+            Export Model Adoption Package
+          </button>
+        </div>
+      } @else {
+        <p>No active adopted working revision.</p>
+      }
+    </section>
+  }
+}

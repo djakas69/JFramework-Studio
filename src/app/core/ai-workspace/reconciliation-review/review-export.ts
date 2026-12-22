@@ -33,20 +33,20 @@ export interface ReviewExport {
   readonly candidate: ReviewDownload;
 }
 
-export async function reconciliationReviewExport(
+export function reconciliationReviewManifest(
   request: ReviewReconciliationRequest,
   response: ReviewReconciliationResponse,
   analysis: ReconciliationAnalysis,
   decisionAssessments: Readonly<Record<string, Assessment>>,
   verificationAssessments: Readonly<Record<string, Assessment>>,
   issueNotes: Readonly<Record<string, string>>,
-): Promise<ReviewExport> {
+) {
   const identity = ({ filename, sha256, byteSize }: ReviewReconciliationRequest['artifact']) => ({
     filename,
     originalBytesSha256: sha256,
     byteSize,
   });
-  const manifest = {
+  return {
     packageType: 'jframework-model-reconciliation-review',
     formatVersion: '0.1',
     requestId: request.requestId,
@@ -113,6 +113,24 @@ export async function reconciliationReviewExport(
     },
     knownLimitations: reviewLimitations,
   };
+}
+
+export async function reconciliationReviewExport(
+  request: ReviewReconciliationRequest,
+  response: ReviewReconciliationResponse,
+  analysis: ReconciliationAnalysis,
+  decisionAssessments: Readonly<Record<string, Assessment>>,
+  verificationAssessments: Readonly<Record<string, Assessment>>,
+  issueNotes: Readonly<Record<string, string>>,
+): Promise<ReviewExport> {
+  const manifest = reconciliationReviewManifest(
+    request,
+    response,
+    analysis,
+    decisionAssessments,
+    verificationAssessments,
+    issueNotes,
+  );
   const packageId = 'MRV-' + (await sha256(new TextEncoder().encode(JSON.stringify(manifest))));
   const text =
     JSON.stringify({ packageId, ...manifest }, null, 2).slice(0, -2) +

@@ -1,4 +1,5 @@
 import { createHash, webcrypto } from 'node:crypto';
+import { findNodeAtLocation, parseTree } from 'jsonc-parser';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +21,9 @@ import { buildGenerationRequest, generationTask } from '../model-generation-requ
 import { ReconciliationStore } from '../reconciliation/reconciliation-store';
 import { ReconciliationReview } from '../../../features/ai-workspace/reconciliation-review/reconciliation-review';
 import { reviewLimitations } from './review-export';
+import { AdoptionStore } from '../adoption/adoption-store';
+import { importAdoptionReview } from '../adoption/adoption-input';
+import { AdoptionWorkspace } from '../../../features/ai-workspace/adoption/adoption-workspace';
 
 const reportText = 'first\r\n\tsecond\nthird';
 const featureScope = {
@@ -751,5 +755,365 @@ describe('rendered reconciliation review regressions', () => {
     expect(exported.originalRequest).toEqual(requestData);
     expect(exported.originalResponse).toEqual(JSON.parse(await responseFile.text()));
     expect(exported.originalResponse.knownLimitations).toEqual(originalResponse);
+  });
+});
+
+describe('controlled model adoption', () => {
+  async function acceptedReview(
+    status: 'Accepted' | 'Needs correction' = 'Accepted',
+    framing = '',
+  ) {
+    const { request, response } = await pair(true);
+    const reviews = TestBed.inject(ReconciliationReviewStore);
+    await reviews.importRequest(request);
+    await reviews.importResponse(
+      new File([framing, JSON.stringify(response)], 'reconciliation-response.json'),
+    );
+    reviews.assess('decision', 'DI-001', { status, note: 'First decision review.' });
+    reviews.assess('decision', 'DI-002', { status: 'Accepted', note: 'Second decision review.' });
+    reviews.assess('verification', '/functionalVerificationModel/scenarios/1', {
+      status: 'Accepted',
+    });
+    expect(reviews.accept(true)).toBe(true);
+    expect(await reviews.prepare()).toBe(true);
+    const preview = reviews.prepared()!;
+    return {
+      reviews,
+      preview,
+      response,
+      file: new File([preview.review.blob], preview.review.filename),
+    };
+  }
+
+  type ChangedManifest = {
+    calculatedComparison: { counts: { added: number } };
+    candidateAcceptance: { modelApprovalEstablished: boolean };
+    requestIdentity: { originalBytesSha256: string };
+    responseIdentity: { originalBytesSha256: string; byteSize: number };
+    decisionReviews: { revision: number }[];
+    traceabilityReview: { traces: { changeIndexes: number[] }[] };
+  };
+
+  function amended(
+    text: string,
+    change: (manifest: ChangedManifest) => void,
+    changeResponse?: (response: ResponseFixture) => void,
+  ): File {
+    const {
+      packageId: _id,
+      originalRequest: _request,
+      originalResponse: _response,
+      ...manifest
+    } = JSON.parse(text);
+    const root = parseTree(text)!;
+    const source = (key: string) => {
+      const node = findNodeAtLocation(root, [key])!;
+      return text.slice(node.offset, node.offset + node.length);
+    };
+    let response = source('originalResponse');
+    change(manifest as ChangedManifest);
+    if (changeResponse) {
+      const decoded = JSON.parse(response) as ResponseFixture;
+      changeResponse(decoded);
+      response = JSON.stringify(decoded);
+      manifest.responseIdentity.originalBytesSha256 = sha(response);
+      manifest.responseIdentity.byteSize = Buffer.byteLength(response);
+    }
+    const packageId = 'MRV-' + sha(JSON.stringify(manifest));
+    const json =
+      JSON.stringify({ packageId, ...manifest }, null, 2).slice(0, -2) +
+      ',\n  "originalRequest": ' +
+      source('originalRequest') +
+      ',\n  "originalResponse": ' +
+      response +
+      '\n}\n';
+    return new File([json], 'amended.review.json');
+  }
+
+  it('independently verifies the review and candidate while preserving assessments and original unresolved context', async () => {
+    const { file, preview } = await acceptedReview();
+    const untouched = await file.text();
+    const input = await importAdoptionReview(file, file.name);
+    expect(input.packageId).toBe(preview.packageId);
+    expect(input.artifact.sha256).toBe(sha(untouched));
+    expect(input.candidateSha256).toBe(sha(await preview.candidate.blob.text()));
+    expect(input.candidate.text).toBe(await preview.candidate.blob.text());
+    expect(input.analysis.reviewed.map(({ decision }) => [decision.id, decision.revision])).toEqual(
+      [
+        ['DI-001', 3],
+        ['DI-002', 3],
+      ],
+    );
+    expect(input.analysis.comparison.changes).toHaveLength(2);
+    expect(input.analysis.uncovered).toEqual([]);
+    expect(input.blockers).toEqual([]);
+    expect(input.request.intent.context.evidenceRequests[0]).toMatchObject({ status: 'Deferred' });
+    expect(input.response.questions[0]?.status).toBe('Open');
+    expect(input.verificationAssessments['/functionalVerificationModel/scenarios/1']?.status).toBe(
+      'Accepted',
+    );
+    expect(await file.text()).toBe(untouched);
+    expect(TestBed.inject(ModelStore).model()).toBeNull();
+  });
+
+  it.each([
+    [
+      'calculated counts',
+      (p: ChangedManifest) => {
+        p.calculatedComparison.counts.added++;
+      },
+      /calculatedComparison/,
+    ],
+    [
+      'candidate acceptance',
+      (p: ChangedManifest) => {
+        p.candidateAcceptance.modelApprovalEstablished = true;
+      },
+      /acceptance for further development/,
+    ],
+    [
+      'request identity',
+      (p: ChangedManifest) => {
+        p.requestIdentity.originalBytesSha256 = 'a'.repeat(64);
+      },
+      /original bytes/,
+    ],
+    [
+      'wrong approval revision',
+      (p: ChangedManifest) => {
+        p.decisionReviews[0]!.revision++;
+      },
+      /decisionReviews/,
+    ],
+    [
+      'trace coverage declaration',
+      (p: ChangedManifest) => {
+        p.traceabilityReview.traces[0]!.changeIndexes = [];
+      },
+      /traceabilityReview/,
+    ],
+  ] as const)(
+    'rejects altered %s even with a recomputed review ID',
+    async (_title, change, reason) => {
+      const { file } = await acceptedReview();
+      const changed = amended(await file.text(), change);
+      await expect(importAdoptionReview(changed, changed.name)).rejects.toThrow(reason);
+    },
+  );
+
+  it('recalculates protected context and actual untraced changes even when the response digest is recomputed', async () => {
+    const { file } = await acceptedReview();
+    const text = await file.text();
+    const untraced = amended(
+      text,
+      () => {},
+      (r) => {
+        Object.assign(r.reconciledCandidateModel, { unrelated: true });
+      },
+    );
+    await expect(importAdoptionReview(untraced, untraced.name)).rejects.toThrow(
+      /lack traceability/,
+    );
+    const protectedContext = amended(
+      text,
+      () => {},
+      (r) => {
+        r.reconciledCandidateModel.featureScope.objective = 'New objective';
+      },
+    );
+    await expect(importAdoptionReview(protectedContext, protectedContext.name)).rejects.toThrow(
+      /Protected original context/,
+    );
+    const broken = new File(['{ broken'], 'broken.json');
+    await expect(importAdoptionReview(broken, broken.name)).rejects.toThrow(/valid JSON/);
+  });
+
+  it('blocks a decision that needs correction without upgrading its assessment', async () => {
+    const { file } = await acceptedReview('Needs correction');
+    const adoption = TestBed.inject(AdoptionStore);
+    expect(await adoption.importFile(file)).toBe(true);
+    expect(adoption.context()?.decisionAssessments['DI-001']?.status).toBe('Needs correction');
+    expect(adoption.blockers()[0]).toMatch(/DI-001 revision 3.*Accepted/);
+    expect(await adoption.prepare()).toBe(false);
+    expect(adoption.adopt()).toBe(false);
+  });
+
+  it('uses only an exact approved session export and verifies nonstandard framing against the original session snapshots', async () => {
+    const { reviews, file } = await acceptedReview('Accepted', ' \t\n');
+    const adoption = TestBed.inject(AdoptionStore);
+    expect(await adoption.useSession()).toBe(false);
+    expect(await adoption.importFile(file)).toBe(false);
+    expect(adoption.input().kind).toBe('failed');
+    reviews.approve(true);
+    expect(await adoption.useSession()).toBe(true);
+    expect(adoption.context()?.blockers).toEqual([]);
+    expect(await adoption.prepare()).toBe(true);
+    expect(adoption.adopt()).toBe(false);
+  });
+
+  it('adopts an initially empty model once and exports the exact candidate and deterministic recorded provenance after separate approval', async () => {
+    const { file, preview } = await acceptedReview();
+    const adoption = TestBed.inject(AdoptionStore);
+    const models = TestBed.inject(ModelStore);
+    await adoption.importFile(file);
+    expect(await adoption.prepare()).toBe(true);
+    expect(models.history()).toEqual([]);
+    adoption.authorizeAdoption(true);
+    expect(adoption.adopt()).toBe(false);
+    adoption.acknowledgeIssues(true);
+    adoption.authorizeAdoption(true);
+    const approval = adoption.authorization()!;
+    expect(adoption.adopt()).toBe(true);
+    expect(adoption.adopt()).toBe(false);
+    expect(models.adoptReviewedCandidate(approval)).toBeNull();
+    expect(models.activeId()).toBe(1);
+    expect(models.history()).toHaveLength(1);
+    expect(models.activeAdoption()?.previous).toBeNull();
+    expect(models.model()?.text).toBe(await preview.candidate.blob.text());
+    expect(JSON.parse(models.model()!.text).metadata.status).toBe('candidate');
+
+    expect(adoption.prepareExport()).toBe(true);
+    expect(adoption.approvedDownloads()).toBeNull();
+    adoption.approveExport(true);
+    const first = adoption.approvedDownloads()!;
+    expect(await first.model.blob.text()).toBe(await preview.candidate.blob.text());
+    const exported = JSON.parse(await first.package.blob.text());
+    expect(exported.originalReviewPackage).toEqual(JSON.parse(await file.text()));
+    expect(exported.authorization).toEqual({
+      outstandingIssuesAcknowledged: true,
+      adoptionAuthorized: true,
+      replacementAuthorized: false,
+    });
+    expect(exported.lifecycle).toMatchObject({
+      modelApprovalEstablished: false,
+      functionalVerificationExecutionEstablished: false,
+    });
+    adoption.close();
+    expect(adoption.prepareExport()).toBe(true);
+    adoption.approveExport(true);
+    expect(await adoption.approvedDownloads()!.package.blob.text()).toBe(
+      await first.package.blob.text(),
+    );
+  });
+
+  it('requires replacement authorization and preserves revision-bound adoption provenance across undo and redo', async () => {
+    const { file } = await acceptedReview();
+    const adoption = TestBed.inject(AdoptionStore);
+    const models = TestBed.inject(ModelStore);
+    await models.importFile(
+      new File(['{"metadata":{"featureIdentifier":"sample"},"prior":true}'], 'prior.json'),
+    );
+    const prior = models.model();
+    const previousHistory = models.history();
+    await adoption.importFile(file);
+    expect(await adoption.prepare()).toBe(true);
+    expect(adoption.proposal()?.comparison?.changes.length).toBeGreaterThan(0);
+    expect(models.model()).toBe(prior);
+    expect(models.history()).toEqual(previousHistory);
+    adoption.acknowledgeIssues(true);
+    adoption.authorizeAdoption(true);
+    expect(adoption.adopt()).toBe(false);
+    adoption.authorizeReplacement(true);
+    adoption.authorizeAdoption(true);
+    expect(adoption.adopt()).toBe(true);
+    const record = models.activeAdoption()!;
+    expect(record.previous?.revisionId).toBe(1);
+    expect(record.resulting.revisionId).toBe(2);
+    expect(models.history()[1]?.parent).toBe(1);
+    adoption.prepareExport();
+    adoption.approveExport(true);
+    expect(models.undo()).toBe(true);
+    expect(models.model()).toBe(prior);
+    expect(models.activeAdoption()).toBeNull();
+    expect(adoption.approvedDownloads()).toBeNull();
+    expect(models.redo()).toBe(true);
+    expect(models.activeAdoption()).toBe(record);
+    expect(adoption.approvedDownloads()).toBeNull();
+  });
+
+  it('blocks unrelated work and revokes authorization after an active model change or even a same-file input replacement', async () => {
+    const { file } = await acceptedReview();
+    const adoption = TestBed.inject(AdoptionStore);
+    const models = TestBed.inject(ModelStore);
+    await models.importFile(new File(['{"metadata":{"featureIdentifier":"other"}}'], 'other.json'));
+    await adoption.importFile(file);
+    expect(adoption.blockers()[0]).toMatch(/unrelated or unverified/);
+    expect(await adoption.prepare()).toBe(false);
+    expect(models.history()).toHaveLength(1);
+    expect(models.activeAdoption()).toBeNull();
+
+    await models.importFile(new File(['{"metadata":{"featureIdentifier":"sample"}}'], 'same.json'));
+    await adoption.prepare();
+    adoption.acknowledgeIssues(true);
+    adoption.authorizeReplacement(true);
+    adoption.authorizeAdoption(true);
+    const captured = adoption.authorization()!;
+    await models.importFile(
+      new File(['{"metadata":{"featureIdentifier":"sample"},"changed":true}'], 'same.json'),
+    );
+    expect(adoption.stale()).toBe(true);
+    expect(adoption.authorization()).toBeNull();
+    expect(models.adoptReviewedCandidate(captured)).toBeNull();
+    expect(adoption.adopt()).toBe(false);
+
+    await adoption.prepare();
+    adoption.acknowledgeIssues(true);
+    adoption.authorizeReplacement(true);
+    adoption.authorizeAdoption(true);
+    const reading = adoption.importFile(file);
+    expect(adoption.proposal()).toBeNull();
+    expect(adoption.canAdopt()).toBe(false);
+    expect(await reading).toBe(true);
+    expect(models.history()).toHaveLength(1);
+  });
+
+  it('clears a rendered comparison selection on filtering and performs adoption only through the explicit actions', async () => {
+    TestBed.configureTestingModule({
+      imports: [AdoptionWorkspace],
+      providers: [provideRouter([])],
+    });
+    const { file } = await acceptedReview();
+    const adoption = TestBed.inject(AdoptionStore);
+    const models = TestBed.inject(ModelStore);
+    await models.importFile(
+      new File(['{"metadata":{"featureIdentifier":"sample"},"prior":true}'], 'prior.json'),
+    );
+    await adoption.importFile(file);
+    const fixture = TestBed.createComponent(AdoptionWorkspace);
+    const root: HTMLElement = fixture.nativeElement;
+    const button = (label: string) =>
+      [...root.querySelectorAll<HTMLButtonElement>('button')].find(
+        (item) => item.textContent?.trim() === label,
+      )!;
+    const click = (label: string) => {
+      button(label).click();
+      fixture.detectChanges();
+    };
+    fixture.detectChanges();
+    click('Adoption Comparison');
+    click('Prepare adoption proposal');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root.textContent).toContain('Exact incoming candidate JSON');
+    });
+    const first = root.querySelector<HTMLButtonElement>('.rows button')!;
+    first.click();
+    fixture.detectChanges();
+    expect(root.querySelector('.values')).not.toBeNull();
+    const search = root.querySelector<HTMLInputElement>('#adoption-search')!;
+    search.value = 'unmatched entry';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(root.querySelector('.values')).toBeNull();
+    click('Review and Adopt');
+    expect(button('Adopt as working model').disabled).toBe(true);
+    expect(root.querySelector<HTMLInputElement>('#authorize-adoption')!.disabled).toBe(true);
+    for (const id of ['ack-adoption-issues', 'authorize-replacement', 'authorize-adoption']) {
+      root.querySelector<HTMLInputElement>('#' + id)!.click();
+      fixture.detectChanges();
+    }
+    click('Adopt as working model');
+    expect(root.textContent).toContain('Candidate adopted as working revision R2.');
+    expect(models.activeAdoption()?.resulting.revisionId).toBe(2);
   });
 });

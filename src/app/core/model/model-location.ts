@@ -43,6 +43,12 @@ export function jsonPath(row: JsonRow): string {
   );
 }
 
+export function jsonPointer(row: JsonRow): string {
+  return locationSegments(row)
+    .map((segment) => '/' + String(segment).replaceAll('~', '~0').replaceAll('/', '~1'))
+    .join('');
+}
+
 export function schemaPath(segments: readonly (string | number)[]): string {
   return segments
     .map((segment) =>
