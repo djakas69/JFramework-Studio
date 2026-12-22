@@ -6,6 +6,7 @@
   <a routerLink="/ai-workspace" aria-current="page">Model Generation Request</a>
   <a routerLink="/ai-workspace/candidate-review">Model Candidate Review</a>
   <a routerLink="/ai-workspace/reconciliation">Model Reconciliation Workspace</a>
+  <a routerLink="/ai-workspace/reconciliation-review">Model Reconciliation Review</a>
 </nav>
 <nav class="toolbar" aria-label="AI Workspace sections">
   @for (item of sections; track item) {
@@ -31,13 +32,12 @@
   @case ('Input') {
     <section class="panel">
       <h2>Feature Evidence Package</h2>
-      <label for="package-file">Import local package JSON</label>
-      <input
-        #file
-        id="package-file"
-        type="file"
-        accept=".json,application/json"
-        (change)="importFile(file)"
+      <studio-artifact-input
+        inputId="package-file"
+        label="Import local package JSON"
+        [filename]="snapshot?.filename ?? ''"
+        [failed]="store.input().kind === 'rejected'"
+        (selected)="importFile($event)"
       />
       <div class="toolbar">
         <button type="button" [disabled]="!store.sessionPackageApproved()" (click)="useSession()">

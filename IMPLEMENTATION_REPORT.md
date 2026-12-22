@@ -1,5 +1,41 @@
 # JFramework Studio implementation report
 
+## MVP 13 · Model Reconciliation Review
+
+Version 0.13.0 adds offline-capable local review of reconciliation requests and responses. Studio validates the association and operative revisions, calculates structural differences, checks traceability and protected source context, and records developer assessments separately. Candidate acceptance and exact export approval are independent. The active model and its revision history remain independent of review.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | Production build passed |
+| `npm test -- --watch=false` | 200 tests across 15 files passed, including MVP 01–12 regressions |
+| Chrome on Windows | Passed MRR-001 through MRR-018 against the supplied FEAT-001 pair |
+
+| Acceptance | Observed result |
+| --- | --- |
+| MRR-001 and MRR-002 | Imported the 202,029-byte request and 38,424-byte response independently. Their exact SHA-256 digests and associated request ID matched the brief. Rejected incompatible response versions and mismatched request IDs |
+| MRR-003 through MRR-005 | Calculated 15 additions, two modifications and no removals. Preserved original scope, source records and 35 original trace links. Displayed the two operative revisions and their reported applied outcomes |
+| MRR-006 through MRR-009 | Rejected non-operative, duplicate and wrong-revision results, unresolved pointers, out-of-range evidence, missing coverage, unsupported trace claims and edits to protected scope. Two trace records covered all 17 effective changes. Inspected eight exact embedded report lines |
+| MRR-010 and MRR-011 | Preserved seven unresolved questions and original tracking of six Open and one Deferred evidence request. Displayed four original verification scenarios and three proposed additions without establishing test execution |
+| MRR-012 through MRR-015 | Recorded independent decision and verification assessments, blocked invalid acceptance, and required candidate acceptance and exact package approval before downloading. Reopened the 26,425-byte candidate and 342,602-byte review exports, checked original object contents and bytes, and observed approval invalidation after editing an assessment or replacing an input |
+| MRR-016 and MRR-017 | Compared active model JSON and revision history around review. All ten reference files remained byte-for-byte unchanged. Verified loaded filenames, invalid replacement, close and same-file re-import |
+| MRR-018 | Checked all eight tabs at 1440, 390 and 320 px with no horizontal page overflow |
+
+The reference pair matched the brief without line-ending normalization. The implementation adds the reconciliation review domain, regression tests and lazy Angular feature, shares artifact import presentation across AI and Developer Intent workspaces, and reuses the MVP 12 request manifest and existing candidate and evidence validators. Structural trace coverage cannot decide semantic authorization. The standalone model retains envelope-specific references, so the complete package supplies the related provenance and assessments. No reference or generated artifact was added to Git.
+
+[Review design and comparison rules](MODEL_RECONCILIATION_REVIEW_DESIGN.md) · [Review package format](MODEL_RECONCILIATION_REVIEW_PACKAGE_FORMAT.md)
+
+### MVP 13 UI acceptance follow-up
+
+| Defect | Root cause and correction |
+| --- | --- |
+| BUG-001 · Stale comparison inspection | The search, section and change-type handlers updated the list without checking the selected record. All three now clear a selection excluded by the updated results. Explicit navigation from other tabs still opens the requested value, including when a previous filter excludes it. |
+| BUG-002 · Assessment dropdown restoration | On tab recreation, the native select value was assigned before Angular rendered its options. The browser selected the default option even though the assessment and note remained in session state. The options now bind selection directly to the stored per-record assessment. |
+| BUG-003 · Repeated limitations | The Unresolved Issues and Review and Export views each rendered their source collections separately, with no presentation deduplication to reuse. Both now share an ordered, exact-text deduplication rule. Imported collections and export provenance are unchanged. |
+
+The production build passed and all 207 automated tests passed, including seven new rendered regression cases. Chrome reproduced all three defects before the fix and verified them afterward with the unmodified FEAT-001 pair. The Unresolved Issues list went from 20 entries to 14. The exported review agreed with the restored assessments and notes, retained both original documents, and kept model approval, implementation readiness and verification execution unestablished. Chrome also checked approval invalidation, same-file session reset and preservation of the active working model.
+
+Changed the reconciliation review component and template, the rendered regression tests in `reconciliation-review.spec.ts`, and this report. Version 0.13.0 and artifact validation, hashing and serialization remain in place.
+
 ## MVP 12 · Model Reconciliation Workspace
 
 Version 0.12.0 adds local Model Reconciliation Request preparation under AI Workspace. The workspace validates an imported or approved-session Developer Intent Package, derives the operative boundary from individual decision approvals, and preserves the candidate, original scope, history, technical evidence and unresolved context. Request preparation and approval neither execute reconciliation nor change the working model.

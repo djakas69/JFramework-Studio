@@ -69,6 +69,14 @@ export const routes: Routes = [
       import('./features/analysis/analysis-explorer').then((module) => module.AnalysisExplorer),
   },
   {
+    path: aiWorkspace.path + '/reconciliation-review',
+    title: 'Model Reconciliation Review',
+    loadComponent: () =>
+      import('./features/ai-workspace/reconciliation-review/reconciliation-review').then(
+        (module) => module.ReconciliationReview,
+      ),
+  },
+  {
     path: aiWorkspace.path + '/reconciliation',
     title: 'Model Reconciliation Workspace',
     loadComponent: () =>

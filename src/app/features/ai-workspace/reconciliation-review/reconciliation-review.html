@@ -1,0 +1,753 @@
+<header>
+  <h1>Model Reconciliation Review</h1>
+  <p>Compare a reconciled candidate with its approved request and assess the reported changes.</p>
+</header>
+<nav class="toolbar" aria-label="AI Workspace views">
+  <a routerLink="/ai-workspace">Model Generation Request</a>
+  <a routerLink="/ai-workspace/candidate-review">Model Candidate Review</a>
+  <a routerLink="/ai-workspace/reconciliation">Model Reconciliation Workspace</a>
+  <a routerLink="/ai-workspace/reconciliation-review" aria-current="page"
+    >Model Reconciliation Review</a
+  >
+</nav>
+<nav class="toolbar" aria-label="Model Reconciliation Review sections">
+  @for (item of tabs; track item) {
+    <button type="button" [attr.aria-pressed]="tab() === item" (click)="open(item)">
+      {{ item }}
+    </button>
+  }
+</nav>
+
+@let request = store.request();
+@let response = store.response();
+@let analysis = store.analysis();
+@let requestState = store.requestState();
+@let responseState = store.responseState();
+@if (message()) {
+  <p class="notice" role="status">{{ message() }}</p>
+}
+@if (requestState.kind === 'failed') {
+  <p class="warning" role="alert">{{ requestState.filename }} · {{ requestState.message }}</p>
+}
+@if (responseState.kind === 'failed') {
+  <p class="warning" role="alert">{{ responseState.filename }} · {{ responseState.message }}</p>
+}
+@if (store.pair() === 'mismatch') {
+  <p class="warning" role="alert">The response requestId does not match the imported request.</p>
+}
+@if (analysis && !store.canAccept()) {
+  <p class="warning" role="alert">
+    Blocking findings prevent candidate acceptance. See Overview for details.
+  </p>
+}
+@if (!analysis && tab() !== 'Input') {
+  <p>Import a matching request and response to review the candidate.</p>
+}
+@switch (tab()) {
+  @case ('Input') {
+    <section class="panel">
+      <h2>Original Model Reconciliation Request</h2>
+      <studio-artifact-input
+        inputId="reconciliation-review-request"
+        label="Import reconciliation request JSON"
+        [filename]="request?.artifact?.filename ?? ''"
+        [reading]="requestState.kind === 'reading' ? requestState.filename : ''"
+        [failed]="requestState.kind === 'failed'"
+        (selected)="store.importRequest($event)"
+      />
+      <div class="toolbar">
+        <button type="button" [disabled]="!store.sessionAvailable()" (click)="store.useSession()">
+          Use approved session reconciliation request
+        </button>
+        @if (requestState.kind !== 'empty') {
+          <button type="button" (click)="store.close('request')">Close request</button>
+        }
+      </div>
+      @if (request) {
+        <dl class="facts">
+          <div>
+            <dt>Validated request ID</dt>
+            <dd>
+              <code>{{ request.requestId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Calculated request SHA-256</dt>
+            <dd>
+              <code>{{ request.artifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Request bytes</dt>
+            <dd>{{ request.artifact.byteSize }}</dd>
+          </div>
+          <div>
+            <dt>Original intent SHA-256 · declared</dt>
+            <dd>
+              <code>{{ request.declaredIntentSha256 }}</code>
+            </dd>
+          </div>
+        </dl>
+      }
+    </section>
+    <section class="panel">
+      <h2>Model Reconciliation Response</h2>
+      <studio-artifact-input
+        inputId="reconciliation-review-response"
+        label="Import reconciliation response JSON"
+        [filename]="
+          store.pair() === 'mismatch' || (analysis && !store.canAccept())
+            ? ''
+            : (response?.artifact?.filename ?? '')
+        "
+        [reading]="responseState.kind === 'reading' ? responseState.filename : ''"
+        [failed]="
+          responseState.kind === 'failed' ||
+          store.pair() === 'mismatch' ||
+          (!!analysis && !store.canAccept())
+        "
+        (selected)="store.importResponse($event)"
+      />
+      @if (responseState.kind !== 'empty') {
+        <button type="button" (click)="store.close('response')">Close response</button>
+      }
+      @if (response) {
+        <dl class="facts">
+          <div>
+            <dt>Declared request ID</dt>
+            <dd>
+              <code>{{ response.requestId }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Calculated response SHA-256</dt>
+            <dd>
+              <code>{{ response.artifact.sha256 }}</code>
+            </dd>
+          </div>
+          <div>
+            <dt>Response bytes</dt>
+            <dd>{{ response.artifact.byteSize }}</dd>
+          </div>
+        </dl>
+        @if (analysis) {
+          <p class="notice">
+            Request and response associated. Structural comparison calculated independently.
+          </p>
+        }
+      }
+    </section>
+  }
+  @case ('Overview') {
+    @if (analysis && request && response) {
+      <section class="panel">
+        <h2>Review Overview</h2>
+        <dl class="facts metrics">
+          <div>
+            <dt>Feature</dt>
+            <dd>{{ request.intent.context.request.evidence.featureScope.name }}</dd>
+          </div>
+          <div>
+            <dt>Candidate state</dt>
+            <dd>Pending developer review</dd>
+          </div>
+          @for (metric of counts(); track metric.label) {
+            <div>
+              <dt>{{ metric.label }}</dt>
+              <dd>{{ metric.count }}</dd>
+            </div>
+          }
+        </dl>
+        <p>
+          Calculated changes describe JSON structure. Developer judgment is required to assess
+          whether they satisfy the approved intent.
+        </p>
+        <h3>Independent validation findings</h3>
+        <ul class="findings">
+          @for (finding of analysis.findings; track $index) {
+            <li [class.blocking]="finding.severity === 'error'">
+              <strong>{{
+                finding.severity === 'error'
+                  ? 'Blocking'
+                  : finding.severity === 'manual'
+                    ? 'Developer review'
+                    : 'Warning'
+              }}</strong>
+              · {{ finding.message }}
+            </li>
+          } @empty {
+            <li>No structural findings.</li>
+          }
+        </ul>
+        <p>
+          Original evidence is read from the validated request. Independent verification against an
+          Analysis report is outside this review.
+        </p>
+      </section>
+    }
+  }
+  @case ('Model Comparison') {
+    @if (analysis && request && response) {
+      <section class="panel">
+        <h2>Model Comparison</h2>
+        <div class="filters">
+          <label
+            >Search model locations and IDs
+            <input
+              id="comparison-search"
+              type="search"
+              [value]="query()"
+              (input)="filterComparison('query', $any($event.target).value)"
+            />
+          </label>
+          <label
+            >Section
+            <select
+              [value]="section()"
+              (change)="filterComparison('section', $any($event.target).value)"
+            >
+              <option value="">All sections</option>
+              @for (item of locations(); track item) {
+                <option [value]="item">{{ item }}</option>
+              }
+            </select>
+          </label>
+          <label
+            >Change type
+            <select [value]="kind()" (change)="filterComparison('kind', $any($event.target).value)">
+              <option value="">All change types</option>
+              @for (item of kinds; track item) {
+                <option [value]="item">{{ item }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <p>{{ filtered().length }} records match</p>
+        <ul class="rows">
+          @for (item of filtered().slice(0, shown()); track $index) {
+            <li>
+              <button
+                type="button"
+                [attr.aria-pressed]="active() === item"
+                (click)="active.set(item)"
+              >
+                {{ item.kind }}{{ item.elementSummary ? ' element' : '' }} ·
+                {{ item.identifier ? item.identifier + ' · ' : ''
+                }}{{ (item.after ?? item.before) || '(root)' }}
+              </button>
+            </li>
+          } @empty {
+            <li>No model values match these filters.</li>
+          }
+        </ul>
+        @if (filtered().length > shown()) {
+          <button type="button" (click)="shown.set(shown() + 80)">Show more values</button>
+        }
+        @if (active(); as item) {
+          <article class="inspector">
+            <h3>Value inspection</h3>
+            <div class="values">
+              <section>
+                <h4>Original value</h4>
+                @if (item.beforeNode; as node) {
+                  <code>{{ item.before || '(root)' }}</code>
+                  <pre class="scroll-json" tabindex="0">{{
+                    rawValue(request.intent.context.candidate.model, node)
+                  }}</pre>
+                } @else {
+                  <p>No original value selected.</p>
+                }
+              </section>
+              <section>
+                <h4>Reconciled value</h4>
+                @if (item.afterNode; as node) {
+                  <code>{{ item.after || '(root)' }}</code>
+                  <pre class="scroll-json" tabindex="0">{{
+                    rawValue(response.candidate.model, node)
+                  }}</pre>
+                } @else {
+                  <p>No reconciled value selected.</p>
+                }
+              </section>
+            </div>
+          </article>
+        }
+      </section>
+    }
+  }
+  @case ('Decision Reconciliation') {
+    @if (analysis) {
+      <section class="panel">
+        <h2>Decision Reconciliation</h2>
+        @for (item of analysis.reviewed; track item.decision.id) {
+          <article class="entry" tabindex="-1" [id]="item.decision.id">
+            <h3>
+              {{ item.decision.id }} · Revision {{ item.decision.revision }} ·
+              {{ item.decision.title }}
+            </h3>
+            <dl class="facts">
+              <div>
+                <dt>Approved developer statement</dt>
+                <dd class="multiline">{{ item.decision.statement }}</dd>
+              </div>
+              <div>
+                <dt>Developer rationale</dt>
+                <dd class="multiline">{{ item.decision.rationale }}</dd>
+              </div>
+              <div>
+                <dt>Agent outcome</dt>
+                <dd>{{ item.result?.outcome ?? 'Missing' }}</dd>
+              </div>
+              <div>
+                <dt>Agent reason</dt>
+                <dd class="multiline">{{ item.result?.reason }}</dd>
+              </div>
+              <div>
+                <dt>Calculated changes linked by traces</dt>
+                <dd>{{ item.changes.length }}</dd>
+              </div>
+            </dl>
+            <div class="toolbar">
+              @for (location of item.result?.affectedModelLocations; track $index) {
+                <button type="button" (click)="inspectLocation('after', location)">
+                  Inspect {{ location || '(root)' }}
+                </button>
+              }
+            </div>
+            <details>
+              <summary>Calculated changes</summary>
+              <ul>
+                @for (index of item.changes; track index) {
+                  <li>
+                    <button type="button" (click)="inspectChange(index)">
+                      {{ analysis.comparison.changes[index]?.kind }} ·
+                      {{
+                        analysis.comparison.changes[index]?.after ??
+                          analysis.comparison.changes[index]?.before
+                      }}
+                    </button>
+                  </li>
+                } @empty {
+                  <li>No calculated changes linked by traces.</li>
+                }
+              </ul>
+            </details>
+            @let assessment = store.assessment('decision', item.decision.id);
+            <label
+              >Developer decision assessment
+              <select
+                [id]="'assessment-' + item.decision.id"
+                (change)="
+                  store.assess('decision', item.decision.id, { status: $any($event.target).value })
+                "
+              >
+                @for (status of statuses; track status) {
+                  <option [value]="status" [selected]="status === assessment.status">
+                    {{ status }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label
+              >Developer review note
+              <textarea
+                rows="2"
+                [id]="'note-' + item.decision.id"
+                [value]="assessment.note"
+                (input)="
+                  store.assess('decision', item.decision.id, { note: $any($event.target).value })
+                "
+              ></textarea>
+            </label>
+          </article>
+        } @empty {
+          <p>No operative decisions.</p>
+        }
+      </section>
+    }
+  }
+  @case ('Change Traceability') {
+    @if (analysis && response) {
+      <section class="panel">
+        <h2>Change Traceability</h2>
+        <p>{{ analysis.uncovered.length }} untraced structural changes</p>
+        @if (analysis.uncovered.length) {
+          <details open>
+            <summary>Untraced changes</summary>
+            <ul>
+              @for (index of analysis.uncovered; track index) {
+                <li>
+                  <button type="button" (click)="inspectChange(index)">
+                    {{
+                      analysis.comparison.changes[index]?.after ??
+                        analysis.comparison.changes[index]?.before
+                    }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+        <div class="toolbar">
+          @for (item of response.traces; track $index) {
+            <button
+              type="button"
+              [attr.aria-pressed]="traceIndex() === $index"
+              (click)="traceIndex.set($index); evidenceReference.set(null)"
+            >
+              Trace {{ $index + 1 }}
+            </button>
+          }
+        </div>
+        @if (activeTrace(); as trace) {
+          <article class="entry">
+            <h3>Trace {{ traceIndex() + 1 }}</h3>
+            <p class="multiline">{{ trace.changeSummary }}</p>
+            <p>
+              {{ analysis.traceChanges[traceIndex()]?.length ?? 0 }} matching calculated changes
+            </p>
+            <div class="toolbar">
+              @for (item of trace.governingDecisions; track $index) {
+                <button type="button" (click)="inspectDecision(item.decisionId)">
+                  Review {{ item.decisionId }} · Revision {{ item.revision }}
+                </button>
+              }
+            </div>
+            <div class="toolbar">
+              @for (location of trace.originalModelLocations; track $index) {
+                <button type="button" (click)="inspectLocation('before', location)">
+                  Original {{ location || '(root)' }}
+                </button>
+              }
+              @for (location of trace.affectedModelLocations; track $index) {
+                <button type="button" (click)="inspectLocation('after', location)">
+                  Reconciled {{ location || '(root)' }}
+                </button>
+              }
+            </div>
+            <div class="toolbar">
+              @for (reference of trace.evidenceReferences; track $index) {
+                <button type="button" (click)="showEvidence(reference)">
+                  Inspect {{ reference.evidenceId }} · {{ reference.startLine }}–{{
+                    reference.endLine
+                  }}
+                </button>
+              }
+            </div>
+            @for (change of trace.idChanges; track $index) {
+              <p>{{ change.oldId }} → {{ change.newId }} · {{ change.rationale }}</p>
+            }
+            @if (evidenceReference() && !evidence()) {
+              <p class="warning">This evidence reference cannot be resolved.</p>
+            }
+            @if (evidence(); as item) {
+              <h4>Original embedded evidence</h4>
+              <p>
+                {{ item.selection.locator.filename }} · lines {{ item.range.start }}–{{
+                  item.range.end
+                }}
+              </p>
+              <code>{{ item.selection.locator.sha256 }}</code>
+              <div class="toolbar">
+                <button type="button" [disabled]="evidenceOffset() === 0" (click)="page(-1)">
+                  Previous lines
+                </button>
+                <button
+                  type="button"
+                  [disabled]="item.range.start + evidenceOffset() + pageSize > item.range.end"
+                  (click)="page(1)"
+                >
+                  Next lines
+                </button>
+              </div>
+              <div class="raw-preview" tabindex="0" aria-label="Original embedded evidence">
+                @for (line of evidenceLines(); track line.number) {
+                  <div>
+                    <span>{{ line.number }}</span><code>{{ line.text }}</code>
+                  </div>
+                }
+              </div>
+            }
+          </article>
+        } @else {
+          <p>No agent trace records.</p>
+        }
+      </section>
+    }
+  }
+  @case ('Unresolved Issues') {
+    @if (analysis && request && response) {
+      <section class="panel">
+        <h2>Unresolved Issues</h2>
+        <h3>Original unresolved questions</h3>
+        @for (item of request.intent.questions; track item.id) {
+          @if (item.status === 'Open' || item.status === 'Deferred') {
+            <article class="entry unresolved-question">
+              <h4>{{ item.id }} · {{ item.status }}</h4>
+              <p class="multiline">{{ item.originalText }}</p>
+              @if (item.note) {
+                <p class="multiline">Original developer note · {{ item.note }}</p>
+              }
+              @for (question of response.questions; track $index) {
+                @if (question.questionId === item.id) {
+                  <p class="multiline">Agent reason · {{ question.reason }}</p>
+                }
+              }
+              <label
+                >Review note
+                <textarea
+                  rows="2"
+                  [value]="store.issueNotes()[item.id] ?? ''"
+                  (input)="store.note(item.id, $any($event.target).value)"
+                ></textarea>
+              </label>
+            </article>
+          }
+        }
+        <h3>Unresolved conflicts</h3>
+        @for (item of response.conflicts; track $index) {
+          <article class="entry">
+            <p class="multiline">{{ item.description }}</p>
+            <p>{{ item.decisionIds.join(', ') }} {{ item.modelLocations.join(', ') }}</p>
+            <label
+              >Conflict review note
+              <textarea
+                rows="2"
+                [value]="store.issueNotes()['conflict-' + $index] ?? ''"
+                (input)="store.note('conflict-' + $index, $any($event.target).value)"
+              ></textarea>
+            </label>
+          </article>
+        } @empty {
+          <p>No agent-reported conflicts.</p>
+        }
+        @for (item of request.intent.findings; track $index) {
+          <p>{{ item.message }}</p>
+        }
+        <h3>Original evidence request tracking</h3>
+        @for (item of request.intent.context.evidenceRequests; track item.index) {
+          <article class="entry original-evidence-request">
+            <h4>{{ item.status }} · {{ item.missingInformation }}</h4>
+            <p class="multiline">{{ item.reason }}</p>
+            @if (item.note) {
+              <p class="multiline">Original tracking note · {{ item.note }}</p>
+            }
+          </article>
+        } @empty {
+          <p>No prior evidence requests.</p>
+        }
+        <h3>Agent evidence requests</h3>
+        @for (item of response.evidenceRequests; track $index) {
+          <article class="entry">
+            <h4>{{ item.missingInformation }}</h4>
+            <p class="multiline">{{ item.reason }}</p>
+            @if (item.originalRequestIndex !== undefined) {
+              <p>
+                Original request {{ item.originalRequestIndex + 1 }} ·
+                {{ request.intent.context.evidenceRequests[item.originalRequestIndex]?.status }}
+              </p>
+            }
+            <label
+              >Evidence request review note
+              <textarea
+                rows="2"
+                [value]="store.issueNotes()['evidence-' + $index] ?? ''"
+                (input)="store.note('evidence-' + $index, $any($event.target).value)"
+              ></textarea>
+            </label>
+          </article>
+        } @empty {
+          <p>No agent evidence requests.</p>
+        }
+        <h3>Known limitations</h3>
+        <ul>
+          @for (item of unresolvedLimitations(); track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      </section>
+    }
+  }
+  @case ('Functional Verification') {
+    @if (analysis) {
+      <section class="panel">
+        <h2>Functional Verification</h2>
+        <p>
+          These are model scenarios and declared statuses. Studio has not executed tests or
+          established implementation readiness.
+        </p>
+        @for (item of analysis.scenarios; track item.reviewKey) {
+          <article class="entry verification-scenario">
+            <h3>{{ item.id }} · {{ item.kind }}</h3>
+            <p class="multiline">{{ item.description }}</p>
+            <dl class="facts">
+              <div>
+                <dt>Declared verification status</dt>
+                <dd>{{ item.status || 'Unspecified' }}</dd>
+              </div>
+              @if (item.basis) {
+                <div>
+                  <dt>Model reference</dt>
+                  <dd>{{ item.basis }}</dd>
+                </div>
+              }
+              @if (item.governing) {
+                <div>
+                  <dt>Governing decision</dt>
+                  <dd>{{ item.governing.decisionId }} · Revision {{ item.governing.revision }}</dd>
+                </div>
+              }
+            </dl>
+            <div class="toolbar">
+              @if (item.beforeLocation !== null) {
+                <button type="button" (click)="inspectLocation('before', item.beforeLocation!)">
+                  Inspect original scenario
+                </button>
+              }
+              @if (item.afterLocation !== null) {
+                <button type="button" (click)="inspectLocation('after', item.afterLocation!)">
+                  Inspect reconciled scenario
+                </button>
+              }
+            </div>
+            @let assessment = store.assessment('verification', item.reviewKey);
+            <label
+              >Developer verification assessment
+              <select
+                (change)="
+                  store.assess('verification', item.reviewKey, {
+                    status: $any($event.target).value,
+                  })
+                "
+              >
+                @for (status of statuses; track status) {
+                  <option [value]="status" [selected]="status === assessment.status">
+                    {{ status }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label
+              >Verification review note
+              <textarea
+                rows="2"
+                [value]="assessment.note"
+                (input)="
+                  store.assess('verification', item.reviewKey, { note: $any($event.target).value })
+                "
+              ></textarea>
+            </label>
+          </article>
+        } @empty {
+          <p>No supported verification scenario collections.</p>
+        }
+      </section>
+    }
+  }
+  @case ('Review and Export') {
+    @if (analysis && response && request) {
+      <section class="panel">
+        <h2>Review and Export</h2>
+        <dl class="facts">
+          @for (metric of counts(); track metric.label) {
+            <div>
+              <dt>{{ metric.label }}</dt>
+              <dd>{{ metric.count }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Unresolved questions</dt>
+            <dd>{{ response.questions.length }}</dd>
+          </div>
+          <div>
+            <dt>Agent-reported conflicts</dt>
+            <dd>{{ response.conflicts.length }}</dd>
+          </div>
+        </dl>
+        <details open>
+          <summary>Review findings and assessments</summary>
+          <ul>
+            @for (finding of analysis.findings; track $index) {
+              <li [class.blocking]="finding.severity === 'error'">{{ finding.message }}</li>
+            }
+          </ul>
+          <ul>
+            @for (item of analysis.reviewed; track item.decision.id) {
+              <li>
+                {{ item.decision.id }} · {{ item.result?.outcome ?? 'Missing result' }} ·
+                {{ store.assessment('decision', item.decision.id).status }}
+              </li>
+            }
+          </ul>
+          <p>Verification scenarios assessed · {{ verificationReviewed() }}</p>
+        </details>
+        <ul>
+          @for (item of exportLimitations(); track item) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+        <p class="warning">
+          Review downloaded artifacts for sensitive information before sharing. Retain the complete
+          review package for envelope-specific traceability.
+        </p>
+        <label class="approval">
+          <input
+            id="candidate-acceptance"
+            type="checkbox"
+            [disabled]="!store.canAccept()"
+            [checked]="store.accepted()"
+            (change)="store.accept($any($event.target).checked)"
+          />
+          I accept this reconciled candidate for further development and developer review.
+        </label>
+        <button
+          type="button"
+          [disabled]="!store.accepted() || store.building() || !!store.prepared()"
+          (click)="prepare()"
+        >
+          Prepare review package
+        </button>
+        @if (store.prepared(); as prepared) {
+          <dl class="facts">
+            <div>
+              <dt>Review package ID</dt>
+              <dd>
+                <code>{{ prepared.packageId }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Exact review UTF-8 bytes</dt>
+              <dd>{{ prepared.review.blob.size }}</dd>
+            </div>
+            <div>
+              <dt>Exact candidate UTF-8 bytes</dt>
+              <dd>{{ prepared.candidate.blob.size }}</dd>
+            </div>
+          </dl>
+          <label class="approval">
+            <input
+              id="review-export-approval"
+              type="checkbox"
+              [checked]="store.approved()"
+              (change)="store.approve($any($event.target).checked)"
+            />
+            I approve these exact review exports.
+          </label>
+        }
+        <div class="toolbar">
+          <button type="button" [disabled]="!store.approved()" (click)="download('candidate')">
+            Export Reconciled Candidate JSON
+          </button>
+          <button
+            class="primary"
+            type="button"
+            [disabled]="!store.approved()"
+            (click)="download('review')"
+          >
+            Export Model Reconciliation Review Package
+          </button>
+        </div>
+      </section>
+    }
+  }
+}

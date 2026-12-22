@@ -1,3 +1,4 @@
+import { ArtifactInput } from '../../shared/artifact-input';
 import { Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -24,7 +25,7 @@ const previewLines = 80;
 
 @Component({
   selector: 'studio-ai-workspace',
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [NgTemplateOutlet, RouterLink, ArtifactInput],
   templateUrl: './ai-workspace.html',
   styleUrl: './ai-workspace.scss',
 })
@@ -78,13 +79,9 @@ export class AiWorkspace {
     this.status.set('');
   }
 
-  protected async importFile(input: HTMLInputElement): Promise<void> {
-    const file = input.files?.[0];
-    input.value = '';
-    if (file) {
-      this.resetInputView();
-      await this.store.importFile(file);
-    }
+  protected async importFile(file: File): Promise<void> {
+    this.resetInputView();
+    await this.store.importFile(file);
   }
 
   protected async useSession(): Promise<void> {

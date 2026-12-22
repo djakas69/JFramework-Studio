@@ -1,3 +1,4 @@
+import { ArtifactInput } from '../../../shared/artifact-input';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { lineText } from '../../../core/analysis/analysis-document';
@@ -32,7 +33,7 @@ const tracePageSize = 60;
 
 @Component({
   selector: 'studio-candidate-review',
-  imports: [RouterLink, ModelTree],
+  imports: [RouterLink, ModelTree, ArtifactInput],
   templateUrl: './candidate-review.html',
   styleUrl: './candidate-review.scss',
 })
@@ -197,10 +198,7 @@ export class CandidateReview {
     this.status.set('');
   }
 
-  protected selectFile(input: HTMLInputElement, kind: 'request' | 'response'): void {
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
+  protected selectFile(file: File, kind: 'request' | 'response'): void {
     this.resetSelection();
     if (kind === 'request') void this.store.importRequest(file);
     else void this.store.importResponse(file);

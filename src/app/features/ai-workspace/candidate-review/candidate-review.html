@@ -6,6 +6,7 @@
   <a routerLink="/ai-workspace">Model Generation Request</a>
   <a routerLink="/ai-workspace/candidate-review" aria-current="page">Model Candidate Review</a>
   <a routerLink="/ai-workspace/reconciliation">Model Reconciliation Workspace</a>
+  <a routerLink="/ai-workspace/reconciliation-review">Model Reconciliation Review</a>
 </nav>
 <nav class="toolbar" aria-label="Candidate Review sections">
   @for (item of tabs; track item) {
@@ -52,13 +53,12 @@
   @case ('Input') {
     <section class="panel">
       <h2>Original Model Generation Request</h2>
-      <label for="review-request">Import request JSON</label>
-      <input
-        id="review-request"
-        #requestFile
-        type="file"
-        accept=".json,application/json"
-        (change)="selectFile(requestFile, 'request')"
+      <studio-artifact-input
+        inputId="review-request"
+        label="Import request JSON"
+        [filename]="request?.artifact?.filename ?? ''"
+        [failed]="store.requestState().kind === 'failed'"
+        (selected)="selectFile($event, 'request')"
       />
       <div class="toolbar">
         <button type="button" [disabled]="!store.sessionRequestApproved()" (click)="useSession()">
@@ -107,13 +107,12 @@
     </section>
     <section class="panel">
       <h2>AI Model Generation Response</h2>
-      <label for="review-response">Import response JSON</label>
-      <input
-        id="review-response"
-        #responseFile
-        type="file"
-        accept=".json,application/json"
-        (change)="selectFile(responseFile, 'response')"
+      <studio-artifact-input
+        inputId="review-response"
+        label="Import response JSON"
+        [filename]="response?.artifact?.filename ?? ''"
+        [failed]="store.responseState().kind === 'failed'"
+        (selected)="selectFile($event, 'response')"
       />
       @if (store.responseState().kind !== 'empty') {
         <button type="button" (click)="close('response')">Close response</button>

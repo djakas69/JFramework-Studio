@@ -1,6 +1,6 @@
 # Model Reconciliation Response format 0.1
 
-The external reconciliation agent should return one JSON object. Studio MVP 12 publishes this contract inside the request. Response import and application to a working model are future workflows.
+The external reconciliation agent should return one JSON object. Studio publishes this contract inside the request. MVP 13 imports the response for an isolated structural comparison and developer review. Application to a working model is a separate future workflow. [Review design](MODEL_RECONCILIATION_REVIEW_DESIGN.md)
 
 | Field | Value |
 | --- | --- |
