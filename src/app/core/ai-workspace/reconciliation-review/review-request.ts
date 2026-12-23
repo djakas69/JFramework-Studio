@@ -1,4 +1,5 @@
 import { findNodeAtLocation, parseTree } from 'jsonc-parser';
+import type { AdoptedProjectBase } from '../../model/model-adoption';
 import {
   checksum,
   isObject,
@@ -7,6 +8,11 @@ import {
   type JsonArtifact,
 } from '../artifact-json';
 import { sameJson } from '../reconciliation/intent-decision-history';
+import {
+  evolutionRequestType,
+  importEvolutionRequest,
+  type EvolutionContext,
+} from '../reconciliation/evolution-request';
 import {
   importReconciliationInput,
   type ReconciliationInput,
@@ -22,14 +28,17 @@ export interface ReviewReconciliationRequest {
   readonly requestId: string;
   readonly intent: ReconciliationInput;
   readonly declaredIntentSha256: string;
+  readonly evolution?: EvolutionContext;
 }
 
 export async function importReviewReconciliationRequest(
   blob: Blob,
   filename: string,
+  base?: AdoptedProjectBase,
 ): Promise<ReviewReconciliationRequest> {
   const artifact = await readJsonArtifact(blob, filename, 'Model Reconciliation Request');
   const data = artifact.data;
+  if (data['requestType'] === evolutionRequestType) return importEvolutionRequest(artifact, base);
   if (
     data['requestType'] !== 'jframework-model-reconciliation-request' ||
     data['formatVersion'] !== reconciliationVersions.request

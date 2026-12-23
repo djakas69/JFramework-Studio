@@ -22,4 +22,6 @@ Studio reads the outer package with strict artifact parsing. Every model snapsho
 
 The checksum validates byte identity against a declared value. It provides no authentication of the developer or historic approval. The format does not replay edits, adopt a model, make approvals, run verification or establish readiness.
 
+Studio v0.16.0 also uses the existing adoption artifact links for project-bound evolution requests. The restore validator resolves the request's adopted parent, project identity and exact base model bytes before validating the successor. The artifact table, revision record and project format version are unchanged. Studio v0.16.0 reads earlier project packages. Reopening an evolution record requires a Studio version that supports its request envelope. [Evolution contract](SEMANTIC_FEATURE_DESIGNER.md)
+
 [Project Workspace design](PROJECT_WORKSPACE_DESIGN.md)

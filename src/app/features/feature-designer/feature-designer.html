@@ -1,0 +1,733 @@
+<header>
+  <h1>Feature Designer</h1>
+  <p>Inspect the working feature and propose a change to an existing business requirement.</p>
+</header>
+
+@let model = models.model();
+@let draft = flow.draft();
+@let activeProject = flow.projects.project();
+@if (model) {
+  <section class="panel" aria-labelledby="feature-overview">
+    <h2 id="feature-overview">{{ feature().name || 'Working feature' }}</h2>
+    <dl class="facts">
+      <div>
+        <dt>Feature ID</dt>
+        <dd>{{ feature().id || 'Undeclared' }}</dd>
+      </div>
+      <div>
+        <dt>Working revision</dt>
+        <dd>R{{ models.activeId() }}</dd>
+      </div>
+      <div>
+        <dt>Source technology</dt>
+        <dd>{{ feature().source || 'Undeclared' }}</dd>
+      </div>
+      <div>
+        <dt>Target technology</dt>
+        <dd>{{ feature().target || 'Undeclared' }}</dd>
+      </div>
+      <div>
+        <dt>Model status</dt>
+        <dd>{{ feature().status || 'Undeclared' }}</dd>
+      </div>
+      <div>
+        <dt>Project</dt>
+        <dd>{{ activeProject?.metadata?.name || 'Standalone model' }}</dd>
+      </div>
+    </dl>
+    <nav class="toolbar" aria-label="Feature inspection">
+      <a routerLink="/projects">Projects</a>
+      <a routerLink="/model-explorer">Model Explorer</a>
+      <a routerLink="/dependencies">Reference Explorer</a>
+      <a routerLink="/developer-intent">Developer Intent</a>
+      <a routerLink="/ai-workspace/reconciliation">Model Reconciliation</a>
+      <a routerLink="/history">Revision History</a>
+    </nav>
+  </section>
+
+  <section class="panel" aria-labelledby="semantic-sections">
+    <h2 id="semantic-sections">Semantic sections</h2>
+    <nav class="toolbar" aria-label="Semantic sections">
+      @for (item of sections(); track item.key) {
+        <button
+          type="button"
+          [attr.aria-pressed]="section()?.key === item.key"
+          (click)="section.set(item); editing.set(false)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </nav>
+    @if (section(); as current) {
+      <div class="section-title">
+        <h3>{{ current.label }}</h3>
+        <a
+          routerLink="/model-explorer"
+          [queryParams]="{ revision: models.revision(), node: current.node.offset }"
+          >Inspect section in Model Explorer</a
+        >
+      </div>
+      <ul class="elements">
+        @for (element of elements(); track element.identityOffset) {
+          <li>
+            <button
+              type="button"
+              [attr.aria-pressed]="selected() === element"
+              (click)="choose(element)"
+            >
+              {{ element.identifier }}
+              @if (element.name) {
+                · {{ element.name }}
+              }
+            </button>
+          </li>
+        } @empty {
+          <li>No indexed declarations in this section.</li>
+        }
+      </ul>
+      @if (selected(); as element) {
+        <div class="declaration">
+          <h3>
+            {{ element.identifier }}
+            @if (element.name) {
+              · {{ element.name }}
+            }
+          </h3>
+          @if (element.description) {
+            <p class="statement">{{ element.description }}</p>
+          }
+          @if (element.status; as declared) {
+            <p>Declared status · {{ status(declared.value) }}</p>
+          }
+          <div class="toolbar">
+            <a
+              routerLink="/model-explorer"
+              [queryParams]="{
+                revision: models.revision(),
+                node: element.node.offset,
+                element: element.identityOffset,
+              }"
+              >Inspect declaration</a
+            >
+            <a
+              routerLink="/dependencies/graph"
+              [queryParams]="{ revision: models.revision(), element: element.identityOffset }"
+              >Open Dependency Graph</a
+            >
+            <a
+              routerLink="/dependencies/impact"
+              [queryParams]="{ revision: models.revision(), element: element.identityOffset }"
+              >Open Change Impact Analysis</a
+            >
+          </div>
+          @if (rule(); as businessRule) {
+            <dl class="facts relationships">
+              <div>
+                <dt>Governing decision</dt>
+                <dd>
+                  @if (businessRule.governance; as governing) {
+                    {{ governing.identifier }}
+                    @if (governing.scope?.revision; as revision) {
+                      · revision {{ revision }}
+                    }
+                    · {{ status(governing.resolution) }}
+                    @if (governing.target?.status; as declared) {
+                      · {{ status(declared.value) }}
+                    }
+                  } @else {
+                    None declared
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>Source model references</dt>
+                <dd>
+                  @for (link of businessRule.sourceReferences; track link.offset) {
+                    <div>{{ link.identifier }} · {{ status(link.resolution) }}</div>
+                  } @empty {
+                    None declared
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>Related verification scenarios</dt>
+                <dd>
+                  @for (scenario of businessRule.verification; track scenario.identityOffset) {
+                    <div>
+                      {{ scenario.identifier }}
+                      @if (scenario.status; as declared) {
+                        · {{ status(declared.value) }}
+                      }
+                    </div>
+                  } @empty {
+                    No resolved scenario references
+                  }
+                </dd>
+              </div>
+            </dl>
+            @if (
+              flow.canStart() &&
+              businessRule.scope.trim() &&
+              businessRule.supported &&
+              !draft &&
+              !flow.stale()
+            ) {
+              <button
+                type="button"
+                class="primary"
+                [disabled]="flow.busy()"
+                (click)="editing.set(true)"
+              >
+                Propose Requirement Change
+              </button>
+            } @else if (!flow.canStart()) {
+              <p>Open a project at an adopted working revision to propose a change.</p>
+            } @else if (!businessRule.supported || !businessRule.scope.trim()) {
+              <p>
+                This declaration is read-only here. Deterministic replacement requires a
+                developer-intent rule with a governing decision and declared scope.
+              </p>
+            }
+            @if (editing()) {
+              <form
+                class="draft-form"
+                aria-label="Requirement proposal"
+                (submit)="$event.preventDefault(); createDraft(requirement.value, rationale.value)"
+              >
+                <label
+                  >Proposed complete requirement<textarea
+                    #requirement
+                    required
+                    rows="5"
+                    [value]="businessRule.statement"
+                  ></textarea>
+                </label>
+                <label>Change rationale<textarea #rationale required rows="2"></textarea></label>
+                <label>Relevant scope<input readonly [value]="businessRule.scope" /></label>
+                <p>
+                  The provider can replace the statement within the exact declared scope. It cannot
+                  infer requirements, new scope, or verification outcomes.
+                </p>
+                <div class="toolbar">
+                  <button type="submit" class="primary">Create Draft</button>
+                  <button type="button" (click)="editing.set(false)">Cancel</button>
+                </div>
+              </form>
+            }
+          }
+        </div>
+      }
+    } @else {
+      <p>The model does not declare any supported semantic sections.</p>
+    }
+  </section>
+
+  @if (draft || flow.stale() || flow.error()) {
+    <section class="panel" aria-labelledby="workflow-title">
+      <h2 id="workflow-title">Requirement evolution</h2>
+      @if (flow.error()) {
+        <p class="warning" role="alert">{{ flow.error() }}</p>
+      }
+      @if (flow.stale()) {
+        <p class="warning" role="status">
+          The active project or working revision changed. This proposal is stale.
+        </p>
+        <button type="button" (click)="flow.cancel()">Discard Stale Proposal</button>
+      } @else if (draft) {
+        <p class="stage" role="status">
+          @if (flow.busy()) {
+            Validating…
+          } @else if (draft.accepted) {
+            Review accepted · awaiting adoption authorization
+          } @else if (draft.review) {
+            Reconciled candidate · developer review required
+          } @else if (draft.request) {
+            Developer intent approved · ready for reconciliation
+          } @else {
+            Draft proposal
+          }
+        </p>
+        <p>
+          {{ draft.change.ruleId }} · Base revision R{{ draft.base.revisionId }} ·
+          {{ draft.change.scope }}
+        </p>
+        <div class="comparison">
+          <div>
+            <h3>Current requirement</h3>
+            <p class="statement">{{ draft.before }}</p>
+          </div>
+          <div>
+            <h3>Proposed requirement</h3>
+            <p class="statement">{{ draft.change.statement }}</p>
+          </div>
+        </div>
+        <p><strong>Rationale</strong> · {{ draft.change.rationale }}</p>
+        @if (draft.impact; as impact) {
+          <div class="block">
+            <h3>Change impact</h3>
+            <p>
+              Resolved declarations establish reference relationships. Functional consequences
+              require developer review.
+            </p>
+            <div class="comparison">
+              <div>
+                <h4>Direct reference candidates</h4>
+                <ul>
+                  @for (item of impact.related; track item.element.identityOffset) {
+                    @if (item.classification === 'direct') {
+                      <li>
+                        {{ item.element.identifier }} · {{ item.element.category }} ·
+                        {{ item.directions }}
+                      </li>
+                    }
+                  } @empty {
+                    <li>None in range.</li>
+                  }
+                </ul>
+              </div>
+              <div>
+                <h4>Indirect reference candidates</h4>
+                <ul>
+                  @for (item of impact.related; track item.element.identityOffset) {
+                    @if (item.classification === 'indirect') {
+                      <li>{{ item.element.identifier }} · {{ item.distance }} hops</li>
+                    }
+                  } @empty {
+                    <li>None in range.</li>
+                  }
+                </ul>
+              </div>
+            </div>
+            <h4>Related developer decisions</h4>
+            <ul>
+              @for (item of impact.related; track item.element.identityOffset) {
+                @if (item.element.category === 'Developer decision') {
+                  <li>
+                    {{ item.element.identifier }} · revision {{ item.element.revision }} ·
+                    {{ item.element.status?.value }}
+                  </li>
+                }
+              }
+            </ul>
+            <h4>Verification candidates</h4>
+            <ul>
+              @for (item of impact.verification; track item.candidate.element.identityOffset) {
+                <li>
+                  {{ item.candidate.element.identifier }} ·
+                  {{ item.candidate.classification }} reference · Execution unestablished
+                </li>
+              } @empty {
+                <li>None reached in range.</li>
+              }
+            </ul>
+            <h4>Reference integrity findings</h4>
+            <ul>
+              @for (item of impact.integrity.findings; track $index) {
+                <li>{{ item.rule }} · {{ item.explanation }}</li>
+              } @empty {
+                <li>No affected identifier bindings reported.</li>
+              }
+            </ul>
+            <h4>Manual review and limitations</h4>
+            <ul>
+              @for (item of impact.review; track $index) {
+                <li>{{ item.rule }} · {{ item.explanation }}</li>
+              }
+            </ul>
+          </div>
+        }
+        @if (draft.request?.evolution; as request) {
+          <div class="block">
+            <h3>Approved intent</h3>
+            <p>{{ request.decision.id }} · revision {{ request.decision.revision }} · Approved</p>
+            <p>
+              Successor to {{ request.previousGovernor.decisionId }} revision
+              {{ request.previousGovernor.revision }}. The previous decision record remains in
+              history.
+            </p>
+            <details>
+              <summary>Reconciliation request and base identity</summary>
+              <dl class="facts">
+                <div>
+                  <dt>Request ID</dt>
+                  <dd>
+                    <code>{{ draft.request?.requestId }}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Project ID</dt>
+                  <dd>
+                    <code>{{ request.base.projectId }}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Base model SHA-256</dt>
+                  <dd>
+                    <code>{{ request.base.modelSha256 }}</code>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Source review SHA-256</dt>
+                  <dd>
+                    <code>{{ request.base.reviewSha256 }}</code>
+                  </dd>
+                </div>
+              </dl>
+            </details>
+          </div>
+        }
+        @if (draft.review; as review) {
+          <div class="block">
+            <h3>Deterministic reconciliation review</h3>
+            <p>
+              The candidate changes the statement and its governing decision and appends the
+              successor. Verification scenarios remain as declared.
+            </p>
+            <h4>Model differences</h4>
+            <ul class="changes">
+              @for (item of review.analysis.comparison.changes; track $index) {
+                <li>
+                  <strong>{{ item.kind }}</strong> · <code>{{ item.after || item.before }}</code>
+                  @if (item.beforeNode) {
+                    <pre aria-label="Previous value">{{
+                      raw(draft.base.model, item.beforeNode)
+                    }}</pre>
+                  }
+                  @if (item.afterNode) {
+                    <pre aria-label="Candidate value">{{
+                      raw(review.response.candidate.model, item.afterNode)
+                    }}</pre>
+                  }
+                </li>
+              }
+            </ul>
+            <h4>Traceability</h4>
+            <ul>
+              @for (trace of review.response.traces; track $index) {
+                <li>
+                  {{ trace.changeSummary }} ·
+                  {{ review.analysis.traceChanges[$index]?.length }} traced changes
+                  @for (governor of trace.governingDecisions; track governor.decisionId) {
+                    · {{ governor.decisionId }} revision {{ governor.revision }}
+                  }
+                </li>
+              }
+            </ul>
+            <h4>Validation findings</h4>
+            <ul>
+              @for (finding of review.analysis.findings; track $index) {
+                <li [class.warning]="finding.severity === 'error'">
+                  {{ status(finding.severity) }} · {{ finding.message }}
+                </li>
+              } @empty {
+                <li>No findings.</li>
+              }
+            </ul>
+            <h4>Developer assessments</h4>
+            <label
+              >Operative decision assessment
+              <select
+                #decision
+                [disabled]="flow.busy()"
+                (change)="flow.assessDecision(decision.value)"
+              >
+                @for (item of assessmentStatuses; track item) {
+                  <option [selected]="flow.decisionAssessment() === item">{{ item }}</option>
+                }
+              </select>
+            </label>
+            <details>
+              <summary>Verification assessments</summary>
+              <p>
+                Relationships identify review work. Verification execution remains unestablished by
+                these assessments.
+              </p>
+              @if (draft.request?.evolution; as evolution) {
+                <p>
+                  New governing decision of {{ draft.change.ruleId }} ·
+                  {{ evolution.decision.id }} revision {{ evolution.decision.revision }}
+                </p>
+              }
+              @for (group of verificationReview(); track group.relation) {
+                <div class="verification-group">
+                  <h4>{{ group.label }}</h4>
+                  @for (scenario of group.scenarios; track scenario.reviewKey) {
+                    <article class="verification-scenario" [attr.aria-label]="scenario.id">
+                      <h5>{{ scenario.id }}</h5>
+                      @if (scenario.description) {
+                        <p class="statement">{{ scenario.description }}</p>
+                      }
+                      <dl class="facts">
+                        <div>
+                          <dt>Declared verification status</dt>
+                          <dd>{{ scenario.status ? status(scenario.status) : 'Undeclared' }}</dd>
+                        </div>
+                        <div>
+                          <dt>Relationship to proposed change</dt>
+                          <dd>
+                            @switch (scenario.relation) {
+                              @case ('direct') {
+                                Direct reference
+                              }
+                              @case ('indirect') {
+                                Indirect reference · {{ scenario.distance }} hops
+                              }
+                              @default {
+                                No relationship found in this impact analysis
+                              }
+                            }
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            {{
+                              scenario.successorGoverns
+                                ? 'New governing decision'
+                                : 'Historical governing decision'
+                            }}
+                          </dt>
+                          <dd>
+                            @if (scenario.governing; as governing) {
+                              {{ governing.decisionId }} · revision {{ governing.revision }}
+                            } @else {
+                              Undeclared
+                            }
+                          </dd>
+                        </div>
+                      </dl>
+                      <label
+                        >Developer assessment
+                        <select
+                          #verification
+                          [disabled]="flow.busy()"
+                          (change)="flow.assessVerification(scenario.reviewKey, verification.value)"
+                        >
+                          @for (item of assessmentStatuses; track item) {
+                            <option
+                              [selected]="
+                                (flow.verificationAssessments()[scenario.reviewKey]?.status ??
+                                  'Not reviewed') === item
+                              "
+                            >
+                              {{ item }}
+                            </option>
+                          }
+                        </select>
+                      </label>
+                      <label
+                        >Assessment note or correction rationale
+                        <textarea
+                          #note
+                          rows="2"
+                          [disabled]="flow.busy()"
+                          [value]="flow.verificationAssessments()[scenario.reviewKey]?.note ?? ''"
+                          (input)="flow.noteVerification(scenario.reviewKey, note.value)"
+                        ></textarea>
+                      </label>
+                    </article>
+                  } @empty {
+                    <p>No scenarios in this group.</p>
+                  }
+                </div>
+              }
+            </details>
+            <p>Review and adoption leave model approval and readiness unestablished.</p>
+          </div>
+        }
+        @if (draft.accepted) {
+          <div class="block">
+            <h3>Controlled adoption</h3>
+            <label class="approval"
+              ><input
+                type="checkbox"
+                #issues
+                [checked]="flow.acknowledged()"
+                (change)="flow.acknowledge(issues.checked)"
+              />
+              I acknowledge the outstanding questions, evidence requests, limitations and
+              verification status.</label
+            >
+            <label class="approval"
+              ><input
+                type="checkbox"
+                #authorization
+                [checked]="flow.authorized()"
+                [disabled]="!flow.acknowledged()"
+                (change)="flow.authorize(authorization.checked)"
+              />
+              I authorize adopting this exact candidate to replace R{{ draft.base.revisionId }}. The
+              earlier revisions will remain available.</label
+            >
+          </div>
+        }
+        <div class="toolbar">
+          @if (!draft.request) {
+            <button type="button" [disabled]="flow.busy()" (click)="flow.analyze()">
+              Analyze Impact
+            </button>
+            <button
+              type="button"
+              class="primary"
+              [disabled]="!draft.impact || flow.busy()"
+              (click)="flow.approveIntent()"
+            >
+              Approve Developer Intent
+            </button>
+          } @else if (!draft.review) {
+            <button
+              type="button"
+              class="primary"
+              [disabled]="flow.busy()"
+              (click)="flow.reconcile()"
+            >
+              Prepare Reconciled Candidate
+            </button>
+          } @else if (!draft.accepted) {
+            <button
+              type="button"
+              class="primary"
+              [disabled]="!flow.canAccept()"
+              (click)="flow.acceptReview()"
+            >
+              Accept Candidate Review
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="primary"
+              [disabled]="!flow.canAdopt()"
+              (click)="flow.adopt()"
+            >
+              Adopt as Working Revision
+            </button>
+          }
+          <button type="button" (click)="flow.cancel()">
+            {{ draft.review ? 'Discard Candidate' : 'Cancel Proposal' }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+
+  <section class="panel" aria-labelledby="outstanding-context">
+    <h2 id="outstanding-context">Outstanding context</h2>
+    @let open = context();
+    <p>
+      {{ open.questions.length || open.declarations.length }} declared questions ·
+      {{ open.evidence.length }} original evidence requests ·
+      {{ open.additional.length }} additional evidence requests ·
+      {{ verificationCount() }} verification scenarios
+    </p>
+    <details>
+      <summary>Questions, evidence and known limitations</summary>
+      <h3>Questions</h3>
+      <ul>
+        @for (item of open.questions; track $index) {
+          <li>
+            {{ item['questionId'] }} · {{ item['status'] }} · {{ item['originalText'] }}
+            @if (item['note']) {
+              · {{ item['note'] }}
+            }
+          </li>
+        } @empty {
+          @for (item of open.declarations; track item.offset) {
+            <li>{{ raw(model, item) }}</li>
+          }
+        }
+      </ul>
+      @if (open.notes.length) {
+        <h3>Carried-forward review notes</h3>
+        <ul>
+          @for (note of open.notes; track note[0]) {
+            <li>{{ note[0] }} · {{ note[1] }}</li>
+          }
+        </ul>
+      }
+      <h3>Original evidence requests</h3>
+      <ul>
+        @for (item of open.evidence; track $index) {
+          <li>
+            Request {{ $index + 1 }} · {{ item['status'] }}
+            @if (item['note']) {
+              · {{ item['note'] }}
+            }
+          </li>
+        }
+      </ul>
+      <h3>Additional evidence requests</h3>
+      <ul>
+        @for (item of open.additional; track $index) {
+          <li>{{ item['missingInformation'] }} · {{ item['reason'] }}</li>
+        }
+      </ul>
+      <h3>Known limitations</h3>
+      <ul>
+        @for (item of open.limitations; track item) {
+          <li>{{ item }}</li>
+        }
+      </ul>
+    </details>
+  </section>
+
+  @if (flow.adoptedRevision(); as revision) {
+    <section class="panel" aria-labelledby="snapshot-status">
+      <h2 id="snapshot-status">Adopted working revision R{{ revision }}</h2>
+      @if (models.activeAdoption(); as record) {
+        <p>
+          Adoption <code>{{ record.id }}</code>
+        </p>
+        <p>
+          Source review <code>{{ record.reviewPackageId }}</code>
+        </p>
+        @if (record.reconciliation.evolution; as adopted) {
+          <dl class="facts">
+            <div>
+              <dt>Base working revision</dt>
+              <dd>R{{ adopted.base.revisionId }}</dd>
+            </div>
+            <div>
+              <dt>Requirement</dt>
+              <dd>{{ adopted.change.ruleId }}</dd>
+            </div>
+            <div>
+              <dt>Approved successor</dt>
+              <dd>{{ adopted.decision.id }} · revision {{ adopted.decision.revision }}</dd>
+            </div>
+            <div>
+              <dt>Prior governing decision</dt>
+              <dd>
+                {{ adopted.previousGovernor.decisionId }} · revision
+                {{ adopted.previousGovernor.revision }}
+              </dd>
+            </div>
+          </dl>
+        }
+      }
+      <p>
+        {{
+          flow.projects.dirty()
+            ? 'Changes outside last project snapshot'
+            : 'Matches verified project snapshot'
+        }}
+      </p>
+      <div class="toolbar">
+        <button type="button" class="primary" [disabled]="!!flow.projects.busy()" (click)="save()">
+          Save Project
+        </button>
+        <a routerLink="/history">View revision history</a>
+      </div>
+      @if (flow.projects.message(); as message) {
+        <p [attr.role]="message.error ? 'alert' : 'status'">{{ message.text }}</p>
+      }
+    </section>
+  }
+} @else {
+  <section class="panel">
+    <h2>No working model</h2>
+    <p>Open a saved project or import a model to inspect its semantic declarations.</p>
+    <div class="toolbar">
+      <a routerLink="/projects">Open Projects</a
+      ><a routerLink="/model-explorer">Open Model Explorer</a>
+    </div>
+  </section>
+}

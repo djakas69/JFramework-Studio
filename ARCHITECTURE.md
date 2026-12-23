@@ -126,6 +126,12 @@ Undo and redo restore the adoption record associated with the selected revision.
 
 Revision provenance includes the exact reconciliation review, request and response for each adopted snapshot. The restore boundary reuses the adoption validators and clears transient approvals and prior workspace inputs. Source reports are reattached separately through Analysis Explorer. [Project design](PROJECT_WORKSPACE_DESIGN.md) · [Project format](PROJECT_PACKAGE_FORMAT.md)
 
+## Semantic Feature Designer and model evolution
+
+Feature Designer reads the active model through the shared semantic index and uses the existing Change Impact engine. Its session coordinator holds the draft, impact, review and authorization state. A project-bound evolution request identifies the adopted parent by project, revision and byte digests. It reuses the Developer Intent history validator for a single explicit successor. An internal deterministic provider changes only the authorized rule declaration and adds the successor. The reconciliation review layer validates the deterministic response and applies the same model comparison, trace and protected context checks as the original workflow.
+
+The final adoption uses the shared proposal preparation and Model Store transaction. During project restore, each evolution request resolves the already validated parent adoption and is checked against its exact model, review and project identity. This adds an evolution request envelope and preserves the existing project file format. [Feature Designer design and evolution contract](SEMANTIC_FEATURE_DESIGNER.md)
+
 ## Statistics definitions
 
 | Metric | Calculation |

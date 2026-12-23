@@ -68,6 +68,22 @@ export interface DecisionHistory {
   readonly snapshot: IntentDecision | null;
 }
 
+export function decisionHistoryEntry(
+  sequence: number,
+  next: IntentDecision | null,
+  event: DecisionHistory['event'],
+  before: IntentDecision | null,
+): DecisionHistory {
+  return Object.freeze({
+    sequence,
+    decisionId: (next ?? before)!.id,
+    revision: next?.revision ?? before!.revision + 1,
+    event,
+    previousStatus: before?.status ?? null,
+    snapshot: next,
+  });
+}
+
 export type QuestionReviews = Readonly<Record<string, QuestionReview>>;
 
 export const scopeActions = {

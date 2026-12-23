@@ -1,5 +1,7 @@
 import { findNodeAtLocation, parseTree } from 'jsonc-parser';
 import { sha256 } from '../../sha256';
+import type { AdoptedProjectBase } from '../../model/model-adoption';
+import { deterministicEvolutionText } from '../reconciliation/deterministic-evolution';
 import {
   checksum,
   isObject,
@@ -87,6 +89,7 @@ export async function importAdoptionReview(
   blob: Blob,
   filename: string,
   exact?: OriginalReviewArtifacts,
+  evolutionBase?: AdoptedProjectBase,
 ) {
   const artifact = await readJsonArtifact(blob, filename, 'Model Reconciliation Review Package');
   const { packageId, originalRequest, originalResponse, ...manifest } = artifact.data;
@@ -132,12 +135,20 @@ export async function importAdoptionReview(
     ),
   ]);
   const [request, response] = await Promise.all([
-    importReviewReconciliationRequest(requestSource.blob, requestSource.filename),
+    importReviewReconciliationRequest(requestSource.blob, requestSource.filename, evolutionBase),
     importReviewReconciliationResponse(responseSource.blob, responseSource.filename),
   ]);
   if (manifest['requestId'] !== request.requestId || response.requestId !== request.requestId)
     throw new Error(
       'The review, reconciliation request and response do not share the same request ID.',
+    );
+  if (
+    request.evolution &&
+    (await sha256(new TextEncoder().encode(deterministicEvolutionText(request)))) !==
+      response.artifact.sha256
+  )
+    throw new Error(
+      'The evolution response differs from the deterministic result for the approved change.',
     );
 
   const analysis = analyzeReconciliation(request, response);
@@ -154,6 +165,8 @@ export async function importAdoptionReview(
   const notes = isObject(issues) ? issues['reviewNotes'] : undefined;
   if (!isObject(notes) || !Object.values(notes).every((item) => typeof item === 'string'))
     throw new Error('Unresolved issue review notes must be named text values.');
+  if (request.evolution && !sameJson(notes, request.evolution.reviewNotes))
+    throw new Error('The evolution review must preserve the previous unresolved issue notes.');
   const expected = reconciliationReviewManifest(
     request,
     response,

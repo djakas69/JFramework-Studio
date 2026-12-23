@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.15.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes portable project persistence, model inspection and revision history, controlled editing and adoption, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+JFramework Studio v0.16.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
 
 ## Prerequisites
 
@@ -25,6 +25,15 @@ Open [the local app](http://localhost:4200). The development server reloads when
 4. Reattach a source analysis report separately in **Analysis Explorer** when needed. The project keeps the declared checksum and embedded review evidence.
 
 Project packages are local files. Keep the downloaded file to resume in a new session. [Project Workspace design](PROJECT_WORKSPACE_DESIGN.md) · [Project package format](PROJECT_PACKAGE_FORMAT.md)
+
+## Evolve a business requirement
+
+1. Open a project at an adopted working revision. In **Feature Designer**, open **Business rules** and select a developer-intent rule.
+2. Select **Propose Requirement Change** and enter a complete replacement statement and rationale. Confirm the read-only scope from the selected rule. Run **Analyze Impact** and inspect the references and verification candidates before approving developer intent.
+3. Prepare the reconciled candidate, inspect its changes and traceability, and assess the operative decision. Accept the candidate review when satisfied.
+4. Acknowledge outstanding issues, authorize replacement and adopt the candidate as a working revision. Select **Save Project** to keep the new revision and its provenance.
+
+The deterministic provider applies only the supported replacement. Related verification scenarios remain available for developer review. [Feature Designer design and supported scope](SEMANTIC_FEATURE_DESIGNER.md)
 
 ## Inspect a local model
 

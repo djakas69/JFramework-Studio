@@ -5,6 +5,7 @@ import { verifyPackageSource } from '../ai-workspace/evidence-package-input';
 import { importIntentContext, type IntentContext } from './intent-context';
 import {
   decisionFindings,
+  decisionHistoryEntry,
   editableStatuses,
   questionIssue,
   questionStatuses,
@@ -304,14 +305,7 @@ export class DeveloperIntentStore {
     const decisions = before
       ? state.decisions.flatMap((item) => (item.id === id ? (next ?? []) : item))
       : [...state.decisions, next!];
-    const change: DecisionHistory = Object.freeze({
-      sequence: state.history.length + 1,
-      decisionId: id,
-      revision: next?.revision ?? before!.revision + 1,
-      event,
-      previousStatus: before?.status ?? null,
-      snapshot: next,
-    });
+    const change = decisionHistoryEntry(state.history.length + 1, next, event, before);
     this.update({ ...state, nextId, decisions, history: [...state.history, change] });
   }
 

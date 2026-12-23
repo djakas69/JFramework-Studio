@@ -8,6 +8,7 @@ import { entries, textValue, type JsonNode } from '../../core/model/json-model';
 import { readableFileSize } from '../../core/model/model-presentation';
 import { ProjectWorkspaceStore } from '../../core/project/project-workspace-store';
 import { projectFormatVersion } from '../../core/project/project-package';
+import { requestProjectDownload } from '../../shared/project-download';
 
 function property(node: JsonNode | undefined, key: string): JsonNode | undefined {
   if (!node) return undefined;
@@ -60,7 +61,7 @@ export class ProjectWorkspace {
     const issues = isObject(review['unresolvedIssues']) ? review['unresolvedIssues'] : {};
     const original = adoption.originalResponse.data;
     const request = adoption.originalRequest.data;
-    const intent = isObject(request['intentPackage']) ? request['intentPackage'] : {};
+    const intent = adoption.reconciliation.intent.artifact.data;
     const candidateReview = isObject(intent['candidateReview']) ? intent['candidateReview'] : {};
     const limitations = [
       ...new Set(
@@ -107,18 +108,6 @@ export class ProjectWorkspace {
   }
 
   protected save(): void {
-    void this.store.save(({ filename, blob }) => {
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      try {
-        link.href = url;
-        link.download = filename;
-        document.body.append(link);
-        link.click();
-      } finally {
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-    });
+    void this.store.save(requestProjectDownload);
   }
 }

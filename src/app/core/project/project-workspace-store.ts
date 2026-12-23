@@ -79,6 +79,13 @@ export class ProjectWorkspaceStore {
       this.fail('Enter a project name.');
       return false;
     }
+    if (
+      useWorkingModel &&
+      this.models.history().some(({ adoption }) => adoption?.reconciliation.evolution)
+    )
+      return this.fail(
+        'This evolution history belongs to the existing project. Save that project to preserve it.',
+      );
     if (!this.confirmReplacement(confirm, useWorkingModel)) return false;
     try {
       const metadata = Object.freeze({

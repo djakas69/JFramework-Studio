@@ -1,0 +1,82 @@
+@use '../ai-workspace/ai-workspace';
+
+.section-title,
+.toolbar,
+.elements {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.elements {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.declaration,
+.draft-form,
+.block {
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+}
+
+.draft-form,
+.comparison {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.comparison {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.statement,
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+pre {
+  max-height: 16rem;
+  overflow: auto;
+  padding: 0.65rem;
+  border-radius: 0.4rem;
+  background: #f3f6f9;
+}
+
+label {
+  display: grid;
+  gap: 0.3rem;
+}
+
+input:not([type='checkbox']) {
+  min-width: 0;
+  width: 100%;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+}
+
+input[readonly] {
+  background: #f3f6f9;
+}
+
+.verification-group,
+.verification-scenario {
+  border-top: 1px solid var(--line);
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+}
+
+.verification-scenario h5 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.stage {
+  color: var(--teal);
+  font-weight: 650;
+}

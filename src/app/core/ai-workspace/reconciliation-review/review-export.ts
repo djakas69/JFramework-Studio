@@ -70,8 +70,9 @@ export function reconciliationReviewManifest(
         kind,
       })),
       reorderedArrays: analysis.comparison.reorderedArrays,
-      comparisonBasis:
-        'Locations resolve against originalRequest.intentPackage and originalResponse. Change indexes are zero-based in changedLocations.',
+      comparisonBasis: request.evolution
+        ? 'Original locations resolve in the exact adopted base revision linked by originalRequest. Change indexes are zero-based in changedLocations.'
+        : 'Locations resolve against originalRequest.intentPackage and originalResponse. Change indexes are zero-based in changedLocations.',
     },
     validationFindings: analysis.findings,
     decisionReviews: analysis.reviewed.map(({ decision, changes }) => ({
