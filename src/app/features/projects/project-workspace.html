@@ -282,6 +282,9 @@
           @for (check of context.checks; track $index) {
             <li>
               {{ check['id'] || check['reviewKey'] }} · {{ check['kind'] }} · {{ check['status'] }}
+              @if (check['note']) {
+                <p>{{ check['note'] }}</p>
+              }
             </li>
           } @empty {
             <li>None recorded.</li>

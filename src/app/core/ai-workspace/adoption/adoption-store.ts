@@ -1,17 +1,15 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import {
-  adoptionIdentity,
   replacementBlocker,
   sameAdoptionBase,
   type AdoptionAuthorization,
   type AdoptionProposal,
 } from '../../model/model-adoption';
 import { ModelStore } from '../../model/model-store';
-import { sha256 } from '../../sha256';
-import { compareModelStructure } from '../reconciliation-review/model-comparison';
 import { ReconciliationReviewStore } from '../reconciliation-review/reconciliation-review-store';
 import { prepareAdoptionExport } from './adoption-export';
 import { importAdoptionReview, type AdoptionInput } from './adoption-input';
+import { prepareAdoptionProposal } from './adoption-proposal';
 
 type Input =
   | { readonly kind: 'empty' }
@@ -119,31 +117,14 @@ export class AdoptionStore {
     this.permission.set(null);
     this.building.set(true);
     try {
-      const bytes = base.model ? new TextEncoder().encode(base.model.text) : null;
-      const previous =
-        base.model && base.revisionId !== null && bytes
-          ? Object.freeze({
-              revisionId: base.revisionId,
-              filename: base.model.file.name,
-              byteSize: bytes.byteLength,
-              originalBytesSha256: await sha256(bytes),
-            })
-          : null;
-      const id = await adoptionIdentity(
-        input.artifact.sha256,
-        input.candidateSha256,
-        previous?.originalBytesSha256 ?? null,
-        base.epoch,
-        base.nextRevision,
-      );
+      const proposal = await prepareAdoptionProposal(input, base);
       if (
         attempt !== this.prepareAttempt ||
         input !== this.context() ||
         !sameAdoptionBase(base, this.models.adoptionBase())
       )
         return false;
-      const comparison = base.model ? compareModelStructure(base.model, input.candidate) : null;
-      this.staging.set(Object.freeze({ id, input, base, previous, comparison }));
+      this.staging.set(proposal);
       return true;
     } catch {
       return false;

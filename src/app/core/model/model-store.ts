@@ -172,18 +172,28 @@ export class ModelStore {
     return true;
   }
 
-  adoptReviewedCandidate(authorization: AdoptionAuthorization): ModelAdoptionRecord | null {
+  adoptReviewedCandidate(
+    authorization: AdoptionAuthorization,
+    projectId?: string,
+  ): ModelAdoptionRecord | null {
     const { proposal, outstandingIssuesAcknowledged, replacementAuthorized, adoptionAuthorized } =
       authorization;
     const { input, base, previous } = proposal;
     const current = this.adoptionBase();
     const active = this.activeAdoption();
+    const evolution = input.request.evolution?.base;
     if (
       !outstandingIssuesAcknowledged ||
       !adoptionAuthorized ||
       (current.model !== null && !replacementAuthorized) ||
       !sameAdoptionBase(base, current) ||
       input.blockers.length ||
+      (evolution &&
+        (evolution.projectId !== projectId ||
+          evolution.revisionId !== current.revisionId ||
+          evolution.adoptionId !== active?.id ||
+          evolution.reviewSha256 !== active.review.sha256 ||
+          evolution.modelSha256 !== active.resulting.originalBytesSha256)) ||
       replacementBlocker(current.model, input.feature) ||
       (active?.review.sha256 === input.artifact.sha256 &&
         active.resulting.originalBytesSha256 === input.candidateSha256)
@@ -202,6 +212,7 @@ export class ModelStore {
       review: input.artifact,
       originalRequest: input.request.artifact,
       originalResponse: input.response.artifact,
+      reconciliation: input.request,
       preparedEpoch: base.epoch,
       previous,
       resulting: Object.freeze({

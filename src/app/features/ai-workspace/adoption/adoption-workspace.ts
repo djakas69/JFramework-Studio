@@ -125,8 +125,8 @@ export class AdoptionWorkspace {
   });
   protected readonly recordedProvenance = computed(() => {
     const record = this.store.models.activeAdoption();
-    const request = record?.review.data['originalRequest'];
-    const intent = isObject(request) ? request['intentPackage'] : undefined;
+    const request = record?.originalRequest.data;
+    const intent = record?.reconciliation.intent.artifact.data;
     const review = isObject(intent) ? intent['candidateReview'] : undefined;
     if (!record || !isObject(request) || !isObject(intent) || !isObject(review)) return [];
     const identity = (value: unknown, key: string) =>
@@ -146,10 +146,13 @@ export class AdoptionWorkspace {
         identity(intent['candidateReviewIdentity'], 'originalBytesSha256'),
       ],
       ['Developer Intent Package', String(intent['packageId'])],
-      [
-        'Developer Intent SHA-256 · declared',
-        identity(request['sourceIntentPackage'], 'originalBytesSha256'),
-      ],
+      ['Developer Intent SHA-256 · declared', record.reconciliation.declaredIntentSha256],
+      ...(record.reconciliation.evolution
+        ? [
+            ['Evolution base revision', 'R' + record.reconciliation.evolution.base.revisionId],
+            ['Evolution base adoption', record.reconciliation.evolution.base.adoptionId],
+          ]
+        : []),
       ['Reconciliation request and response association', String(request['requestId'])],
       [
         'Verified Reconciliation Request SHA-256',

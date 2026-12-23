@@ -38,7 +38,10 @@ export function inspectCandidate(
   if ('issues' in inspected)
     throw new Error(inspected.issues[0]?.message ?? 'Candidate Model could not be inspected.');
 
-  const model = Object.freeze(inspected.model);
+  return inspectWorkingModel(inspected.model);
+}
+
+export function inspectWorkingModel(model: LoadedModel): CandidateInspection {
   const semantic = buildSemanticIndex(model);
   const rowsByOffset = new Map(
     Array.from(walkModel({ key: '$', node: model.root }), (row) => [row.node.offset, row] as const),

@@ -1,5 +1,73 @@
 # JFramework Studio implementation report
 
+## MVP 16 · Semantic Feature Designer & Model Evolution Orchestration
+
+Version 0.16.0 adds Feature Designer above the existing model, impact, intent, review, adoption and project workspaces. It reads the active model and its semantic index. The Model Store remains authoritative. Business rules are the supported change entry point, while the other semantic sections are available for inspection.
+
+The original reconciliation request contracts bind comparison to an initial Candidate Review. MVP 16 adds an in-project evolution request envelope that binds to the exact adopted working model, project, revision and historical review. The previous request and review remain byte-exact. The shared Developer Intent history validator checks a new successor and retains earlier decisions. Shared reconciliation analysis then checks the exact deterministic candidate and trace coverage before the existing controlled adoption transaction can create a new revision.
+
+The supported operation replaces the developer-authored statement within the rule's existing declared scope, changes its governing decision reference and appends the approved successor. Working model source facts, unrelated properties, verification scenarios, historical decisions and prior revision bytes are preserved. The provider does not interpret arbitrary natural language. The developer reviews functional consequences and verification needs.
+
+The existing project package 0.1 format persists the complete ancestry and exact artifact bytes. Studio v0.16.0 opens projects from v0.15.0. Restoring a project that includes an evolution request requires a Studio version that supports its new request envelope. The associated project resolves the historical base for iterative review. The original standalone workflow retains its existing contracts.
+
+| Verification | Result |
+| --- | --- |
+| `npm test -- --watch=false` | All 258 tests passed across 17 files, including the 250 regressions carried forward from v0.15.0. |
+| `npm run build` | Production build passed at v0.16.0. |
+| Acceptance | SEM-001 through SEM-026 verified across Chrome, automated workflow tests and the protected artifact audit. Chrome used the existing v0.15.0 WpfAlbasBook project and checksum-bound FEAT-001 files. |
+| Reference artifact integrity | All 12 protected working-tree and index blobs matched their audited byte counts and SHA-256 digests. |
+
+| Acceptance | Observed result |
+| --- | --- |
+| SEM-001 through SEM-007 | Opened the original v0.15.0 project, inspected R2 and all seven displayed semantic sections, and confirmed BR-002's DI-001 revision 13, source reference and direct TEST-005 and TEST-006 references. Draft and impact operations left the R2 model bytes unchanged. |
+| SEM-008 through SEM-013 | Approved DI-003 revision 3, verified the request against the exact R2 model and review, and independently reviewed four traced changes. Source facts, unrelated properties, original evidence requests, unresolved questions and their review notes remained intact. The working model stayed at R2 throughout review. |
+| SEM-014 through SEM-019 | Adoption stayed disabled before acknowledgment and authorization. Undo and Redo made an already-authorized proposal stale. Explicit authorization on a fresh proposal created R3. R1 and R2 remained byte-exact and history contained three revisions. Undo and Redo restored the expected models and adoption records. |
+| SEM-020 and SEM-021 | Saved the 1,158,407-byte project and reopened it in a fresh Chrome profile. The restored R3 had 41 indexed elements and 23 resolved references, with no unresolved or ambiguous references. The project's prior and new review IDs and exact adoption artifacts remained available. |
+| SEM-022 through SEM-026 | Rejected unsupported scope, discarded a rejected candidate and confirmed no new working revision in either case. The standalone Developer Intent, Reconciliation, Reconciliation Review and Adoption input paths still accepted the protected original artifacts. The protected reference audit covered all 12 files. |
+
+The new tests exercise the rendered workflow, exact prior revision preservation, deterministic response tampering, foreign project binding, cancellation, stale authorization, carried-forward evidence and review-only verification assessments. A second mutation cycle in the restored project also passed in the automated suite. Chrome exercised the final workflow at 1440, 390 and 320 px.
+
+Implementation changes include the Feature Designer route, presentation and orchestration service, a project-bound request and deterministic reconciliation provider, shared adoption proposal preparation, and narrow adaptations to review, revision provenance and project restore. The existing Project Workspace and Adoption Workspace display the preserved review context. Version manifests, navigation, README, architecture and project package documentation were updated.
+
+### MVP 16 final stabilization
+
+The developer completed all 13 manual acceptance groups, including the integrated FEAT-001 evolution from R2 to R3. Independent inspection of the original exported R3 project verified canonical Base64, exact byte counts and SHA-256 digests for all nine embedded artifacts. The five artifacts already in the R2 package and the R1 and R2 revisions and adoption records were unchanged. Comparing the R2 and R3 models found one addition, three modifications and zero removals. The added successor and all three BR-002 modifications (the statement and the governing decision ID and revision) were covered by traceability.
+
+| Finding | Resolution |
+| --- | --- |
+| IMP-001 · Relevant scope | The proposal form displays the selected rule's exact scope as read-only and submits the value from the model. The service still rejects altered scope, and the form explains why a rule without declared scope is unsupported. |
+| IMP-002 · Verification Review | The shared impact analysis places TEST-005 and TEST-006 in the direct group and TEST-002 in the indirect group for BR-002. Other scenarios remain available. Each row shows its description, declared status, historical governing decision and revision, relationship, assessment and note. Assessments and notes are stored in the existing review artifact and restored with the project. |
+| IMP-003 · Successor scope | The original provider used the rule scope in the request only and left the successor field empty to avoid declaring a scope change. The edited successor snapshot now copies the exact validated scope into `scopeTarget` before approval and candidate generation. Existing scope-change proposals and historical verification bindings are preserved. Previously exported R3 packages retain their original bytes and pass validation against their original manifest, request identity and deterministic response. |
+
+All 258 automated tests passed across 17 files, including all 257 existing tests. The production build passed. Chrome opened the developer's original R3 package, then ran the stabilized workflow from the original R2 project. It confirmed the exact read-only scope, direct and indirect grouping, scenario context, preservation of historical bindings, and the scoped approved successor. Candidate acceptance and separately authorized adoption succeeded with a recorded verification correction. The resulting package passed all nine artifact checks and retained the five original artifacts. A fresh Chrome profile restored R3, the correction note, prior history and Undo and Redo. All 12 protected FEAT-001 reference artifacts matched their expected byte counts and SHA-256 digests in the working tree and Git index. Studio remains at v0.16.0 and the project package remains format 0.1.
+
+Deterministic reconciliation supports statement replacement within an existing declared scope. Structural relationships identify scenarios for developer review. Functional execution and model and implementation approval remain unestablished. Adoption still requires acknowledgment of outstanding issues and explicit replacement authorization.
+
+### Final developer acceptance
+
+The developer completed all 13 original manual acceptance groups, reviewed IMP-001 through IMP-003, and approved MVP 16 for release as v0.16.0.
+
+| Final R3 audit | Result |
+| --- | --- |
+| Embedded artifacts and history | All nine artifacts passed Base64, exact byte count and SHA-256 validation. R1 and R2 remained byte-for-byte unchanged, and all five original embedded artifacts were preserved. |
+| Successor scope | DI-003 retained the exact `scopeTarget` value `Remember Login`. |
+| Verification review | TEST-005 and TEST-006 retained their **Needs correction** assessments and complete developer correction notes. Verification execution status remained unestablished for every scenario. |
+| Model comparison and traceability | One addition and three modifications accounted for the complete R2-to-R3 change. Traceability covered all four changes. |
+
+The audited local export, `WpfAlbasBook.jframework-project-R3-final.json`, measured 1,158,919 bytes with SHA-256 `82a51869c5aa7f1543cdf004140cb723677680d843540b9ba81ccfbdd97a25f1`. Finalization also verified the expected byte counts and SHA-256 digests of all 12 protected FEAT-001 reference artifacts in the working tree and index.
+
+### Manual acceptance guide
+
+1. In **Projects**, open the existing v0.15.0 FEAT-001 project. Confirm R1 and R2 in History, with R2 active and its adoption provenance available.
+2. Open **Feature Designer**, inspect the semantic sections and select **BR-002 · Target Remember Login persistence**. Verify that DI-001 revision 13 governs it, BR-001 is resolved, and TEST-005 and TEST-006 retain their declared verification status.
+3. Use **Propose Requirement Change**. Retain the complete requirement and append `Never persist the authentication token through the Remember Login mechanism.` Enter the rationale and confirm the read-only **Remember Login** scope. Create the draft and run **Analyze Impact**. Inspect TEST-005 and TEST-006 as direct verification candidates.
+4. Choose **Approve Developer Intent**, then **Prepare Reconciled Candidate**. Inspect the base identity, successor DI-003 revision 3 and its **Remember Login** scope, previous DI-001 revision 13, model differences, trace coverage and evidence context. Confirm TEST-005 and TEST-006 are direct, TEST-002 is indirect, and other scenarios remain inspectable. Record a verification assessment and note, then confirm R2 is still active. Assess the operative decision as **Accepted** and choose **Accept Candidate Review**. Verification assessments record review only.
+5. Confirm adoption is disabled before acknowledgment and authorization. Acknowledge the outstanding issues, explicitly authorize R2 replacement, and choose **Adopt as Working Revision**. Confirm R3, the exact revised statement and governing successor, and the retained R1 and R2 provenance. Undo to R2 and redo to R3.
+6. Save the project from Feature Designer. Open it in a fresh Studio session and confirm R3, all three revisions, the earlier and new adoption records, the saved assessment note, and available Undo and Redo. Pending approvals should be absent.
+7. Discard a draft or reject a candidate and confirm no new working revision. Prepare another proposal, change the active revision through History, and confirm the proposal stays stale even after returning to the earlier revision.
+
+[Semantic Feature Designer architecture and evolution contract](SEMANTIC_FEATURE_DESIGNER.md)
+
 ## MVP 15 · Project Workspace & Persistence
 
 Version 0.15.0 adds the Project Workspace under Projects. A developer can create an empty project or use the current working model, save a verified portable JSON snapshot, and resume work by opening it in another Studio session. The Model Store remains authoritative for the active model and history. Project import validates the entire snapshot before replacing state. It restores the original revision IDs, parents, branches, active pointer and Redo path directly.

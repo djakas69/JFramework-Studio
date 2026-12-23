@@ -81,7 +81,9 @@ export function analyzeReconciliation(
   const block = (message: string) => findings.push({ severity: 'error', message });
   const manual = (message: string) => findings.push({ severity: 'manual', message });
   const operative = request.intent.decisions.filter((item) => item.status === 'Approved');
-  const decisions = new Map(operative.map((item) => [item.id, item]));
+  const historicalAndCurrent = new Map(operative.map((item) => [item.id, item]));
+  const cycle = request.evolution ? [request.evolution.decision] : operative;
+  const decisions = new Map(cycle.map((item) => [item.id, item]));
   const originalQuestions = new Map(request.intent.questions.map((item) => [item.id, item]));
   if (request.requestId !== response.requestId)
     block('The response requestId does not match the imported request.');
@@ -119,7 +121,7 @@ export function analyzeReconciliation(
       ),
     );
   }
-  for (const item of operative)
+  for (const item of cycle)
     if (!results.has(item.id))
       block(`Missing decision reconciliation result for ${item.id} revision ${item.revision}.`);
 
@@ -256,7 +258,7 @@ export function analyzeReconciliation(
       );
   }
 
-  const reviewed: ReviewedDecision[] = operative.map((decision) => {
+  const reviewed: ReviewedDecision[] = cycle.map((decision) => {
     const result = results.get(decision.id);
     const changes = [...(changesByDecision.get(decision.id) ?? [])];
     if (result?.outcome === 'applied' && !changes.length)
@@ -310,12 +312,12 @@ export function analyzeReconciliation(
       if (!originalQuestions.has(id))
         block(`Additional evidence request links unknown question ${id}.`);
     for (const id of evidence.decisionIds ?? [])
-      if (!decisions.has(id))
+      if (!historicalAndCurrent.has(id))
         block(`Additional evidence request links non-operative or unknown decision ${id}.`);
   }
   for (const conflict of response.conflicts) {
     for (const id of conflict.decisionIds)
-      if (!decisions.has(id))
+      if (!historicalAndCurrent.has(id))
         block(`Unresolved conflict links non-operative or unknown decision ${id}.`);
     pointers(reconciled, conflict.modelLocations, 'Unresolved conflict', findings);
   }
@@ -324,7 +326,32 @@ export function analyzeReconciliation(
       'Assess whether each traced change is semantically authorized by its governing decision and explicit scope. Structural checks cannot resolve potential scope conflicts.',
     );
 
-  const scenarios = verificationScenarios(original, reconciled, comparison, decisions, findings);
+  const scenarios = verificationScenarios(
+    original,
+    reconciled,
+    comparison,
+    historicalAndCurrent,
+    findings,
+  );
+  if (request.evolution) {
+    const { change, decision } = request.evolution;
+    for (const [id, category] of [
+      [change.ruleId, 'Business rule'],
+      [decision.id, 'Developer decision'],
+    ]) {
+      const element = reconciled.semantic.elements.find(
+        (item) =>
+          item.identifier === id && item.category === category && item.context === 'current',
+      );
+      if (
+        !element ||
+        reconciled.semantic
+          .outgoing(element)
+          .some((item) => item.kind === 'semantic' && item.resolution !== 'resolved')
+      )
+        block(`The evolved ${category} ${id} has a missing or unresolved declared reference.`);
+    }
+  }
   return { comparison, findings, reviewed, traceChanges, traceByChange, uncovered, scenarios };
 }
 

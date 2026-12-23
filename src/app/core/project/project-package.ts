@@ -99,6 +99,7 @@ async function validateAdoption(
   modelDigest: string,
   parent: RevisionSnapshot | null,
   parentDigest: string | null,
+  projectId: string,
 ): Promise<ModelAdoptionRecord> {
   if (!isObject(raw) || !count(raw['preparedEpoch']))
     throw new Error(`R${revision.id} has an invalid adoption record.`);
@@ -113,6 +114,9 @@ async function validateAdoption(
     new Blob([table.get(review['sha256'])]),
     review['filename'],
     { request, response },
+    parent?.adoption
+      ? { projectId, revisionId: parent.id, model: parent.model, adoption: parent.adoption }
+      : undefined,
   );
   if (
     input.blockers.length ||
@@ -148,6 +152,7 @@ async function validateAdoption(
     review: input.artifact,
     originalRequest: request,
     originalResponse: response,
+    reconciliation: input.request,
     previous: parent && identity(parent, parentDigest!),
     resulting: identity(revision, modelDigest),
     authorization: Object.freeze({
@@ -207,6 +212,7 @@ function readChange(
 async function readHistory(
   raw: unknown,
   table: ProjectArtifactReader,
+  projectId: string,
 ): Promise<ModelSessionSnapshot> {
   if (
     !fields(raw, 'active', 'redo', 'revisions') ||
@@ -282,6 +288,7 @@ async function readHistory(
             modelDigest,
             parent,
             parentId === null ? null : digests[parentId - 1]!,
+            projectId,
           );
     const change =
       item['change'] === null ? undefined : readChange(item['change'], parent!, revision);
@@ -339,7 +346,7 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
   )
     throw new Error('The project identity or snapshot metadata is invalid.');
   const table = await ProjectArtifactReader.validate(data['artifacts']);
-  const model = await readHistory(data['model'], table);
+  const model = await readHistory(data['model'], table, project['id']);
   table.checkAllReferenced();
   return {
     project: Object.freeze({

@@ -2,6 +2,7 @@ import type { AdoptionInput } from '../ai-workspace/adoption/adoption-input';
 import type { JsonArtifact } from '../ai-workspace/artifact-json';
 import type { ModelComparison } from '../ai-workspace/reconciliation-review/model-comparison';
 import type { ReviewFinding } from '../ai-workspace/candidate-review/review-response';
+import type { ReviewReconciliationRequest } from '../ai-workspace/reconciliation-review/review-request';
 import { entries, textValue, type JsonNode, type LoadedModel } from './json-model';
 import { sha256 } from '../sha256';
 
@@ -50,6 +51,7 @@ export interface ModelAdoptionRecord {
   readonly review: JsonArtifact;
   readonly originalRequest: JsonArtifact;
   readonly originalResponse: JsonArtifact;
+  readonly reconciliation: ReviewReconciliationRequest;
   readonly preparedEpoch: number;
   readonly previous: AdoptedIdentity | null;
   readonly resulting: AdoptedIdentity;
@@ -60,6 +62,13 @@ export interface ModelAdoptionRecord {
   };
   readonly validationFindings: readonly ReviewFinding[];
   readonly timestamp: string;
+}
+
+export interface AdoptedProjectBase {
+  readonly projectId: string;
+  readonly revisionId: number;
+  readonly model: LoadedModel;
+  readonly adoption: ModelAdoptionRecord;
 }
 
 export async function adoptionIdentity(

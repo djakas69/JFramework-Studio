@@ -7,6 +7,7 @@ import { feature as analysis } from './features/analysis/analysis.route';
 import { feature as aiWorkspace } from './features/ai-workspace/ai-workspace.route';
 import { feature as developerIntent } from './features/developer-intent/developer-intent.route';
 import { feature as projects } from './features/projects/projects.route';
+import { feature as featureDesigner } from './features/feature-designer/feature-designer.route';
 
 export const routes: Routes = [
   {
@@ -20,6 +21,11 @@ export const routes: Routes = [
     title: projects.label,
     loadComponent: () =>
       import('./features/projects/project-workspace').then((module) => module.ProjectWorkspace),
+  },
+  {
+    path: featureDesigner.path,
+    title: featureDesigner.label,
+    loadComponent: () => import('./features/feature-designer/feature-designer').then((module) => module.FeatureDesigner),
   },
   {
     path: modelExplorer.path + '/edit',
