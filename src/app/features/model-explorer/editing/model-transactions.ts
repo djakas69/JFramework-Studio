@@ -39,8 +39,13 @@ export class ModelTransactions {
     if (!model || !index) return 'Import a model first.';
     const document = prepareDocument(model, index, draft);
     if ('error' in document) return document.error;
+    const recorded = new Set(this.models.history().map(({ change }) => change?.transaction));
+    let id: string;
+    do {
+      id = 'TX-' + ++this.identity;
+    } while (recorded.has(id));
     this.pending.set({
-      id: 'TX-' + ++this.identity,
+      id,
       base: this.models.revision(),
       draft: { ...draft },
       document,

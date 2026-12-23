@@ -1,0 +1,25 @@
+# JFramework project package 0.1
+
+A project is a UTF-8 JSON object with package type `jframework-project` and format version `0.1`. Its suggested filename is `<ProjectName>.jframework-project.json` with punctuation and whitespace made safe for a local filename. Studio's application version is recorded separately.
+
+| Field | Contents |
+| --- | --- |
+| `packageType`, `formatVersion` | Portable package type and format version |
+| `project` | Stable `PRJ-` UUID, name, optional description represented by an empty string when omitted, and creation timestamp |
+| `snapshot` | UTC export timestamp and Studio application version |
+| `model` | `active` revision ID or null, ordered `redo` child IDs, and all `revisions` in original ID order |
+| `artifacts` | Array of original byte payloads identified by unique `sha256`, exact `byteSize` and canonical `base64` |
+
+Each revision records its `id`, `parent`, UTC `timestamp`, original file metadata (`name`, `size`, `lastModified`), and `model` digest. Revision R1 is the original working snapshot, with a null parent. An empty project has a null active pointer and empty history and Redo. Every later revision names an earlier parent. Redo follows children from the active revision to the latest working revision. Branches abandoned by an edit or adoption remain in history.
+
+An ordinary imported R1 has null `change` and `adoption` records. A controlled edit retains its existing change metadata, including transaction, operation, reason, changed locations and validation summary. An adopted revision has a null `change` and an `adoption` record with its ID, feature, review identity, historic authorization, previous and resulting revision identities, findings and timestamp. The original Model Store epoch used when preparing the adoption is retained as `preparedEpoch` to validate the existing adoption ID. The record references the exact reconciliation review, request and response by digest and original filename. Studio can prepare the existing adoption export from the reconstructed revision record under that workspace's separate export approval.
+
+## Exact bytes and validation
+
+Base64 applies only to original bytes, including BOM and line endings where present. The outer manifest is ordinary JSON. An artifact with the same digest is embedded once, even when multiple revisions reference it. Revisions and source links are resolved against the validated artifact table. Missing, duplicate, malformed and unreferenced artifact entries are rejected.
+
+Studio reads the outer package with strict artifact parsing. Every model snapshot is parsed with the normal standalone model inspector. Restore validates metadata, revision identifiers, parents, active revision and Redo continuity, controlled edit record structure and adoption provenance before publishing state. An adopted snapshot must match the validated candidate bytes, exact governing decisions and parent identity. The existing reconciliation and adoption validators check all embedded review context. External analysis report bodies are omitted.
+
+The checksum validates byte identity against a declared value. It provides no authentication of the developer or historic approval. The format does not replay edits, adopt a model, make approvals, run verification or establish readiness.
+
+[Project Workspace design](PROJECT_WORKSPACE_DESIGN.md)

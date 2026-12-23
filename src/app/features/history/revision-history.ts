@@ -10,8 +10,8 @@ import { ModelStore } from '../../core/model/model-store';
     <header>
       <h1>History</h1>
       <p>
-        Studio revisions for the open model. This history is kept in memory for the current page
-        session.
+        Studio revisions for the open model. Revision history is held in memory during the current
+        session and can be preserved by saving a project package.
       </p>
     </header>
     <nav>

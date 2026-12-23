@@ -22,6 +22,7 @@ const features = [
 
 export const plannedFeatures = features.filter(
   (feature) =>
+    feature !== projects &&
     feature !== modelExplorer &&
     feature !== dependencies &&
     feature !== history &&

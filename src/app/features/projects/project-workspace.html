@@ -1,0 +1,337 @@
+<header>
+  <h1>Project Workspace</h1>
+  <p>Save your working model, revision history and adoption provenance as a portable project.</p>
+</header>
+
+@let project = store.project();
+@let session = store.models.session();
+@let busy = store.busy();
+@let unavailable = !!busy || store.models.status().kind === 'reading';
+<section class="panel" aria-label="Project actions">
+  <div class="toolbar">
+    <button type="button" class="primary" [disabled]="unavailable" (click)="creating.set(true)">
+      New Project
+    </button>
+    <input
+      #file
+      hidden
+      type="file"
+      id="project-file"
+      accept=".json,application/json"
+      (change)="open(file)"
+    />
+    <button type="button" [disabled]="unavailable" (click)="file.click()">Open Project</button>
+    @if (project) {
+      <button type="button" [disabled]="unavailable" (click)="save()">Save Project</button>
+      <button type="button" [disabled]="!!busy" (click)="close()">Close Project</button>
+    }
+  </div>
+  @if (busy) {
+    <p role="status">
+      {{ busy === 'opening' ? 'Validating project package…' : 'Validating snapshot for download…' }}
+    </p>
+  }
+  @if (store.message(); as message) {
+    <p [attr.role]="message.error ? 'alert' : 'status'" [class.warning]="message.error">
+      {{ message.text }}
+    </p>
+  }
+  @if (creating()) {
+    <form
+      class="new-project"
+      aria-label="New project"
+      (submit)="$event.preventDefault(); create(name.value, description.value, false)"
+    >
+      <label>Project name <input #name type="text" required /></label>
+      <label>Description (optional) <textarea #description rows="2"></textarea></label>
+      <div class="toolbar">
+        <button type="submit" [disabled]="unavailable">Create Empty Project</button>
+        @if (store.models.model()) {
+          <button
+            type="button"
+            [disabled]="unavailable"
+            (click)="create(name.value, description.value, true)"
+          >
+            Create from Working Model
+          </button>
+        }
+        <button type="button" (click)="creating.set(false)">Cancel</button>
+      </div>
+    </form>
+  }
+</section>
+
+@if (project) {
+  <section class="panel" aria-labelledby="project-title">
+    <h2 id="project-title">{{ project.metadata.name }}</h2>
+    @if (project.metadata.description) {
+      <p>{{ project.metadata.description }}</p>
+    }
+    <dl class="facts">
+      <div>
+        <dt>Project ID</dt>
+        <dd>
+          <code>{{ project.metadata.id }}</code>
+        </dd>
+      </div>
+      <div>
+        <dt>Created</dt>
+        <dd>{{ project.metadata.createdAt | date: 'medium' }}</dd>
+      </div>
+      <div>
+        <dt>Active feature</dt>
+        <dd>
+          @if (feature().name || feature().id) {
+            {{ feature().name || feature().id }}
+            @if (feature().name && feature().id) {
+              · {{ feature().id }}
+            }
+          } @else {
+            {{ store.models.model() ? 'Undeclared' : 'No working model' }}
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Working revision</dt>
+        <dd>{{ session.active === null ? 'None' : 'R' + session.active }}</dd>
+      </div>
+      <div>
+        <dt>Revision count</dt>
+        <dd>{{ session.history.length }}</dd>
+      </div>
+      <div>
+        <dt>Available through Redo</dt>
+        <dd>{{ session.redo.length }}</dd>
+      </div>
+      <div>
+        <dt>Adoption provenance</dt>
+        <dd>{{ adoption() ? 'Available' : 'None on the active path' }}</dd>
+      </div>
+      <div>
+        <dt>Snapshot status</dt>
+        <dd>{{ store.dirty() ? 'Changes outside last snapshot' : 'Matches verified snapshot' }}</dd>
+      </div>
+    </dl>
+    @if (store.models.model()) {
+      <div class="toolbar">
+        <a routerLink="/model-explorer">Open Model Explorer</a>
+        <a routerLink="/history">View revision history</a>
+      </div>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="snapshot-title">
+    <h2 id="snapshot-title">Last verified snapshot</h2>
+    @if (project.savedInfo; as info) {
+      <dl class="facts">
+        <div>
+          <dt>Package</dt>
+          <dd>{{ project.filename }}</dd>
+        </div>
+        <div>
+          <dt>Snapshot time</dt>
+          <dd>{{ info.timestamp | date: 'medium' }}</dd>
+        </div>
+        <div>
+          <dt>Studio version</dt>
+          <dd>v{{ info.studioVersion }}</dd>
+        </div>
+        <div>
+          <dt>Package format</dt>
+          <dd>{{ formatVersion }}</dd>
+        </div>
+        <div>
+          <dt>Snapshot revision</dt>
+          <dd>
+            {{ project.savedModel?.active ? 'R' + project.savedModel?.active : 'None' }} ·
+            {{ project.savedModel?.history.length }} revisions
+          </dd>
+        </div>
+        <div>
+          <dt>Export size</dt>
+          <dd>{{ snapshotSize(project.bytes!) }}</dd>
+        </div>
+        <div>
+          <dt>Verified embedded artifacts</dt>
+          <dd>{{ project.artifactCount }}</dd>
+        </div>
+        <div>
+          <dt>Artifact integrity</dt>
+          <dd>Byte counts and SHA-256 verified</dd>
+        </div>
+      </dl>
+    } @else {
+      <p>Save the project to prepare and validate its first snapshot.</p>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="outstanding-title">
+    <h2 id="outstanding-title">Outstanding context</h2>
+    @if (outstanding(); as context) {
+      <dl class="facts">
+        <div>
+          <dt>Unresolved questions</dt>
+          <dd>{{ context.questions.length }}</dd>
+        </div>
+        <div>
+          <dt>Original evidence requests</dt>
+          <dd>{{ context.evidence.length }}</dd>
+        </div>
+        <div>
+          <dt>Additional evidence requests</dt>
+          <dd>{{ context.additional.length }}</dd>
+        </div>
+        <div>
+          <dt>Unresolved conflicts</dt>
+          <dd>{{ context.conflicts.length }}</dd>
+        </div>
+        <div>
+          <dt>Verification scenarios</dt>
+          <dd>{{ context.checks.length }} · Execution unestablished</dd>
+        </div>
+      </dl>
+      <details>
+        <summary>Adoption provenance and review details</summary>
+        @if (adoption(); as record) {
+          <dl class="facts">
+            <div>
+              <dt>Adoption ID</dt>
+              <dd>
+                <code>{{ record.id }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Adopted revision</dt>
+              <dd>R{{ record.resulting.revisionId }}</dd>
+            </div>
+            <div>
+              <dt>Reconciliation review ID</dt>
+              <dd>
+                <code>{{ record.reviewPackageId }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Review SHA-256</dt>
+              <dd>
+                <code>{{ record.review.sha256 }}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Adopted model SHA-256</dt>
+              <dd>
+                <code>{{ record.resulting.originalBytesSha256 }}</code>
+              </dd>
+            </div>
+          </dl>
+        }
+        <h3>Governing decisions</h3>
+        <ul>
+          @for (decision of context.decisions; track $index) {
+            <li>
+              {{ decision['decisionId'] }} · revision {{ decision['revision'] }} ·
+              {{ decision['status'] }}
+            </li>
+          }
+        </ul>
+        <h3>Unresolved questions</h3>
+        <ul>
+          @for (question of context.questions; track $index) {
+            <li>
+              {{ question['questionId'] }} · {{ question['originalText'] }}
+              @if (question['note']) {
+                · {{ question['note'] }}
+              }
+            </li>
+          } @empty {
+            <li>None recorded.</li>
+          }
+        </ul>
+        <h3>Evidence requests</h3>
+        <ul>
+          @for (item of context.evidence; track $index) {
+            <li>
+              Original request {{ $index + 1 }} · {{ item['status'] }}
+              @if (item['note']) {
+                · {{ item['note'] }}
+              }
+            </li>
+          }
+          @for (item of context.additional; track $index) {
+            <li>
+              {{ item['missingInformation'] }}
+              @if (item['reason']) {
+                · {{ item['reason'] }}
+              }
+            </li>
+          } @empty {
+            @if (!context.evidence.length) {
+              <li>None recorded.</li>
+            }
+          }
+        </ul>
+        <h3>Unresolved conflicts</h3>
+        <ul>
+          @for (item of context.conflicts; track $index) {
+            <li>{{ item['description'] }}</li>
+          } @empty {
+            <li>None recorded.</li>
+          }
+        </ul>
+        <h3>Verification scenarios</h3>
+        <ul>
+          @for (check of context.checks; track $index) {
+            <li>
+              {{ check['id'] || check['reviewKey'] }} · {{ check['kind'] }} · {{ check['status'] }}
+            </li>
+          } @empty {
+            <li>None recorded.</li>
+          }
+        </ul>
+        <h3>Known limitations</h3>
+        <ul>
+          @for (limitation of context.limitations; track limitation) {
+            <li>{{ limitation }}</li>
+          }
+        </ul>
+      </details>
+    } @else {
+      <p>
+        {{
+          store.models.model()
+            ? 'Inspect any outstanding declarations in the working model.'
+            : 'No working model or adoption provenance.'
+        }}
+      </p>
+    }
+    @if (baseline().declared; as declared) {
+      <div class="source">
+        <strong>Original analysis report</strong>
+        <p>
+          {{ declared.filename || 'Declared baseline' }} · {{ baselineMessages[baseline().state] }}
+        </p>
+        @if (declared.sha256) {
+          <p>
+            <code>{{ declared.sha256 }}</code>
+          </p>
+        }
+        <a routerLink="/analysis">{{
+          baseline().state === 'match'
+            ? 'Open Analysis Explorer'
+            : 'Attach or verify in Analysis Explorer'
+        }}</a>
+      </div>
+    }
+  </section>
+} @else {
+  <section class="panel">
+    <h2>No project open</h2>
+    <p>
+      {{
+        store.models.model()
+          ? 'Create a project to save the current standalone working model and history.'
+          : 'Create an empty project or open a saved project package.'
+      }}
+    </p>
+    <a routerLink="/model-explorer">Open Model Explorer</a>
+  </section>
+}

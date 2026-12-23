@@ -1,5 +1,53 @@
 # JFramework Studio implementation report
 
+## MVP 15 · Project Workspace & Persistence
+
+Version 0.15.0 adds the Project Workspace under Projects. A developer can create an empty project or use the current working model, save a verified portable JSON snapshot, and resume work by opening it in another Studio session. The Model Store remains authoritative for the active model and history. Project import validates the entire snapshot before replacing state. It restores the original revision IDs, parents, branches, active pointer and Redo path directly.
+
+Project format 0.1 uses canonical Base64 for exact bytes and stores identical payloads once by SHA-256. Each adopted revision retains its exact model, review, reconciliation request and response. Existing validators recheck the package chain and compare the record with the adopted model, parent and historic authorization. Exporting a working project preserves those records and leaves the working revision unchanged.
+
+| Check | Result |
+| --- | --- |
+| `npm test -- --watch=false` | 247 tests passed across 16 files, including 19 new project regressions. The existing Projects navigation test now checks the implemented workspace. |
+| `npm run build` | Production build passed at v0.15.0. |
+| Protected FEAT-001 artifacts | All 12 working-tree and index blobs matched the v0.14.0 SHA-256 anchors and byte counts. Their effective `-text` attributes remained in place. |
+
+| Chrome acceptance | Observed result |
+| --- | --- |
+| PRJ-001 and PRJ-002 | Created, saved, closed and reopened an empty project. Created a project from the imported FEAT-001 model and checked that R1 retained its exact bytes and timestamp. |
+| PRJ-003 and PRJ-004 | Saved a candidate adopted as R1 in an empty project. Saved a separately authorized replacement as R2 with the original FEAT-001 R1 preserved. |
+| PRJ-005 through PRJ-008 | Opened the package in a fresh Chrome profile. Verified R2, its original adoption and review IDs, exact R1 after Undo, and exact R2 and provenance after Redo. Reopened a snapshot saved while undone and verified that R2 remained available through Redo. |
+| PRJ-009 and PRJ-010 | Made an eligible controlled edit after restoring R2, saved R3, and reopened the complete history. Verified the adopted model at 26,425 bytes and the original review at 343,238 bytes against both supplied SHA-256 anchors. |
+| PRJ-011 through PRJ-013 | Rejected changed artifact bytes, an unsupported package version, a bad active pointer, duplicate revision IDs and an invalid parent. The open project and working revision were retained. |
+| PRJ-014 and PRJ-015 | Displayed the original governing decision revisions, seven unresolved questions, evidence request tracking and pending execution status. Model Explorer, Reference Explorer, Dependency Graph, Change Impact Analysis and Controlled Model Editing worked after restore. The reconciled model retained 40 indexed elements and 20 resolved references. Reattaching the original analysis report restored the exact checksum match. |
+| PRJ-016 through PRJ-018 | Declined closure of a project with unexported changes. Created, saved, closed, and reopened a project with browser networking disabled after load. Verified the Project Workspace at 1440, 390 and 320 px. |
+
+The new tests exercise exact UTF-8 bytes, deduplication, record and graph validation, deterministic adoption export after separate approval, cancelled or invalid operations, save consistency, history branches and rendered Project Workspace controls. The Project Workspace signals a requested download. Studio cannot verify that the browser saved it durably.
+
+External analysis report files, in-progress proposals, temporary approvals and view state are session-local. A reopened project retains the report locators and digest for reattachment through Analysis Explorer. Project packages are held in browser memory during preparation and import.
+
+| Area | Changed files |
+| --- | --- |
+| Project package and workspace state | In `src/app/core/project/`, added `project-artifacts.ts`, `project-package.ts`, `project-persistence.ts` and `project-workspace-store.ts`. |
+| Project UI and navigation | In `src/app/features/projects/`, added `project-workspace.ts`, `project-workspace.html` and `project-workspace.scss`. Updated `src/app/app.routes.ts` and `src/app/core/navigation.ts`. |
+| Model history and provenance | In `src/app/core/model/`, updated `model-store.ts`, `model-revision.ts` and `model-adoption.ts`. Updated `src/app/core/ai-workspace/adoption/adoption-store.ts` and `src/app/core/evidence-package/evidence-package-store.ts`. |
+| Working model and editing integration | Updated `src/app/features/model-explorer/model-explorer.ts` and `src/app/features/model-explorer/editing/model-transactions.ts`. |
+| Regression tests | Added `src/app/core/project/project-package.spec.ts` and updated `src/app/app.spec.ts`. |
+| Version and documentation | Updated `package.json`, `package-lock.json`, `README.md`, `ARCHITECTURE.md` and `IMPLEMENTATION_REPORT.md`. Added `PROJECT_WORKSPACE_DESIGN.md` and `PROJECT_PACKAGE_FORMAT.md`. |
+
+[Project Workspace design](PROJECT_WORKSPACE_DESIGN.md) · [Project package format](PROJECT_PACKAGE_FORMAT.md)
+
+### MVP 15 final stabilization
+
+Final developer acceptance passed **15 of 15 manual checks**. All 13 original checks and both stabilization checks (IMP-001 and IMP-002) passed. The developer approved MVP 15 for release as v0.15.0.
+
+| Finding | Correction and regression coverage |
+| --- | --- |
+| IMP-001 · Duplicate byte count | Project Workspace displays `474 bytes` once for a small package and retains `825.9 KiB · 845694 bytes` for a larger package. Two rendered tests check these exact labels. |
+| IMP-002 · Revision History description | The page now explains that revision history is held in memory during the session and can be preserved by saving a project package. A rendered route test checks the full description. |
+
+The complete automated suite passed **250 tests across 16 files**, and the production build passed. All 12 protected FEAT-001 working-tree and index blobs matched the v0.14.0 release SHA-256 digests and byte counts. Their effective `-text` attributes remained in place. Project package format 0.1, persistence behavior and model semantics remain as accepted.
+
 ## MVP 14 · Controlled Model Adoption
 
 Version 0.14.0 adds Model Adoption to AI Workspace. Studio accepts a review package file or the current session’s explicitly approved review export, verifies artifact identities, and independently recalculates reconciliation findings. Developers prepare a revision-bound proposal, acknowledge outstanding issues, authorize adoption and commit it to the Model Store. Replacing an eligible working model requires separate authorization. The adopted revision retains the exact candidate JSON and an immutable adoption record. Undo and redo keep the adoption provenance associated with its revision. Adoption leaves final model approval, implementation readiness, production readiness and functional verification execution unestablished.

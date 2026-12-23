@@ -1,7 +1,12 @@
 import { Injectable, computed, signal } from '@angular/core';
 import type { LoadedModel, ModelFile, ModelIssue } from './json-model';
 import { inspectModel } from './model-import';
-import type { RevisionChange, RevisionSnapshot } from './model-revision';
+import {
+  sameModelSession,
+  type ModelSessionSnapshot,
+  type RevisionChange,
+  type RevisionSnapshot,
+} from './model-revision';
 import {
   replacementBlocker,
   sameAdoptionBase,
@@ -40,6 +45,13 @@ export class ModelStore {
   readonly model = computed(() => this.state().model);
   readonly status = computed(() => this.state().status);
   readonly revision = computed(() => this.state().revision);
+  readonly session = computed<ModelSessionSnapshot>(
+    () => {
+      const { history, active, redo } = this.state();
+      return { history, active, redo };
+    },
+    { equal: sameModelSession },
+  );
   readonly original = computed(() => this.state().history[0]?.model ?? null);
   readonly history = computed(() => this.state().history.map(({ model, ...revision }) => revision));
   readonly activeId = computed(() => this.state().active);
@@ -120,6 +132,22 @@ export class ModelStore {
     return true;
   }
 
+  /** Install a project snapshot already validated by the persistence boundary. */
+  restoreSession(snapshot: ModelSessionSnapshot): void {
+    const model = snapshot.active === null ? null : snapshot.history[snapshot.active - 1]!.model;
+    this.state.set({
+      ...snapshot,
+      model,
+      status: model ? { kind: 'ready', file: model.file } : { kind: 'idle' },
+      revision: ++this.request,
+      exported: snapshot.history.map(({ id }) => id),
+    });
+  }
+
+  invalidateRevisionLinks(): void {
+    this.state.update((state) => ({ ...state, revision: ++this.request }));
+  }
+
   commitRevision(base: number, model: LoadedModel, change: RevisionChange): boolean {
     const state = this.state();
     if (
@@ -172,6 +200,9 @@ export class ModelStore {
       safeFeature: input.safe,
       reviewPackageId: input.packageId,
       review: input.artifact,
+      originalRequest: input.request.artifact,
+      originalResponse: input.response.artifact,
+      preparedEpoch: base.epoch,
       previous,
       resulting: Object.freeze({
         revisionId: id,

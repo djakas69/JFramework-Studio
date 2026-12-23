@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import {
+  adoptionIdentity,
   replacementBlocker,
   sameAdoptionBase,
   type AdoptionAuthorization,
@@ -128,15 +129,13 @@ export class AdoptionStore {
               originalBytesSha256: await sha256(bytes),
             })
           : null;
-      const identity = [
-        '0.1',
+      const id = await adoptionIdentity(
         input.artifact.sha256,
         input.candidateSha256,
         previous?.originalBytesSha256 ?? null,
         base.epoch,
         base.nextRevision,
-      ];
-      const id = 'MAD-' + (await sha256(new TextEncoder().encode(JSON.stringify(identity))));
+      );
       if (
         attempt !== this.prepareAttempt ||
         input !== this.context() ||

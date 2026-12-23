@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { rawValue, valueLabel } from '../../core/model/json-model';
 import { ModelStore } from '../../core/model/model-store';
+import { ProjectWorkspaceStore } from '../../core/project/project-workspace-store';
 import { linkedModelOffset } from '../../core/model/model-link';
 import {
   readableFileSize,
@@ -28,6 +29,7 @@ type View = (typeof views)[number]['id'];
 })
 export class ModelExplorer {
   protected readonly store = inject(ModelStore);
+  private readonly projects = inject(ProjectWorkspaceStore);
   private readonly params = inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap;
   protected readonly views = views;
   protected readonly linkedNode = computed(() =>
@@ -91,6 +93,15 @@ export class ModelExplorer {
   }
 
   private confirmDiscard(action: 'replace' | 'close'): boolean {
+    if (this.projects.project()) {
+      return (
+        !this.store.model() ||
+        !this.projects.dirty() ||
+        window.confirm(
+          `The working model or history has changes outside the last project snapshot. Continue and ${action} this model?`,
+        )
+      );
+    }
     return (
       !this.store.hasUnexportedChanges() ||
       window.confirm(
