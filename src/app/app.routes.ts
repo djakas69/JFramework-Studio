@@ -6,6 +6,7 @@ import { feature as history } from './features/history/history.route';
 import { feature as analysis } from './features/analysis/analysis.route';
 import { feature as aiWorkspace } from './features/ai-workspace/ai-workspace.route';
 import { feature as developerIntent } from './features/developer-intent/developer-intent.route';
+import { feature as projects } from './features/projects/projects.route';
 
 export const routes: Routes = [
   {
@@ -13,6 +14,12 @@ export const routes: Routes = [
     pathMatch: 'full',
     title: 'Home',
     loadComponent: () => import('./features/home/home').then((module) => module.Home),
+  },
+  {
+    path: projects.path,
+    title: projects.label,
+    loadComponent: () =>
+      import('./features/projects/project-workspace').then((module) => module.ProjectWorkspace),
   },
   {
     path: modelExplorer.path + '/edit',

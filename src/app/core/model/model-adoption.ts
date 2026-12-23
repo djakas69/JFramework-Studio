@@ -3,6 +3,7 @@ import type { JsonArtifact } from '../ai-workspace/artifact-json';
 import type { ModelComparison } from '../ai-workspace/reconciliation-review/model-comparison';
 import type { ReviewFinding } from '../ai-workspace/candidate-review/review-response';
 import { entries, textValue, type JsonNode, type LoadedModel } from './json-model';
+import { sha256 } from '../sha256';
 
 export interface AdoptionFeature {
   readonly identifier: string;
@@ -47,6 +48,9 @@ export interface ModelAdoptionRecord {
   readonly safeFeature: string;
   readonly reviewPackageId: string;
   readonly review: JsonArtifact;
+  readonly originalRequest: JsonArtifact;
+  readonly originalResponse: JsonArtifact;
+  readonly preparedEpoch: number;
   readonly previous: AdoptedIdentity | null;
   readonly resulting: AdoptedIdentity;
   readonly authorization: {
@@ -56,6 +60,17 @@ export interface ModelAdoptionRecord {
   };
   readonly validationFindings: readonly ReviewFinding[];
   readonly timestamp: string;
+}
+
+export async function adoptionIdentity(
+  review: string,
+  candidate: string,
+  previous: string | null,
+  epoch: number,
+  revision: number,
+): Promise<string> {
+  const identity = ['0.1', review, candidate, previous, epoch, revision];
+  return 'MAD-' + (await sha256(new TextEncoder().encode(JSON.stringify(identity))));
 }
 
 export function sameAdoptionBase(a: AdoptionBase, b: AdoptionBase): boolean {

@@ -20,3 +20,18 @@ export interface ModelRevision {
 export interface RevisionSnapshot extends ModelRevision {
   readonly model: LoadedModel;
 }
+
+export interface ModelSessionSnapshot {
+  readonly history: readonly RevisionSnapshot[];
+  readonly active: number | null;
+  readonly redo: readonly number[];
+}
+
+export function sameModelSession(left: ModelSessionSnapshot, right: ModelSessionSnapshot): boolean {
+  return (
+    left.history === right.history &&
+    left.active === right.active &&
+    left.redo.length === right.redo.length &&
+    left.redo.every((id, index) => id === right.redo[index])
+  );
+}

@@ -218,7 +218,6 @@ describe('JFramework Studio', () => {
   });
 
   it.each([
-    ['/projects', 'Projects'],
     ['/validation', 'Validation'],
     ['/verification', 'Verification'],
   ])('renders the %s placeholder', async (path, title) => {
@@ -227,6 +226,24 @@ describe('JFramework Studio', () => {
     await fixture.whenStable();
     expect(page.querySelector('main h1')?.textContent).toBe(title);
     expect(page.querySelector('main')?.textContent).toContain('Planned functionality');
+  });
+
+  it('renders the Project Workspace in the Projects route', async () => {
+    await initialize();
+    await router.navigateByUrl('/projects');
+    await fixture.whenStable();
+    expect(page.querySelector('main h1')?.textContent).toBe('Project Workspace');
+    expect(page.querySelector('main')?.textContent).toContain('No project open');
+  });
+
+  it('explains in Revision History how to preserve revisions in a project package', async () => {
+    await initialize();
+    await router.navigateByUrl('/history');
+    await fixture.whenStable();
+    const description = page.querySelector('studio-revision-history header p');
+    expect(description?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Studio revisions for the open model. Revision history is held in memory during the current session and can be preserved by saving a project package.',
+    );
   });
 
   it('opens the AI Workspace from the shared navigation', async () => {

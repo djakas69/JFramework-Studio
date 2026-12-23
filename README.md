@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.14.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes model inspection and revision history, controlled editing and adoption, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+JFramework Studio v0.15.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes portable project persistence, model inspection and revision history, controlled editing and adoption, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
 
 ## Prerequisites
 
@@ -17,6 +17,15 @@ npm start
 
 Open [the local app](http://localhost:4200). The development server reloads when application files change.
 
+## Save and resume a project
+
+1. Open **Projects → New Project**. Create an empty project or choose **Create from Working Model** to retain the current model and revision history.
+2. Select **Save Project** to validate and request a download of the portable JSON package. The workspace reports the last snapshot's revision state and size.
+3. Use **Open Project** to validate and restore the package in another Studio session. The active revision, Undo and Redo state and recorded adoption provenance are restored together.
+4. Reattach a source analysis report separately in **Analysis Explorer** when needed. The project keeps the declared checksum and embedded review evidence.
+
+Project packages are local files. Keep the downloaded file to resume in a new session. [Project Workspace design](PROJECT_WORKSPACE_DESIGN.md) · [Project package format](PROJECT_PACKAGE_FORMAT.md)
+
 ## Inspect a local model
 
 1. Open **Model Explorer** and choose **Import model** to select a UTF-8 JSON file.
@@ -25,10 +34,10 @@ Open [the local app](http://localhost:4200). The development server reloads when
 4. Open **Dependency Graph** and choose a focus element. Use direction, depth and filters to explore its declared references. Select nodes and arrows on the canvas or use **Select visible nodes and edges**.
 5. Open **Change Impact Analysis**, select an occurrence and enter a proposal. Choose **Analyze Impact** to review hypothetical reference resolution, related elements, the Impact Graph and verification candidates.
 6. Open **Controlled Model Editing** in Model Explorer to prepare, analyze, preview, validate, approve and commit a transaction. **History** shows the working revisions and supports undo and redo.
-7. Use **Export Working JSON** to download the active revision under a new filename. Revision history is lost when the page session ends.
+7. Use **Export Working JSON** to download the active revision under a new filename. Use **Save Project** to retain the full revision history across sessions.
 8. Use **Import another model** to replace the open file or **Close model** to clear it. Studio asks for confirmation when the active revision has unexported changes. A failed replacement leaves the current model open.
 
-Studio reads the file into browser memory for the current page lifecycle. It makes no upload and writes no browser storage. Reloading or closing the page clears the open model. Import checks JSON syntax and basic structure. Warnings allow inspection of unfamiliar sections.
+Studio reads the file into browser memory for the current page lifecycle. It makes no upload and writes no browser storage. Open a saved project package to resume after reloading or closing the page. Import checks JSON syntax and basic structure. Warnings allow inspection of unfamiliar sections.
 
 ## Inspect analysis evidence
 

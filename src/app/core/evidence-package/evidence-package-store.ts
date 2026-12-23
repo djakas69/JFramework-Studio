@@ -92,6 +92,13 @@ export class EvidencePackageStore {
     );
   });
 
+  clear(): void {
+    this.state.set({ scope: emptyScope, selections: [], artifact: null });
+    this.prepared.set(null);
+    this.approval.set(false);
+    this.nextId = 0;
+  }
+
   setField(field: ScopeField, value: string): void {
     this.setScope({ ...this.scope(), [field]: value });
   }

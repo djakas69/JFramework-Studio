@@ -120,6 +120,12 @@ Studio revision IDs track session history independently of the model's declared 
 
 Undo and redo restore the adoption record associated with the selected revision. The active adopted revision supplies exact download bytes through a separate export approval. The model JSON keeps the candidate status, and lifecycle and complete review context remain attached to its revision. [Adoption design](MODEL_ADOPTION_DESIGN.md) · [Adoption package format](MODEL_ADOPTION_PACKAGE_FORMAT.md)
 
+## Project Workspace and persistence
+
+`ProjectWorkspaceStore` coordinates a versioned local project package through the `PROJECT_PERSISTENCE` provider. It retains project metadata and the last verified snapshot for change detection. The active model, all revision snapshots and the Redo path stay in `ModelStore`. The portable JSON provider stores each exact byte payload once by SHA-256 and validates the package independently before any model replacement. Restoration installs the complete history and advances only the in-memory epoch. The same model signals drive inspection, indexing, editing and impact analysis.
+
+Revision provenance includes the exact reconciliation review, request and response for each adopted snapshot. The restore boundary reuses the adoption validators and clears transient approvals and prior workspace inputs. Source reports are reattached separately through Analysis Explorer. [Project design](PROJECT_WORKSPACE_DESIGN.md) · [Project format](PROJECT_PACKAGE_FORMAT.md)
+
 ## Statistics definitions
 
 | Metric | Calculation |

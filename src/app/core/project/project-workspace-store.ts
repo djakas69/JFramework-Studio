@@ -1,0 +1,227 @@
+import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { AdoptionStore } from '../ai-workspace/adoption/adoption-store';
+import { AiWorkspaceStore } from '../ai-workspace/ai-workspace-store';
+import { CandidateReviewStore } from '../ai-workspace/candidate-review/candidate-review-store';
+import { ReconciliationReviewStore } from '../ai-workspace/reconciliation-review/reconciliation-review-store';
+import { ReconciliationStore } from '../ai-workspace/reconciliation/reconciliation-store';
+import { AnalysisStore } from '../analysis/analysis-store';
+import { DeveloperIntentStore } from '../developer-intent/developer-intent-store';
+import { EvidencePackageStore } from '../evidence-package/evidence-package-store';
+import { ModelStore } from '../model/model-store';
+import { sameModelSession, type ModelSessionSnapshot } from '../model/model-revision';
+import { PROJECT_PERSISTENCE } from './project-persistence';
+import type { ProjectDownload, ProjectMetadata, ProjectSnapshot } from './project-package';
+
+type ConfirmDiscard = (message: string) => boolean;
+
+interface OpenProject {
+  readonly metadata: ProjectMetadata;
+  readonly savedModel: ModelSessionSnapshot | null;
+  readonly savedInfo: ProjectSnapshot['snapshot'] | null;
+  readonly filename: string | null;
+  readonly bytes: number | null;
+  readonly artifactCount: number | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ProjectWorkspaceStore {
+  readonly models = inject(ModelStore);
+  private readonly persistence = inject(PROJECT_PERSISTENCE);
+  private readonly analysis = inject(AnalysisStore);
+  private readonly evidence = inject(EvidencePackageStore);
+  private readonly generation = inject(AiWorkspaceStore);
+  private readonly candidate = inject(CandidateReviewStore);
+  private readonly intent = inject(DeveloperIntentStore);
+  private readonly reconciliation = inject(ReconciliationStore);
+  private readonly review = inject(ReconciliationReviewStore);
+  private readonly adoption = inject(AdoptionStore);
+  private readonly state = signal<OpenProject | null>(null);
+  private readonly operation = signal<'opening' | 'saving' | null>(null);
+  private readonly feedback = signal<{ text: string; error: boolean } | null>(null);
+
+  readonly project = this.state.asReadonly();
+  readonly busy = this.operation.asReadonly();
+  readonly message = this.feedback.asReadonly();
+  readonly dirty = computed(() => {
+    const project = this.state();
+    return (
+      !!project &&
+      (!project.savedModel || !sameModelSession(project.savedModel, this.models.session()))
+    );
+  });
+
+  constructor() {
+    const window = inject(DOCUMENT).defaultView;
+    effect((onCleanup) => {
+      if (!this.dirty() || !window) return;
+      const warn = (event: BeforeUnloadEvent) => {
+        event.preventDefault();
+        event.returnValue = '';
+      };
+      window.addEventListener('beforeunload', warn);
+      onCleanup(() => window.removeEventListener('beforeunload', warn));
+    });
+  }
+
+  create(
+    name: string,
+    description: string,
+    useWorkingModel: boolean,
+    confirm: ConfirmDiscard,
+  ): boolean {
+    if (
+      this.busy() ||
+      this.models.status().kind === 'reading' ||
+      (useWorkingModel && !this.models.model())
+    )
+      return false;
+    if (!name.trim()) {
+      this.fail('Enter a project name.');
+      return false;
+    }
+    if (!this.confirmReplacement(confirm, useWorkingModel)) return false;
+    try {
+      const metadata = Object.freeze({
+        id: 'PRJ-' + crypto.randomUUID(),
+        name: name.trim(),
+        description: description.trim(),
+        createdAt: new Date().toISOString(),
+      });
+      if (this.state() || !useWorkingModel) this.clearSession();
+      if (this.state() && useWorkingModel) this.models.invalidateRevisionLinks();
+      if (!useWorkingModel) this.models.close(true);
+      this.state.set({
+        metadata,
+        savedModel: null,
+        savedInfo: null,
+        filename: null,
+        bytes: null,
+        artifactCount: null,
+      });
+      this.feedback.set({
+        text: 'Project created. Save a snapshot to resume work in another Studio session.',
+        error: false,
+      });
+      return true;
+    } catch (issue) {
+      return this.fail(issue);
+    }
+  }
+
+  async open(file: File, confirm: ConfirmDiscard): Promise<boolean> {
+    if (this.busy() || this.models.status().kind === 'reading') return false;
+    const model = this.models.adoptionBase();
+    this.operation.set('opening');
+    this.feedback.set(null);
+    try {
+      const saved = await this.persistence.read(file);
+      if (model !== this.models.adoptionBase())
+        return this.fail('The working model changed during validation. Open the project again.');
+      if (!this.confirmReplacement(confirm, false)) return false;
+      this.clearSession();
+      this.models.restoreSession(saved.model);
+      this.record(saved, this.models.session(), file.name, file.size);
+      this.feedback.set({ text: `Opened ${file.name}. Project contents verified.`, error: false });
+      return true;
+    } catch (issue) {
+      return this.fail(issue);
+    } finally {
+      this.operation.set(null);
+    }
+  }
+
+  async save(requestDownload: (download: ProjectDownload) => void): Promise<boolean> {
+    const project = this.state();
+    if (!project || this.busy() || this.models.status().kind === 'reading') return false;
+    const model = this.models.session();
+    const base = this.models.adoptionBase();
+    this.operation.set('saving');
+    this.feedback.set(null);
+    try {
+      const download = await this.persistence.prepare(project.metadata, model);
+      if (base !== this.models.adoptionBase() || !sameModelSession(model, this.models.session()))
+        return this.fail('The working model changed during validation. Save the project again.');
+      requestDownload(download);
+      this.record(download.snapshot, model, download.filename, download.blob.size);
+      this.feedback.set({
+        text: `Download requested for ${download.filename}. Check your browser downloads for the file.`,
+        error: false,
+      });
+      return true;
+    } catch (issue) {
+      return this.fail(issue);
+    } finally {
+      this.operation.set(null);
+    }
+  }
+
+  close(confirm: ConfirmDiscard): boolean {
+    if (!this.state() || this.busy()) return false;
+    if (
+      this.dirty() &&
+      !confirm(
+        'This project has changes outside its last snapshot. Close it and discard those changes?',
+      )
+    )
+      return false;
+    this.clearSession();
+    this.models.close(true);
+    this.state.set(null);
+    this.feedback.set({ text: 'Project closed.', error: false });
+    return true;
+  }
+
+  private record(
+    saved: ProjectSnapshot,
+    model: ModelSessionSnapshot,
+    filename: string,
+    bytes: number,
+  ): void {
+    this.state.set({
+      metadata: saved.project,
+      savedModel: model,
+      savedInfo: saved.snapshot,
+      artifactCount: saved.artifactCount,
+      filename,
+      bytes,
+    });
+  }
+
+  private confirmReplacement(confirm: ConfirmDiscard, keepWorkingModel: boolean): boolean {
+    if (this.dirty())
+      return confirm(
+        keepWorkingModel
+          ? 'This project has changes outside its last snapshot. Create another project using the current working model and history?'
+          : 'This project has changes outside its last snapshot. Replace it and discard those changes?',
+      );
+    if (!this.state() && !keepWorkingModel && this.models.model())
+      return confirm('Replace the standalone working model and its revision history?');
+    return true;
+  }
+
+  private clearSession(): void {
+    this.adoption.close();
+    this.review.close('request');
+    this.review.close('response');
+    this.reconciliation.close();
+    this.intent.close(true);
+    this.candidate.closeRequest();
+    this.candidate.closeResponse();
+    this.generation.close();
+    this.evidence.clear();
+    this.analysis.close();
+  }
+
+  private fail(issue: unknown): false {
+    this.feedback.set({
+      text:
+        typeof issue === 'string'
+          ? issue
+          : issue instanceof Error
+            ? issue.message
+            : 'The project operation failed.',
+      error: true,
+    });
+    return false;
+  }
+}
