@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.19.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+JFramework Studio v0.20.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
 
 ## Prerequisites
 
@@ -37,6 +37,18 @@ Project packages are local files. Keep the downloaded file to resume in a new se
 7. Use **Save Project** to download the project with its planning records. Reopen it through **Projects** to resume. Recording a plan leaves model history untouched.
 
 [Planning contract and lifecycle](BUSINESS_REQUESTS.md) · [Developer acceptance results and guide](IMPLEMENTATION_REPORT.md#mvp-18-manual-acceptance)
+
+## Prepare an implementation specification
+
+Open **Implementation Specification** from Projects, Business Requests or a saved plan item. Choose an item, a group with prerequisites, or a model boundary. Review the derived requirements, governing decisions, recommendations, assumptions and proposed verification. Enter only missing scope information, then prepare a draft. Use its source links to resolve blocked conditions.
+
+Draft JSON is for clarification and research. A current, structurally complete version needs a recorded developer review and a separate authorization before Studio will export it for implementation. Save Project to keep history and export evidence. Verify execution separately.
+
+The change-item labels toggle their checkboxes. **Select all** and **Deselect all** update the direct count. Prerequisites follow the items that need them. Readiness groups retain each source and severity. A mandatory logging restriction still applies at its declared boundary even when its readiness reminder is advisory.
+
+Verify downloaded file bytes and record digests locally with [the offline verifier](MVP/20/verify-digests.mjs). Use the matching saved project for a planning-bound scope and its export receipt. [Exact byte rules and worked examples](IMPLEMENTATION_SPECIFICATION.md#independent-digest-verification--format-01).
+
+[Manual acceptance and JSON contract](IMPLEMENTATION_SPECIFICATION.md) · [Example draft](MVP/20/example.draft.json) · [Isolated authorization fixture](MVP/20/positive.jframework-project.json)
 
 ## Compare solution designs
 

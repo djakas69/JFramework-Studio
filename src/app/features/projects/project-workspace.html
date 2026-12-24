@@ -23,7 +23,10 @@
     <button type="button" [disabled]="unavailable" (click)="file.click()">Open Project</button>
     @if (project) {
       <button type="button" [disabled]="unavailable" (click)="save()">Save Project</button>
-      <a routerLink="/business-requests">Business Requests · {{ project.planning?.requests?.length ?? 0 }}</a>
+      <a routerLink="/implementation-specification">Implementation Specification</a>
+      <a routerLink="/business-requests"
+        >Business Requests · {{ project.planning?.requests?.length ?? 0 }}</a
+      >
       <button type="button" [disabled]="!!busy" (click)="close()">Close Project</button>
     }
   </div>
