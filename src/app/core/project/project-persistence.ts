@@ -8,9 +8,15 @@ import {
   type ProjectSnapshot,
 } from './project-package';
 
+import type { Planning } from '../planning/change-plan';
+
 export interface ProjectPersistence {
   read(source: Blob): Promise<ProjectSnapshot>;
-  prepare(project: ProjectMetadata, model: ModelSessionSnapshot): Promise<ProjectDownload>;
+  prepare(
+    project: ProjectMetadata,
+    model: ModelSessionSnapshot,
+    planning?: Planning,
+  ): Promise<ProjectDownload>;
 }
 
 export const PROJECT_PERSISTENCE = new InjectionToken<ProjectPersistence>('Project persistence', {

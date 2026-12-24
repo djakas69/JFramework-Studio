@@ -14,6 +14,12 @@ import { importReviewReconciliationResponse } from '../../core/ai-workspace/reco
 import { analyzeReconciliation } from '../../core/ai-workspace/reconciliation-review/review-analysis';
 import { reconciliationReviewExport } from '../../core/ai-workspace/reconciliation-review/review-export';
 import { SemanticModel } from '../../core/model/semantic-model';
+import {
+  investigation,
+  type BusinessRequest,
+  type PlanItem,
+} from '../../core/planning/change-plan';
+import { PlanningStore } from '../../core/planning/planning-store';
 import { readProjectPackage, type ProjectDownload } from '../../core/project/project-package';
 import { ProjectWorkspace } from '../projects/project-workspace';
 import { WorkflowDesigner } from '../workflow-designer/workflow-designer';
@@ -85,6 +91,114 @@ describe('Semantic feature evolution with the FEAT-001 project', () => {
     ).toBe(true);
     return download!;
   }
+
+  function linkedDraft() {
+    const planning = TestBed.inject(PlanningStore);
+    const item: PlanItem = {
+      ...investigation(),
+      id: 'ITEM-' + crypto.randomUUID(),
+      solution: 'Known solution',
+      operation: 'Modify existing business rule',
+      target: { id: change.ruleId, category: 'Business rule' },
+      proposal: change.statement,
+      rationale: change.rationale,
+      status: 'Proposed',
+      dependencies: [],
+      result: null,
+    };
+    const timestamp = new Date().toISOString();
+    const request: BusinessRequest = {
+      ...investigation(),
+      id: 'BRQ-' + crypto.randomUUID(),
+      title: 'Clarify credential storage',
+      description: 'Specify the accepted persistence boundary.',
+      rationale: change.rationale,
+      features: [planning.feature()!.id],
+      status: 'In semantic design',
+      created: timestamp,
+      modified: timestamp,
+      plan: {
+        ...planning.binding(),
+        id: 'PLAN-' + crypto.randomUUID(),
+        objective: '',
+        questions: '',
+        decisions: '',
+        researchNeeds: '',
+        selected: [],
+        items: [item],
+      },
+    };
+    expect(planning.save(request)).toBe(true);
+    const recorded = planning.requests()[0]!;
+    const ticket = planning.capture({
+      handoff: 'draft',
+      request: request.id,
+      plan: request.plan!.id,
+      item: item.id,
+      revision: planning.models.revision(),
+      modified: recorded.modified,
+      project: planning.projects.project()!.metadata.id,
+    })!;
+    return { planning, recorded, ticket, item };
+  }
+
+  it('links a plan item and approved decision only after reviewed adoption and verifies the link on restore', async () => {
+    const { planning, ticket, item } = linkedDraft();
+    const base = planning.models.session();
+    expect(flow.start(change, ticket), flow.error()).toBe(true);
+    expect(flow.analyze()).toBe(true);
+    expect(await flow.approveIntent(), flow.error()).toBe(true);
+    expect(await flow.reconcile(), flow.error()).toBe(true);
+    await accept();
+    expect(flow.adopt()).toBe(false);
+    expect(planning.requests()[0]!.plan!.items[0]!.result).toBeNull();
+    expect(planning.models.session()).toBe(base);
+    flow.acknowledge(true);
+    flow.authorize(true);
+    expect(flow.adopt(), flow.error()).toBe(true);
+    expect(planning.stale(planning.requests()[0]!.plan!)).toBe(true);
+    const accepted = planning.models.activeAdoption()!;
+    expect(accepted.reconciliation.evolution?.planning).toEqual(ticket.origin);
+    expect(planning.requests()[0]!.plan!.items[0]!.result).toEqual({
+      revision: 3,
+      adoption: accepted.id,
+    });
+    expect(planning.resolve(ticket)).toBeNull();
+    const download = await save();
+    const restored = await readProjectPackage(download.blob);
+    expect(restored.planning!.requests[0]!.plan!.items[0]!.id).toBe(item.id);
+    expect(restored.model.history.at(-1)?.adoption?.reconciliation.evolution?.decision.id).toBe(
+      'DI-003',
+    );
+    const forged = JSON.parse(await download.blob.text());
+    forged.planning.requests[0].plan.items[0].result.revision = 2;
+    await expect(readProjectPackage(new Blob([JSON.stringify(forged)]))).rejects.toThrow(
+      /planning/i,
+    );
+  });
+
+  it('revokes handoffs on analysis edits, revision changes and Undo followed by Redo', async () => {
+    const { planning, ticket, recorded } = linkedDraft();
+    expect(planning.resolve(ticket)).toBeTruthy();
+    expect(flow.start(change, ticket)).toBe(true);
+    expect(flow.analyze()).toBe(true);
+    planning.save({ ...recorded, title: 'Revisit storage' });
+    expect(flow.stale()).toBe(true);
+    expect(await flow.approveIntent()).toBe(false);
+    expect(planning.resolve(ticket)).toBeNull();
+    const fresh = { ...ticket, modified: planning.requests()[0]!.modified };
+    expect(planning.resolve(fresh)).toBeTruthy();
+    expect(planning.models.undo()).toBe(true);
+    expect(planning.stale(recorded.plan!)).toBe(true);
+    expect(planning.models.redo()).toBe(true);
+    expect(planning.resolve(fresh)).toBeNull();
+    expect(planning.stale(recorded.plan!)).toBe(true);
+    expect(planning.models.history()).toHaveLength(2);
+    const snapshot = await save();
+    const reopened = await readProjectPackage(snapshot.blob);
+    expect(reopened.planning?.requests[0]?.plan?.requiresReview).toBe(true);
+    expect(reopened.model.active).toBe(2);
+  });
 
   it('keeps the canvas, selection and draft intact across display modes and panel toggles', async () => {
     const models = flow.projects.models;

@@ -1,0 +1,792 @@
+@let project = projects.project();
+@let request = current();
+@let activePlan = plan();
+@let working = feature();
+@let model = models.model();
+<header class="page-heading">
+  <div>
+    <h1>Business Requests</h1>
+    <p>Describe the business need, inspect model relationships and plan semantic work.</p>
+  </div>
+  <div class="tools">
+    <a routerLink="/projects">Projects</a>
+    @if (project) {
+      <button
+        type="button"
+        class="secondary"
+        [disabled]="!!projects.busy() || !!form() || !!draft()"
+        (click)="save()"
+      >
+        Save Project
+      </button>
+      <button type="button" class="primary" [disabled]="!!projects.busy()" (click)="create()">
+        New Business Request
+      </button>
+    }
+  </div>
+</header>
+
+<ng-template #assessment let-data>
+  <label
+    >Solution assessment
+    <select [value]="data.solution" (change)="data.solution = value($event)">
+      @for (option of classifications; track option) {
+        <option [value]="option" [selected]="data.solution === option">{{ option }}</option>
+      }
+    </select>
+  </label>
+  @if (
+    data.solution !== 'Known solution' ||
+    data.question ||
+    data.constraints ||
+    data.evidence ||
+    data.decision
+  ) {
+    <fieldset class="investigation">
+      <legend>Clarification and technical research</legend>
+      <label
+        >Technical question<textarea
+          [value]="data.question"
+          (input)="data.question = value($event)"
+        ></textarea>
+      </label>
+      <label
+        >Relevant constraints<textarea
+          [value]="data.constraints"
+          (input)="data.constraints = value($event)"
+        ></textarea>
+      </label>
+      <label
+        >Available evidence<textarea
+          [value]="data.evidence"
+          (input)="data.evidence = value($event)"
+        ></textarea>
+      </label>
+      <label
+        >Required decision<textarea
+          [value]="data.decision"
+          (input)="data.decision = value($event)"
+        ></textarea>
+      </label>
+      <label
+        >Research status<select [value]="data.research" (change)="data.research = value($event)">
+          @for (status of researchStates; track status) {
+            <option [value]="status" [selected]="data.research === status">{{ status }}</option>
+          }
+        </select></label
+      >
+    </fieldset>
+  }
+</ng-template>
+<ng-template #findings let-data>
+  @if (
+    data.solution !== 'Known solution' ||
+    data.question ||
+    data.constraints ||
+    data.evidence ||
+    data.decision
+  ) {
+    <dl class="facts">
+      <div>
+        <dt>Technical question</dt>
+        <dd>{{ data.question || 'Unspecified' }}</dd>
+      </div>
+      <div>
+        <dt>Relevant constraints</dt>
+        <dd>{{ data.constraints || 'Unspecified' }}</dd>
+      </div>
+      <div>
+        <dt>Available evidence</dt>
+        <dd>{{ data.evidence || 'Unspecified' }}</dd>
+      </div>
+      <div>
+        <dt>Required decision</dt>
+        <dd>{{ data.decision || 'Unspecified' }}</dd>
+      </div>
+      <div>
+        <dt>Research status</dt>
+        <dd>{{ data.research }}</dd>
+      </div>
+    </dl>
+  }
+</ng-template>
+<ng-template #declaration let-element>
+  <strong
+    >{{ element.identifier }} · {{ element.name || displayType(element)
+    }}{{ decisionLabel(element) }}</strong
+  >
+  <small
+    >{{ displayType(element) }} · {{ element.context }}
+    @if (element.status) {
+      · {{ element.status.value }}
+    }
+  </small>
+  @if (content(element); as description) {
+    <p class="preserve">{{ description }}</p>
+  }
+  @if (model) {
+    <studio-model-evidence-links [model]="model" [node]="element.node" [path]="element.path" />
+  }
+  <div class="tools">
+    <a routerLink="/model-explorer" [queryParams]="params(undefined, element)">Inspect model</a>
+    <a routerLink="/dependencies" [queryParams]="params(undefined, element)">References</a>
+    <a routerLink="/dependencies/graph" [queryParams]="params(undefined, element)"
+      >Dependency Graph</a
+    >
+    <a routerLink="/dependencies/impact" [queryParams]="params(undefined, element)"
+      >Change Impact</a
+    >
+  </div>
+</ng-template>
+
+@if (!project) {
+  <section class="panel">
+    <h2>Open a project to begin</h2>
+    <p>Business requests travel with the project and its working history.</p>
+    <a routerLink="/projects">Open Project Workspace</a>
+  </section>
+} @else {
+  <div class="project-line">
+    <strong>{{ project.metadata.name }}</strong>
+    @if (working) {
+      <span>{{ working.id }} · {{ working.name }}</span>
+    }
+    @if (models.activeId(); as active) {
+      <span>R{{ active }}</span>
+    }
+    <span>{{ projects.dirty() ? 'Project has unsaved changes' : 'Matches saved snapshot' }}</span>
+  </div>
+  @if (projects.message(); as feedback) {
+    <p [class.warning]="feedback.error" role="status">{{ feedback.text }}</p>
+  }
+  @if (message()) {
+    <p role="status" class="notice">{{ message() }}</p>
+  }
+  <div class="split">
+    <aside class="panel library">
+      <h2>Requests · {{ requests().length }}</h2>
+      @for (record of requests(); track record.id) {
+        <button
+          type="button"
+          class="record"
+          [attr.aria-current]="request?.id === record.id && !form() ? 'true' : null"
+          (click)="select(record.id)"
+        >
+          <strong>{{ record.title }}</strong>
+          <span>{{ record.status }}</span>
+          <small>{{ record.id }}</small>
+        </button>
+      } @empty {
+        <p>No business requests yet.</p>
+      }
+    </aside>
+
+    <div class="detail">
+      @if (form(); as entry) {
+        <section class="panel">
+          <h2>
+            {{ requests().some(isEditing) ? 'Edit business request' : 'New business request' }}
+          </h2>
+          <label
+            >Title<input required [value]="entry.title" (input)="entry.title = value($event)"
+          /></label>
+          <label
+            >Request description<textarea
+              required
+              [value]="entry.description"
+              (input)="entry.description = value($event)"
+            ></textarea>
+          </label>
+          <label
+            >Business rationale<textarea
+              required
+              [value]="entry.rationale"
+              (input)="entry.rationale = value($event)"
+            ></textarea>
+          </label>
+          <fieldset>
+            <legend>Affected features</legend>
+            @if (working) {
+              <label class="inline"
+                ><input
+                  type="checkbox"
+                  [checked]="entry.features.includes(working.id)"
+                  [disabled]="!!entry.plan"
+                  (change)="setFeature(entry, working.id, checked.checked)"
+                  #checked
+                />
+                {{ working.id }} · {{ working.name }}</label
+              >
+            } @else {
+              <p>Open a working model to associate a declared feature.</p>
+            }
+            @for (id of entry.features; track id) {
+              @if (id !== working?.id) {
+                <p>{{ id }} · outside the active model</p>
+              }
+            }
+          </fieldset>
+          <ng-container *ngTemplateOutlet="assessment; context: { $implicit: entry }" />
+          <div class="tools">
+            <button
+              type="button"
+              class="primary"
+              [disabled]="!!projects.busy()"
+              (click)="submit(entry)"
+            >
+              Save Request
+            </button>
+            <button type="button" (click)="form.set(null); message.set('')">Cancel</button>
+          </div>
+        </section>
+      } @else if (request) {
+        <section class="panel request">
+          <div class="row">
+            <span class="kicker">Business request</span
+            ><strong class="status">{{ request.status }}</strong>
+          </div>
+          <h2>{{ request.title }}</h2>
+          <code>{{ request.id }}</code>
+          @if (activePlan) {
+            <div class="tools shortcuts">
+              <a href="#model-context">Model context</a>
+              <a href="#plan-items">Change plan items · {{ activePlan.items.length }}</a>
+            </div>
+          }
+          <p class="preserve">{{ request.description }}</p>
+          <div>
+            <h3>Business rationale</h3>
+            <p class="preserve">{{ request.rationale }}</p>
+          </div>
+          <dl class="facts">
+            <div>
+              <dt>Affected features</dt>
+              <dd>
+                @for (id of request.features; track id) {
+                  <p>
+                    {{ id }} ·
+                    {{ id === working?.id ? working?.name : 'Unavailable in this revision' }}
+                  </p>
+                } @empty {
+                  Unassigned
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Solution assessment</dt>
+              <dd>{{ request.solution }}</dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>{{ request.created | date: 'medium' }}</dd>
+            </div>
+            <div>
+              <dt>Modified</dt>
+              <dd>{{ request.modified | date: 'medium' }}</dd>
+            </div>
+          </dl>
+          <ng-container *ngTemplateOutlet="findings; context: { $implicit: request }" />
+          <div class="tools">
+            <button type="button" [disabled]="locked()" (click)="create(request)">
+              Edit Request
+            </button>
+            <label
+              >Lifecycle decision
+              <select #nextStatus [disabled]="!!projects.busy()">
+                @for (next of lifecycle[request.status]; track next) {
+                  <option [value]="next">{{ next }}</option>
+                }
+              </select>
+            </label>
+            <button
+              type="button"
+              [disabled]="!!projects.busy()"
+              (click)="changeStatus($any(nextStatus.value))"
+            >
+              Change Status
+            </button>
+          </div>
+          <small
+            >Status records a planning decision. Implementation and functional verification require
+            separate evidence.</small
+          >
+          @if (!activePlan) {
+            <button
+              type="button"
+              class="primary"
+              [disabled]="!matching() || locked() || request.status === 'Draft'"
+              (click)="startPlan()"
+            >
+              Prepare Change Plan
+            </button>
+            @if (!matching()) {
+              <p>Associate the current feature to prepare its plan.</p>
+            } @else if (request.status === 'Draft') {
+              <p>Move the draft to Under analysis to begin planning.</p>
+            }
+          }
+        </section>
+
+        @if (activePlan) {
+          <section class="panel">
+            <div class="row">
+              <h2>Change plan</h2>
+              <span class="status" [class.warning]="stale()"
+                >{{ stale() ? 'Revalidation required' : 'Current analysis' }} · R{{
+                  activePlan.revision
+                }}</span
+              >
+            </div>
+            <code>{{ activePlan.id }}</code>
+            <p>
+              {{ activePlan.feature }} · {{ project.metadata.name }} · Analysis based on R{{
+                activePlan.revision
+              }}
+            </p>
+            @if (stale()) {
+              <div role="alert" class="warning">
+                The working revision or feature changed. Inspect the active model and explicitly
+                revalidate before design.
+                @for (missingLink of missing(); track $index) {
+                  <p>{{ missingLink.id }} · unresolved or incompatible target</p>
+                }
+                <button
+                  type="button"
+                  [disabled]="!matching() || locked() || !!missing().length"
+                  (click)="revalidate()"
+                >
+                  Revalidate against active revision
+                </button>
+              </div>
+            }
+            <fieldset [disabled]="!editable()">
+              <legend>Lead analysis</legend>
+              <label
+                >Business objective<textarea
+                  [placeholder]="request.description"
+                  [value]="activePlan.objective"
+                  #objective
+                  (input)="update({ objective: objective.value })"
+                ></textarea>
+              </label>
+              <small>Leave blank to use the request description.</small>
+              <label
+                >Open questions<textarea
+                  [value]="activePlan.questions"
+                  #questions
+                  (input)="update({ questions: questions.value })"
+                ></textarea>
+              </label>
+              <label
+                >Required technical decisions<textarea
+                  [value]="activePlan.decisions"
+                  #decisions
+                  (input)="update({ decisions: decisions.value })"
+                ></textarea>
+              </label>
+              <label
+                >Research requirements<textarea
+                  [value]="activePlan.researchNeeds"
+                  #needs
+                  (input)="update({ researchNeeds: needs.value })"
+                ></textarea>
+              </label>
+            </fieldset>
+          </section>
+
+          <nav aria-label="Plan sections" class="tools plan-jumps">
+            <a href="#model-context">Model relationships</a>
+            <a href="#plan-items">Plan items · {{ activePlan.items.length }}</a>
+            <a routerLink="/history" [queryParams]="params()">Revision history</a>
+          </nav>
+          <section id="model-context" class="panel" aria-label="Model context">
+            <div class="row">
+              <h2>Relevant model elements</h2>
+              <button type="button" [disabled]="!editable()" (click)="expanded.set(!expanded())">
+                {{ expanded() ? 'Close selection' : 'Select elements' }}
+              </button>
+            </div>
+            @if (expanded() && !stale()) {
+              <div class="filters">
+                <label
+                  >Find an element<input
+                    type="search"
+                    [value]="query()"
+                    (input)="query.set(value($event))"
+                    placeholder="ID, name or declaration"
+                /></label>
+                <label
+                  >Category<select [value]="group()" (change)="group.set(value($event))">
+                    <option value="">All model elements</option>
+                    @for (category of groups(); track category) {
+                      <option [value]="category" [selected]="group() === category">
+                        {{ category }}
+                      </option>
+                    }
+                  </select></label
+                >
+              </div>
+              <div class="choices">
+                @for (element of filtered(); track element.identityOffset) {
+                  <label class="inline">
+                    <input
+                      type="checkbox"
+                      #tick
+                      [checked]="selected().has(keyFor(element))"
+                      [disabled]="!editable()"
+                      (change)="toggle(element)"
+                    />
+                    <span
+                      >{{ element.identifier }} · {{ element.name || displayType(element)
+                      }}<small>{{ displayType(element) }}</small></span
+                    >
+                  </label>
+                } @empty {
+                  <p>No current, uniquely resolved matches.</p>
+                }
+              </div>
+            }
+            <h3>Developer-selected elements · {{ activePlan.selected.length }}</h3>
+            @for (ref of activePlan.selected; track key(ref)) {
+              <article class="entry">
+                @if (resolve(ref); as element) {
+                  <ng-container *ngTemplateOutlet="declaration; context: { $implicit: element }" />
+                } @else {
+                  <p>{{ ref.id }} · unresolved or ambiguous</p>
+                }
+                <button type="button" [disabled]="locked()" (click)="remove(ref)">
+                  Remove reference
+                </button>
+              </article>
+            } @empty {
+              <p>
+                Select a starting declaration or assign an item target to discover related elements.
+              </p>
+            }
+            @if (constraints().length) {
+              <div class="constraints">
+                <h3>Declared feature constraints</h3>
+                <p>Review these restrictions for applicability to the proposed change.</p>
+                @for (rule of constraints(); track rule.identityOffset) {
+                  <div class="entry">
+                    <ng-container *ngTemplateOutlet="declaration; context: { $implicit: rule }" />
+                  </div>
+                }
+              </div>
+            }
+            @if (context(); as graph) {
+              @if (additionalRules().length) {
+                <details open>
+                  <summary>Related business rules · {{ additionalRules().length }}</summary>
+                  @for (rule of additionalRules(); track rule.identityOffset) {
+                    <article class="entry">
+                      <ng-container *ngTemplateOutlet="declaration; context: { $implicit: rule }" />
+                    </article>
+                  }
+                </details>
+              }
+              <h3>Declared relationships</h3>
+              <ul>
+                @for (ref of graph.declared; track ref.offset) {
+                  <li>
+                    {{ ref.sources[0]?.identifier }} · {{ ref.property }} → {{ ref.identifier }}
+                    @if (ref.target; as target) {
+                      · {{ target.name || displayType(target) }}{{ decisionLabel(target) }}
+                    } @else {
+                      · {{ ref.resolution }}
+                    }
+                  </li>
+                } @empty {
+                  <li>No declared semantic links for this selection.</li>
+                }
+              </ul>
+              <h3>Computed structural dependencies</h3>
+              <p>
+                Indirect paths from the selected elements and item targets. Functional impact
+                remains unconfirmed.
+              </p>
+              <ul>
+                @for (item of graph.structural; track item.element.identityOffset) {
+                  <li>
+                    {{ item.element.identifier }} · {{ item.distance }} hops ·
+                    {{ item.path.map(stepLabel).join(' → ') }}
+                  </li>
+                } @empty {
+                  <li>No indirect paths within the impact limits.</li>
+                }
+              </ul>
+              <details open>
+                <summary>Related decisions · {{ graph.decisions.length }}</summary>
+                @for (element of graph.decisions; track element.identityOffset) {
+                  <article class="entry">
+                    <ng-container
+                      *ngTemplateOutlet="declaration; context: { $implicit: element }"
+                    />
+                  </article>
+                }
+              </details>
+              <details open>
+                <summary>
+                  Functional verification · {{ graph.scenarios.length }} related scenarios
+                </summary>
+                <p>Unconfirmed impact · review candidates only. Execution remains unestablished.</p>
+                @for (element of graph.scenarios; track element.identityOffset) {
+                  <article class="entry">
+                    <small>{{
+                      graph.seedIds.has(element.identityOffset)
+                        ? 'Explicit target or selected element'
+                        : graph.directIds.has(element.identityOffset)
+                          ? 'Direct declared reference'
+                          : 'Indirect structural candidate'
+                    }}</small>
+                    <ng-container
+                      *ngTemplateOutlet="declaration; context: { $implicit: element }"
+                    />
+                    <a routerLink="/feature-designer" [queryParams]="params(undefined, element)"
+                      >Inspect functional verification</a
+                    >
+                  </article>
+                }
+              </details>
+              <details>
+                <summary>Declared evidence · {{ graph.evidence.length }}</summary>
+                @for (element of graph.evidence; track element.identityOffset) {
+                  <p>{{ element.identifier }}</p>
+                  <studio-model-evidence-links
+                    [model]="model!"
+                    [node]="element.node"
+                    [path]="element.path"
+                  />
+                }
+              </details>
+              @if (graph.limitations.length) {
+                <details>
+                  <summary>Traversal limits and unresolved information</summary>
+                  <ul>
+                    @for (note of graph.limitations; track note) {
+                      <li>{{ note }}</li>
+                    }
+                  </ul>
+                </details>
+              }
+            }
+          </section>
+
+          <section class="panel" aria-labelledby="plan-items">
+            <div class="row">
+              <h2 id="plan-items">Change plan items · {{ activePlan.items.length }}</h2>
+              <button
+                type="button"
+                class="primary"
+                [disabled]="!editable() || !!draft()"
+                (click)="edit()"
+              >
+                Add Plan Item
+              </button>
+            </div>
+            @if (draft(); as change) {
+              <div class="item-form">
+                <h3>{{ change.id }}</h3>
+                <label
+                  >Change type<select
+                    [value]="change.operation"
+                    (change)="change.operation = $any(value($event)); change.target = null"
+                  >
+                    @for (kind of kinds; track kind) {
+                      <option [value]="kind" [selected]="change.operation === kind">
+                        {{ kind }}
+                      </option>
+                    }
+                  </select></label
+                >
+                @if (categories[change.operation]; as category) {
+                  <label
+                    >Target · {{ category
+                    }}<select
+                      [value]="change.target ? key(change.target) : ''"
+                      (change)="target(change, value($event))"
+                    >
+                      <option value="">
+                        {{ required(change.operation) ? 'Select a target' : 'No existing target' }}
+                      </option>
+                      @for (element of targets(change.operation); track element.identityOffset) {
+                        <option
+                          [value]="keyFor(element)"
+                          [selected]="change.target && key(change.target) === keyFor(element)"
+                        >
+                          {{ element.identifier }} ·
+                          {{ element.name || content(element) || category }}
+                        </option>
+                      }
+                    </select></label
+                  >
+                }
+                <label
+                  >Proposed change<textarea
+                    [value]="change.proposal"
+                    (input)="change.proposal = value($event)"
+                  ></textarea>
+                </label>
+                <label
+                  >Change rationale<textarea
+                    [value]="change.rationale"
+                    (input)="change.rationale = value($event)"
+                  ></textarea>
+                </label>
+                <label
+                  >Item status<select
+                    [value]="change.status"
+                    (change)="change.status = $any(value($event))"
+                  >
+                    @for (state of itemStates; track state) {
+                      <option [value]="state" [selected]="change.status === state">
+                        {{ state }}
+                      </option>
+                    }
+                  </select></label
+                >
+                <ng-container *ngTemplateOutlet="assessment; context: { $implicit: change }" />
+                <fieldset>
+                  <legend>Dependencies on other items</legend>
+                  @for (dependencyItem of activePlan.items; track dependencyItem.id) {
+                    @if (dependencyItem.id !== change.id) {
+                      <label class="inline"
+                        ><input
+                          type="checkbox"
+                          #dependent
+                          [checked]="change.dependencies.includes(dependencyItem.id)"
+                          (change)="dependency(change, dependencyItem.id, dependent.checked)"
+                        />{{ dependencyItem.proposal }}</label
+                      >
+                    }
+                  }
+                </fieldset>
+                <div class="tools">
+                  <button
+                    type="button"
+                    class="primary"
+                    (click)="saveItem(change)"
+                    [disabled]="locked()"
+                  >
+                    Save Plan Item
+                  </button>
+                  <button type="button" (click)="draft.set(null); message.set('')">
+                    Cancel Item
+                  </button>
+                </div>
+                @if (message()) {
+                  <p role="alert">{{ message() }}</p>
+                }
+              </div>
+            }
+            @for (item of activePlan.items; track item.id) {
+              <article class="item" [id]="item.id" [class.focused]="initialItem === item.id">
+                <h3>{{ item.operation }}</h3>
+                <small>{{ item.id }} · {{ item.status }} · {{ item.solution }}</small>
+                <p class="preserve">{{ item.proposal }}</p>
+                <p class="preserve"><strong>Rationale</strong> · {{ item.rationale }}</p>
+                @if (item.target; as targetRef) {
+                  @if (resolve(targetRef); as targetElement) {
+                    <ng-container
+                      *ngTemplateOutlet="declaration; context: { $implicit: targetElement }"
+                    />
+                  } @else {
+                    <p class="warning">{{ targetRef.id }} · unresolved</p>
+                  }
+                }
+                @for (id of item.dependencies; track id) {
+                  <p>
+                    Depends on
+                    <a [routerLink]="[]" [fragment]="id" queryParamsHandling="preserve">{{
+                      dependencyLabel(id)
+                    }}</a>
+                  </p>
+                }
+                <ng-container *ngTemplateOutlet="findings; context: { $implicit: item }" />
+                @if (item.result; as result) {
+                  @let record = models.session().history[result.revision - 1]?.adoption;
+                  @let evolution = record?.reconciliation?.evolution;
+                  <h4>Adopted · R{{ result.revision }}</h4>
+                  @if (!store.activeRevision(result.revision)) {
+                    <p>Historical adoption · outside the active history path</p>
+                  }
+                  @if (evolution) {
+                    <p>
+                      {{ changeId(evolution.change) }} · {{ evolution.decision.id }} revision
+                      {{ evolution.decision.revision }}
+                    </p>
+                  }
+                  <code>{{ result.adoption }}</code>
+                } @else {
+                  <div class="tools">
+                    <button type="button" [disabled]="locked()" (click)="edit(item)">
+                      Edit Item
+                    </button>
+                    @if (supported(item); as designer) {
+                      <button
+                        type="button"
+                        class="secondary"
+                        [disabled]="!!blocker(item) || !!draft()"
+                        (click)="launch(item)"
+                      >
+                        Open
+                        {{
+                          designer === '/workflow-designer'
+                            ? 'Workflow Designer'
+                            : 'Feature Designer'
+                        }}
+                        draft
+                      </button>
+                    } @else {
+                      <span>Semantic operation pending · review context only</span>
+                    }
+                  </div>
+                  @if (supported(item) && blocker(item)) {
+                    <p>{{ blocker(item) }}</p>
+                  }
+                }
+                <nav class="tools" aria-label="Item context">
+                  <a routerLink="/developer-intent" [queryParams]="params(item)"
+                    >Developer Intent</a
+                  >
+                  @if (!stale()) {
+                    <a routerLink="/feature-designer" [queryParams]="scenarioParams(item)"
+                      >Functional Verification</a
+                    >
+                  }
+                  <a routerLink="/history" [queryParams]="params(item)">Revision History</a>
+                  @if (inspectImpact(item); as focus) {
+                    <a routerLink="/dependencies/impact" [queryParams]="params(item, focus)"
+                      >Change Impact Analysis · {{ focus.identifier }}</a
+                    >
+                  }
+                  @if (!stale() && item.target && resolve(item.target); as target) {
+                    @if (target.category === 'Workflow') {
+                      <a routerLink="/workflow-designer" [queryParams]="params(item, target)"
+                        >Inspect workflow</a
+                      >
+                    } @else {
+                      <a routerLink="/feature-designer" [queryParams]="params(item, target)"
+                        >Inspect in Feature Designer</a
+                      >
+                    }
+                  }
+                </nav>
+              </article>
+            } @empty {
+              <p>Record a proposed operation to prepare a designer handoff.</p>
+            }
+          </section>
+        }
+      } @else {
+        <section class="panel">
+          <h2>Start with a business need</h2>
+          <p>
+            Choose New Business Request to describe an outcome and its rationale. Studio resolves
+            the feature and related model declarations from this project.
+          </p>
+        </section>
+      }
+    </div>
+  </div>
+}

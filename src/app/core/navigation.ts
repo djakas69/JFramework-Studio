@@ -10,8 +10,11 @@ import { feature as aiWorkspace } from '../features/ai-workspace/ai-workspace.ro
 import { feature as verification } from '../features/verification/verification.route';
 import { feature as history } from '../features/history/history.route';
 
+import { feature as businessRequests } from '../features/business-requests/business-requests.route';
+
 const features = [
   projects,
+  businessRequests,
   featureDesigner,
   workflowDesigner,
   analysis,
@@ -27,6 +30,7 @@ const features = [
 export const plannedFeatures = features.filter(
   (feature) =>
     feature !== projects &&
+    feature !== businessRequests &&
     feature !== featureDesigner &&
     feature !== workflowDesigner &&
     feature !== modelExplorer &&

@@ -37,7 +37,10 @@ import { analyzeChange } from '../dependencies/impact/change-impact-engine';
 import { createProposal, initialDraft } from '../dependencies/impact/change-proposal';
 import { workflowImpact } from '../workflow-designer/workflow-impact';
 
+import { PlanningStore, type PlanningTicket } from '../../core/planning/planning-store';
+
 interface Draft {
+  readonly ticket?: PlanningTicket;
   readonly base: AdoptedProjectBase;
   readonly captured: AdoptionBase;
   readonly change: EvolutionChange;
@@ -55,6 +58,7 @@ interface Draft {
 @Injectable({ providedIn: 'root' })
 export class FeatureEvolutionStore {
   readonly projects = inject(ProjectWorkspaceStore);
+  readonly planning = inject(PlanningStore);
   private readonly models = this.projects.models;
   private readonly semantic = inject(SemanticModel);
   private readonly cycle = signal<Draft | null>(null);
@@ -101,7 +105,7 @@ export class FeatureEvolutionStore {
     () => !this.busy() && !!this.draft()?.accepted && this.acknowledged() && this.authorized(),
   );
 
-  start(change: RequirementChange): boolean {
+  start(change: RequirementChange, ticket?: PlanningTicket): boolean {
     if (this.busy() || !this.canStart())
       return this.fail(
         'Open a project at an adopted working revision before proposing an evolution.',
@@ -122,10 +126,10 @@ export class FeatureEvolutionStore {
         : undefined;
     if (typeof before !== 'string')
       return this.fail('Choose a uniquely identified business rule with a requirement statement.');
-    return this.begin(change, before);
+    return this.begin(change, before, ticket);
   }
 
-  startWorkflow(change: WorkflowChange): boolean {
+  startWorkflow(change: WorkflowChange, ticket?: PlanningTicket): boolean {
     const index = this.semantic.index();
     if (!index) return this.fail('Open a working model before designing a workflow.');
     const findings = validateTargetWorkflow(
@@ -135,7 +139,7 @@ export class FeatureEvolutionStore {
     );
     if (!change.rationale.trim()) findings.push('Enter a rationale for the target workflow.');
     if (findings.length) return this.fail(findings.join(' '));
-    if (!this.begin(structuredClone(change), '')) return false;
+    if (!this.begin(structuredClone(change), '', ticket)) return false;
     const prior = this.models.activeAdoption()?.review.data['functionalVerification'];
     const previous = Array.isArray(prior) ? prior : [];
     this.verification.set(
@@ -155,7 +159,20 @@ export class FeatureEvolutionStore {
     return true;
   }
 
-  private begin(change: EvolutionChange, before: string): boolean {
+  private begin(change: EvolutionChange, before: string, ticket?: PlanningTicket): boolean {
+    if (ticket) {
+      const match = this.planning.resolve(ticket);
+      if (
+        !match ||
+        ('ruleId' in change
+          ? match.item.operation !== 'Modify existing business rule' ||
+            match.item.target?.id !== change.ruleId
+          : match.item.operation !== 'Add target workflow')
+      )
+        return this.fail(
+          'The plan item is stale or no longer eligible. Return to Business Requests.',
+        );
+    }
     const project = this.projects.project();
     const captured = this.models.adoptionBase();
     const adoption = this.models.activeAdoption();
@@ -173,6 +190,7 @@ export class FeatureEvolutionStore {
     this.cancel();
     this.cycle.set({
       captured,
+      ticket,
       before,
       change: Object.freeze({ ...change }),
       base: {
@@ -227,7 +245,7 @@ export class FeatureEvolutionStore {
       return Promise.resolve(false);
     return this.run(draft, async () => ({
       ...draft,
-      request: await buildEvolutionRequest(draft.base, draft.change),
+      request: await buildEvolutionRequest(draft.base, draft.change, draft.ticket?.origin),
     }));
   }
 
@@ -316,7 +334,7 @@ export class FeatureEvolutionStore {
 
   adopt(): boolean {
     const draft = this.draft();
-    if (!draft?.accepted || !this.canAdopt())
+    if (!draft?.accepted || !this.canAdopt() || (draft.ticket && this.projects.busy()))
       return this.fail(
         'An active reviewed candidate, outstanding issue acknowledgment and explicit replacement authorization are required.',
       );
@@ -331,6 +349,7 @@ export class FeatureEvolutionStore {
     );
     if (!adopted)
       return this.fail('Adoption was refused. Verify the base revision and candidate review.');
+    if (draft.ticket) this.planning.recordAdoption(draft.ticket.origin);
     this.cancel();
     return true;
   }
@@ -346,6 +365,7 @@ export class FeatureEvolutionStore {
 
   private current(draft: Draft): boolean {
     return (
+      (!draft.ticket || !!this.planning.resolve(draft.ticket)) &&
       draft.base.projectId === this.projects.project()?.metadata.id &&
       sameAdoptionBase(draft.captured, this.models.adoptionBase())
     );

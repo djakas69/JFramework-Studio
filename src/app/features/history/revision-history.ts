@@ -46,6 +46,21 @@ import { ModelStore } from '../../core/model/model-store';
             <p>
               Source review <code>{{ adoption.reviewPackageId }}</code>
             </p>
+            @if (adoption.reconciliation.evolution?.planning; as source) {
+              <p>
+                <a
+                  routerLink="/business-requests"
+                  [queryParams]="{
+                    project: adoption.reconciliation.evolution?.base?.projectId,
+                    request: source.requestId,
+                    plan: source.planId,
+                    item: source.itemId,
+                  }"
+                  [fragment]="source.itemId"
+                  >{{ source.requestId }} · {{ source.planId }} · {{ source.itemId }}</a
+                >
+              </p>
+            }
             @if (revision.id === store.activeId()) {
               <a routerLink="/ai-workspace/adoption">Open Model Adoption Workspace</a>
             }

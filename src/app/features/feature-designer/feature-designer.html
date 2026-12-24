@@ -6,7 +6,12 @@
 @let model = models.model();
 @let draft = requirementDraft();
 @let activeProject = flow.projects.project();
-@if (model) {
+@if(ticket && draft && draft.ticket?.origin?.itemId !== ticket.origin.itemId){
+  <p role="alert">A different requirement draft is pending. Open Feature Designer directly and finish or discard that draft before returning to the change plan.</p>
+  <a routerLink="/feature-designer">Open existing draft</a>
+} @else if (model) {
+  @if(ticket && !planned()) {<p class="warning" role="status">This plan handoff is stale or already adopted. Return to Business Requests before starting a new linked design.</p>}
+  @if(planned()){<p role="status">Review the proposed complete statement against the original rule. Scope and approval requirements still apply.</p>}
   <section class="panel" aria-labelledby="feature-overview">
     <h2 id="feature-overview">{{ feature().name || 'Working feature' }}</h2>
     <dl class="facts">
@@ -199,10 +204,10 @@
                     #requirement
                     required
                     rows="5"
-                    [value]="businessRule.statement"
+                    [value]="planned()?.item?.target?.id===businessRule.element.identifier ? planned()?.item?.proposal : businessRule.statement"
                   ></textarea>
                 </label>
-                <label>Change rationale<textarea #rationale required rows="2"></textarea></label>
+                <label>Change rationale<textarea #rationale required rows="2" [value]="planned()?.item?.rationale ?? ''"></textarea></label>
                 <label>Relevant scope<input readonly [value]="businessRule.scope" /></label>
                 <p>
                   The provider can replace the statement within the exact declared scope. It cannot

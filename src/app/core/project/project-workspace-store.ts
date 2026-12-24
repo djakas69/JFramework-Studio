@@ -12,9 +12,14 @@ import { sameModelSession, type ModelSessionSnapshot } from '../model/model-revi
 import { PROJECT_PERSISTENCE } from './project-persistence';
 import type { ProjectDownload, ProjectMetadata, ProjectSnapshot } from './project-package';
 
+import type { Planning } from '../planning/change-plan';
+
 type ConfirmDiscard = (message: string) => boolean;
 
 interface OpenProject {
+  readonly planning?: Planning;
+  readonly savedPlanning?: Planning;
+  readonly planningEpoch?: number;
   readonly metadata: ProjectMetadata;
   readonly savedModel: ModelSessionSnapshot | null;
   readonly savedInfo: ProjectSnapshot['snapshot'] | null;
@@ -39,16 +44,42 @@ export class ProjectWorkspaceStore {
   private readonly operation = signal<'opening' | 'saving' | null>(null);
   private readonly feedback = signal<{ text: string; error: boolean } | null>(null);
 
-  readonly project = this.state.asReadonly();
+  // A revisit through Undo / Redo must not silently renew an old analysis.
+  readonly project = computed(() => {
+    const current = this.state();
+    const planning = current?.planning;
+    if (!current || !planning || current.planningEpoch === this.models.revision()) return current;
+    if (planning.requests.every(({ plan }) => !plan || plan.requiresReview)) return current;
+    return {
+      ...current,
+      planning: {
+        ...planning,
+        requests: planning.requests.map((request) =>
+          request.plan && !request.plan.requiresReview
+            ? { ...request, plan: { ...request.plan, requiresReview: true } }
+            : request,
+        ),
+      },
+    };
+  });
   readonly busy = this.operation.asReadonly();
   readonly message = this.feedback.asReadonly();
   readonly dirty = computed(() => {
-    const project = this.state();
+    const project = this.project();
     return (
       !!project &&
-      (!project.savedModel || !sameModelSession(project.savedModel, this.models.session()))
+      (project.planning !== project.savedPlanning ||
+        !project.savedModel ||
+        !sameModelSession(project.savedModel, this.models.session()))
     );
   });
+
+  updatePlanning(planning: Planning): boolean {
+    const project = this.state();
+    if (!project || this.busy() || project.metadata.id !== planning.projectId) return false;
+    this.state.set({ ...project, planning, planningEpoch: this.models.revision() });
+    return true;
+  }
 
   constructor() {
     const window = inject(DOCUMENT).defaultView;
@@ -138,15 +169,19 @@ export class ProjectWorkspaceStore {
   }
 
   async save(requestDownload: (download: ProjectDownload) => void): Promise<boolean> {
-    const project = this.state();
+    const project = this.project();
     if (!project || this.busy() || this.models.status().kind === 'reading') return false;
     const model = this.models.session();
     const base = this.models.adoptionBase();
     this.operation.set('saving');
     this.feedback.set(null);
     try {
-      const download = await this.persistence.prepare(project.metadata, model);
-      if (base !== this.models.adoptionBase() || !sameModelSession(model, this.models.session()))
+      const download = await this.persistence.prepare(project.metadata, model, project.planning);
+      if (
+        this.project() !== project ||
+        base !== this.models.adoptionBase() ||
+        !sameModelSession(model, this.models.session())
+      )
         return this.fail('The working model changed during validation. Save the project again.');
       requestDownload(download);
       this.record(download.snapshot, model, download.filename, download.blob.size);
@@ -186,6 +221,9 @@ export class ProjectWorkspaceStore {
   ): void {
     this.state.set({
       metadata: saved.project,
+      planningEpoch: this.models.revision(),
+      planning: saved.planning,
+      savedPlanning: saved.planning,
       savedModel: model,
       savedInfo: saved.snapshot,
       artifactCount: saved.artifactCount,

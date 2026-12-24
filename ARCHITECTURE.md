@@ -138,6 +138,12 @@ Workflow Designer projects the active model's `behaviourModel.workflows` into an
 
 The workflow draft uses the existing evolution coordinator for approval, deterministic reconciliation, independent candidate review and guarded adoption. The target workflow provider appends the new declaration and its approved decision to the exact adopted baseline. Project restore validates the provider output and preserved provenance through the same revision and artifact mechanisms as requirement evolution. [Workflow model contract](VISUAL_WORKFLOW_DESIGNER.md)
 
+## Business Requests and Change Planning
+
+The project coordinator owns project-scoped planning records alongside the semantic session. Business Requests resolves the open feature, typed current references and evidence from the live model. It uses the existing semantic index, dependency projection and bounded Change Impact traversal. Computed impact candidates are read-time projections. Only identifiers and developer-authored analysis travel in the planning extension.
+
+A planning handoff captures the project, feature, baseline revision, live model epoch, request modification timestamp and stable request, plan and item identities. Feature Designer and Workflow Designer use their existing draft, explicit intent approval, deterministic candidate generation, review and controlled adoption mechanisms. An optional origin in a linked evolution request binds the three planning IDs to that reviewed operation. Successful adoption supplies the only result link. Undo, Redo or revision replacement invalidates pending analysis. [Planning contract and scope](BUSINESS_REQUESTS.md)
+
 ## Statistics definitions
 
 | Metric | Calculation |

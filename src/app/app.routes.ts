@@ -10,7 +10,17 @@ import { feature as projects } from './features/projects/projects.route';
 import { feature as featureDesigner } from './features/feature-designer/feature-designer.route';
 import { feature as workflowDesigner } from './features/workflow-designer/workflow-designer.route';
 
+import { feature as businessRequests } from './features/business-requests/business-requests.route';
+
 export const routes: Routes = [
+  {
+    path: businessRequests.path,
+    title: businessRequests.label,
+    loadComponent: () =>
+      import('./features/business-requests/business-requests').then(
+        (module) => module.BusinessRequests,
+      ),
+  },
   {
     path: '',
     pathMatch: 'full',
@@ -26,13 +36,18 @@ export const routes: Routes = [
   {
     path: featureDesigner.path,
     title: featureDesigner.label,
-    loadComponent: () => import('./features/feature-designer/feature-designer').then((module) => module.FeatureDesigner),
+    loadComponent: () =>
+      import('./features/feature-designer/feature-designer').then(
+        (module) => module.FeatureDesigner,
+      ),
   },
   {
     path: workflowDesigner.path,
     title: workflowDesigner.label,
     loadComponent: () =>
-      import('./features/workflow-designer/workflow-designer').then((module) => module.WorkflowDesigner),
+      import('./features/workflow-designer/workflow-designer').then(
+        (module) => module.WorkflowDesigner,
+      ),
   },
   {
     path: modelExplorer.path + '/edit',
@@ -130,7 +145,9 @@ export const routes: Routes = [
     path: developerIntent.path,
     title: 'Developer Intent Workspace',
     loadComponent: () =>
-      import('./features/developer-intent/developer-intent').then((module) => module.DeveloperIntent),
+      import('./features/developer-intent/developer-intent').then(
+        (module) => module.DeveloperIntent,
+      ),
   },
   ...plannedFeatures.map(({ path, label }) => ({
     path,

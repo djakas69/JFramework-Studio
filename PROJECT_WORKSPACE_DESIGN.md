@@ -16,6 +16,12 @@ The `PROJECT_PERSISTENCE` injection token provides a `ProjectPersistence` implem
 - Close Project and replacement prompt for confirmation if the current project changed since its last imported or exported snapshot. Studio requests the browser's standard tab-close warning when it detects changes. Browser support and interaction determine whether that warning appears.
 - Project replacement and closure clear attached reports and transient AI Workspace, evidence selection, reconciliation and adoption state. Revision-bound editing proposals and navigation are invalidated with the Model Store epoch. The imported revision IDs and parent links retain their original values.
 
+## Planning state
+
+Studio v0.18.0 keeps business requests and change plans in the same project session and portable snapshot. Recording business analysis changes the project's dirty state independently of the model revision counter. Opening a snapshot validates the entire project, including any planning extension, before replacing the active session. Starting or closing a project clears the previous planning context.
+
+Revision changes invalidate analysis, including a return to the same snapshot through Undo and Redo. Revalidation requires the developer to review the current feature and reference bindings. A linked adoption records its original review and a result reference on the plan item. To preserve this trace, close the project through Projects before replacing a standalone model with linked adoption history. [Planning contract](BUSINESS_REQUESTS.md)
+
 ## Provenance
 
 Adopted revisions retain their complete review and exact original reconciliation request and response. Projects independently validate the original packages, model digest, adoption identifier, governing decision revisions, parent identity and recorded authorization. The saved model JSON remains the source of model declarations. The project can derive outstanding issues and prior review assessments from the preserved package without recreating them.

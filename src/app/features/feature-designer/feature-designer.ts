@@ -1,5 +1,6 @@
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { linkedModelOffset } from '../../core/model/model-link';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { isObject, strings } from '../../core/ai-workspace/artifact-json';
 import { candidatePointer } from '../../core/ai-workspace/candidate-review/candidate-inspection';
 import type { EvolutionChange } from '../../core/ai-workspace/reconciliation/evolution-request';
@@ -190,6 +191,39 @@ export class FeatureDesigner {
     };
   });
 
+  private readonly params = inject(ActivatedRoute, { optional: true })?.snapshot;
+  protected readonly ticket = this.flow.planning.capture(this.params?.queryParams);
+  protected readonly planned = computed(() =>
+    this.ticket ? this.flow.planning.resolve(this.ticket) : null,
+  );
+
+  constructor() {
+    const offset = linkedModelOffset(this.params?.queryParamMap, this.models.revision(), 'element');
+    const target = this.index()?.elements.find((value) => value.identityOffset === offset);
+    if (!target && this.params?.queryParamMap.get('section') === 'functionalVerificationModel') {
+      const verification = this.sections().find(
+        (value) => value.key === 'functionalVerificationModel',
+      );
+      if (verification) this.section.set(verification);
+    }
+    if (target) {
+      const section = this.sections().find((value) => value.key === target.section);
+      if (section) {
+        this.section.set(section);
+        this.choose(target);
+      }
+    }
+    const change = this.planned()?.item;
+    if (
+      change?.target &&
+      change.operation === 'Modify existing business rule' &&
+      this.rule()?.element.identifier === change.target.id &&
+      this.rule()?.supported &&
+      !this.flow.draft()
+    )
+      this.editing.set(true);
+  }
+
   protected choose(element: ModelElement): void {
     this.selected.set(element);
     this.editing.set(false);
@@ -199,12 +233,15 @@ export class FeatureDesigner {
     const rule = this.rule();
     if (
       rule &&
-      this.flow.start({
-        ruleId: rule.element.identifier,
-        statement,
-        rationale,
-        scope: rule.scope,
-      })
+      this.flow.start(
+        {
+          ruleId: rule.element.identifier,
+          statement,
+          rationale,
+          scope: rule.scope,
+        },
+        this.ticket,
+      )
     )
       this.editing.set(false);
   }

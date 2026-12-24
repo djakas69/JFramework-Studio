@@ -26,4 +26,18 @@ Studio v0.16.0 also uses the existing adoption artifact links for project-bound 
 
 Studio v0.17.0 adds a deterministic target workflow provider to the evolution request envelope. A project with an adopted target workflow requires Studio v0.17.0 or a compatible later version. Earlier projects remain readable, and the outer project container and artifact links keep format 0.1. [Workflow model contract](VISUAL_WORKFLOW_DESIGNER.md)
 
+## Optional planning extension
+
+Studio v0.18.0 accepts the existing format 0.1 manifest and an optional top-level `planning` object. Earlier projects that contain no planning data retain the original shape when saved. Readers that strictly accept only the earlier manifest need v0.18.0 support to open a project with planning records.
+
+| Property | Contract |
+| --- | --- |
+| `planning.version` | `0.1` |
+| `planning.projectId` | Exact project metadata ID |
+| `planning.requests` | Array of requests with stable IDs, explicit lifecycle, timestamps, investigation and optional plan. The plan holds the feature ID, revision ID and timestamp, revalidation flag, notes, declaration selectors and items. |
+
+The extension records model references as category and identifier. The importer validates shapes, project binding, stable IDs, dates, status vocabularies, required targets, dependency membership and cycles. References resolve against the analysis revision. Stale analysis can retain unavailable historical references for developer review. A result must map to a verified historical adoption and the same request, plan and item IDs in that adoption's evolution request. Missing or fabricated result associations fail validation. Active revision and history validation still precede publication of any restored state.
+
+A linked evolution request carries an optional `planning` origin with `requestId`, `planId` and `itemId` inside the request identity calculation. Earlier requests retain their original identities and exact bytes. Planning data participates in project dirty tracking and the validated snapshot transaction. A planning-only save keeps the project ID, active revision, history and original payload bytes intact. [Planning contract](BUSINESS_REQUESTS.md)
+
 [Project Workspace design](PROJECT_WORKSPACE_DESIGN.md)
