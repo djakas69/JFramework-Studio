@@ -23,6 +23,7 @@ import { ProjectArtifactReader, ProjectArtifactWriter } from './project-artifact
 
 import { validatePlanning, type Planning } from '../planning/change-plan';
 
+import { encodeDesigns, decodeDesigns } from '../solution-design/storage';
 const packageType = 'jframework-project';
 export const projectFormatVersion = '0.1';
 const encoder = new TextEncoder();
@@ -37,6 +38,7 @@ export interface ProjectMetadata {
 
 export interface ProjectSnapshot {
   readonly planning?: Planning;
+  readonly designs?: readonly import('../solution-design/design').Design[];
   readonly project: ProjectMetadata;
   readonly snapshot: { readonly timestamp: string; readonly studioVersion: string };
   readonly model: ModelSessionSnapshot;
@@ -341,6 +343,7 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
       'model',
       'artifacts',
       ...(hasPlanning ? ['planning'] : []),
+      ...(Object.hasOwn(data, 'solutionDesigns') ? ['solutionDesigns'] : []),
     )
   )
     throw new Error('The project package manifest is invalid.');
@@ -362,11 +365,18 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
     throw new Error('The project identity or snapshot metadata is invalid.');
   const table = await ProjectArtifactReader.validate(data['artifacts']);
   const model = await readHistory(data['model'], table, project['id']);
+  const planning = hasPlanning
+    ? validatePlanning(data['planning'], project['id'], model)
+    : undefined;
+  const designs = Object.hasOwn(data, 'solutionDesigns')
+    ? await decodeDesigns(data['solutionDesigns'], table, planning, model)
+    : undefined;
   table.checkAllReferenced();
   if (!hasPlanning && model.history.some((row) => row.adoption?.reconciliation.evolution?.planning))
     throw new Error('Missing planning records for adopted change.');
   return {
-    ...(hasPlanning ? { planning: validatePlanning(data['planning'], project['id'], model) } : {}),
+    ...(planning ? { planning } : {}),
+    ...(designs ? { designs } : {}),
     project: Object.freeze({
       id: project['id'],
       name: project['name'],
@@ -386,6 +396,7 @@ export async function writeProjectPackage(
   project: ProjectMetadata,
   model: ModelSessionSnapshot,
   planning?: Planning,
+  designs?: readonly import('../solution-design/design').Design[],
 ): Promise<ProjectDownload> {
   const table = new ProjectArtifactWriter();
   const revisions = [];
@@ -416,6 +427,7 @@ export async function writeProjectPackage(
     project,
     snapshot: { timestamp: new Date().toISOString(), studioVersion: version },
     model: { active: model.active, redo: model.redo, revisions },
+    ...(designs?.length ? { solutionDesigns: await encodeDesigns(designs, table) } : {}),
     artifacts: table.entries(),
     ...(planning ? { planning } : {}),
   };

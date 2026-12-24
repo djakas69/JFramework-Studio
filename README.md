@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.18.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+JFramework Studio v0.19.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
 
 ## Prerequisites
 
@@ -37,6 +37,14 @@ Project packages are local files. Keep the downloaded file to resume in a new se
 7. Use **Save Project** to download the project with its planning records. Reopen it through **Projects** to resume. Recording a plan leaves model history untouched.
 
 [Planning contract and lifecycle](BUSINESS_REQUESTS.md) · [Developer acceptance results and guide](IMPLEMENTATION_REPORT.md#mvp-18-manual-acceptance)
+
+## Compare solution designs
+
+Open **Business Requests** and choose **Solution Designer** from a saved plan or item. Prepare a local model snapshot, inspect the scope and export a request for offline analysis. Import one or more matching responses or enter a developer solution. Record your reasoning on an option, then explicitly incorporate a preference to link it to the plan. Save the project to carry the review to another session.
+
+MVP 19 passed all five developer acceptance groups, 285 automated tests and the v0.19.0 production build. Cross-browser restoration preserved the external AI exchange, developer review and plan link. R4 stayed active with all four revisions, the original 13 artifacts and MVP 18 planning data unchanged.
+
+[Final acceptance and integrity results](IMPLEMENTATION_REPORT.md#developer-acceptance-and-independent-project-verification) · [Contract and manual acceptance](SOLUTION_DESIGN.md) · [Synthetic comparison](MVP/19/synthetic-response.json)
 
 ## Design a target workflow
 

@@ -16,6 +16,7 @@ export interface ProjectPersistence {
     project: ProjectMetadata,
     model: ModelSessionSnapshot,
     planning?: Planning,
+    designs?: readonly import('../solution-design/design').Design[],
   ): Promise<ProjectDownload>;
 }
 

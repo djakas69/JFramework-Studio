@@ -1,3 +1,4 @@
+import { linked, origin } from '../../core/solution-design/design';
 import { Component, computed, inject, signal, linkedSignal } from '@angular/core';
 
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
@@ -39,6 +40,11 @@ import { anchors, declaredText, labelFor, planningContext } from './planning-con
   styleUrl: './business-requests.scss',
 })
 export class BusinessRequests {
+  protected readonly linked = linked;
+  protected readonly origin = origin;
+  protected records(id: string) {
+    return (this.projects.project()?.designs ?? []).filter((d) => origin(d).itemId === id);
+  }
   protected readonly store = inject(PlanningStore);
   protected readonly projects = this.store.projects;
   protected readonly models = this.store.models;

@@ -1,3 +1,18 @@
+import {
+  prepare,
+  origin,
+  contract,
+  validateResponse,
+  choices,
+  canLink,
+  linked,
+  type Design,
+  type Review,
+} from '../solution-design/design';
+import { safe, planningScope, digest } from '../solution-design/context';
+import { readJsonArtifact } from '../ai-workspace/artifact-json';
+import { SolutionDesigner } from '../../features/solution-designer/solution-designer';
+import { ActivatedRoute } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -133,6 +148,212 @@ describe('Change planning for the current model', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  describe('Solution design', () => {
+    it('requires explicit incorporation, preserves manual solutions and blocks stale rendered preferences', async () => {
+      const b = planned(),
+        i = b.plan!.items[0]!;
+      store.save(b);
+      const project = projects.project()!;
+      const route = TestBed.inject(ActivatedRoute);
+      vi.spyOn(route.snapshot.queryParamMap, 'get').mockImplementation(
+        (key) =>
+          (
+            ({
+              project: project.metadata.id,
+              request: b.id,
+              plan: b.plan!.id,
+              item: i.id,
+            }) as Record<string, string>
+          )[key] ?? null,
+      );
+      const view = TestBed.createComponent(SolutionDesigner),
+        root: HTMLElement = view.nativeElement;
+      const render = async () => {
+        view.detectChanges();
+        await view.whenStable();
+        view.detectChanges();
+      };
+      const button = (part: string) =>
+        [...root.querySelectorAll('button')].find((x) => x.textContent.trim().startsWith(part))!;
+      function fill(index: number, value: string) {
+        const box = root.querySelectorAll('textarea')[index]!;
+        box.value = value;
+        box.dispatchEvent(new Event('input'));
+        view.detectChanges();
+      }
+      await render();
+      button('Prepare request').click();
+      await vi.waitFor(() => expect(projects.project()?.designs?.length).toBe(1));
+      await render();
+      fill(1, 'Developer option');
+      button('Record developer solution').click();
+      await render();
+      fill(2, 'Retain event metadata only');
+      button('Record review').click();
+      await render();
+      const design = projects.project()!.designs![0]!;
+      const preference = design.reviews[0]!;
+      expect(preference.rationale).toBe('Retain event metadata only');
+      expect(design.incorporated).toHaveLength(0);
+      fill(2, 'Check retention requirements before implementation');
+      expect(button('Record review').disabled).toBe(false);
+      expect(button('Incorporate').disabled).toBe(false);
+      store.save({ ...b, description: 'Changed requirement' });
+      await render();
+      expect(root.textContent).toContain('Outdated context');
+      expect(view.componentInstance.notes().trim()).toBe(
+        'Check retention requirements before implementation',
+      );
+      expect(button('Record review').disabled).toBe(true);
+      expect(button('Incorporate').disabled).toBe(true);
+
+      // Exercise the command guards independently of the disabled controls.
+      view.componentInstance.review('manual', design.manual[0]!);
+      view.componentInstance.incorporate(preference);
+      expect(projects.project()!.designs![0]!.reviews).toEqual([preference]);
+      expect(projects.project()!.designs![0]!.incorporated).toHaveLength(0);
+      expect(store.requests()[0]!.plan!.items[0]!.result).toBeNull();
+    });
+    const create = async () => {
+      const b = planned(),
+        i = b.plan!.items[0]!;
+      i.question = 'How to store recovery events?';
+      store.save(b);
+      return prepare(
+        projects.project()!.metadata.id,
+        b,
+        i,
+        store.models.model()!,
+        store.index()!,
+        'password=hidden',
+      );
+    };
+    const advisory = (d: Design) => ({
+      ...contract,
+      origin: origin(d),
+      requestSha256: d.request.sha256,
+      responseId: 'TEST-RESPONSE',
+      conclusion: 'alternatives',
+      alternatives: [
+        { ...contract.alternatives[0], id: 'one', modelReferences: ['RULE-77', 'unknown'] },
+      ],
+    });
+    const artifact = (raw: unknown) =>
+      readJsonArtifact(new Blob([JSON.stringify(raw)]), 'review.json', 'proposal');
+    it('exports scoped declarations and source facts separately from proposals and removes sensitive fields', async () => {
+      const d = await create();
+      expect(d.request.text).toContain('Observe event');
+      expect(d.request.text).toContain('Exclude sensitive recovery data.');
+      expect(d.request.data['technicalQuestion']).toBe('How to store recovery events?');
+      expect(d.request.text).not.toContain('hidden');
+      expect(
+        safe({ password: 'secret', nested: ['Bearer xyz', 'Keep passwords out of logs.'] }),
+      ).toEqual({ nested: ['[redacted]', 'Keep passwords out of logs.'] });
+      expect(origin(d).modelSha256).toBe(await digest(store.models.model()!.text));
+    });
+    it('binds exact bytes, all identities and the revision before accepting an advisory file', async () => {
+      const d = await create(),
+        raw = advisory(d);
+      for (const key of Object.keys(raw.origin)) {
+        const bad = await artifact({ ...raw, origin: { ...raw.origin, [key]: 'wrong' } });
+        expect(() => validateResponse(d, bad)).toThrow();
+      }
+      for (const change of [
+        { requestSha256: '0'.repeat(64) },
+        { version: '1' },
+        { extra: true },
+        { alternatives: [] },
+        { alternatives: [...raw.alternatives, ...raw.alternatives] },
+        { findings: [{ claim: 'Unsupported' }] },
+      ]) {
+        const bad = await artifact({ ...raw, ...change });
+        expect(() => validateResponse(d, bad)).toThrow();
+      }
+      expect(d.responses).toHaveLength(0);
+    });
+    it('retains unresolved references and handles calls for clarification without proposals', async () => {
+      const d = await create(),
+        raw = advisory(d);
+      const file = await artifact({ ...raw, conclusion: 'clarification', alternatives: [] });
+      const next = validateResponse(d, file);
+      expect(choices(next)).toEqual([]);
+      expect(() => validateResponse(next, file)).toThrow();
+      expect(
+        choices(validateResponse(d, await artifact(raw)))[0]?.option.modelReferences,
+      ).toContain('unknown');
+    });
+    it('invalidates linked planning context for dependency and request edits while ignoring unrelated items', async () => {
+      const b = planned(),
+        i = b.plan!.items[0]!,
+        dep = item(),
+        other = item();
+      i.dependencies = [dep.id];
+      b.plan!.items.push(dep, other);
+      const hash = () => digest(JSON.stringify(planningScope(b, i)));
+      const base = await hash();
+      other.proposal += ' unrelated';
+      expect(await hash()).toBe(base);
+      dep.constraints = 'New policy';
+      expect(await hash()).not.toBe(base);
+      dep.constraints = '';
+      b.description += ' revised';
+      expect(await hash()).not.toBe(base);
+    });
+    it('keeps recommendations separate and requires a current developer preference', async () => {
+      const d = await create(),
+        record = validateResponse(d, await artifact(advisory(d)));
+      const review: Review = {
+        id: 'review',
+        source: 'TEST-RESPONSE',
+        alternative: 'one',
+        decision: 'Prefer',
+        rationale: 'Check retention first.',
+      };
+      const reviewed = { ...record, reviews: [review] };
+      expect(canLink(reviewed, review)).toBe(true);
+      expect(
+        canLink(
+          { ...reviewed, reviews: [review, { ...review, id: 'later', decision: 'Reject' }] },
+          review,
+        ),
+      ).toBe(false);
+      expect(record.reviews).toEqual([]);
+    });
+    it('round trips the advisory files and planning link without changing the model or the original proposal', async () => {
+      const d = await create(),
+        file = await artifact(advisory(d));
+      const original = store.models.model()!;
+      const record = {
+        ...validateResponse(d, file),
+        reviews: [
+          {
+            id: 'dev',
+            source: 'TEST-RESPONSE',
+            alternative: 'one',
+            decision: 'Prefer' as const,
+            rationale: 'Review retention.',
+          },
+        ],
+        incorporated: ['dev'],
+      };
+      expect(projects.updateDesigns([record])).toBe(true);
+      expect(projects.dirty()).toBe(true);
+      const portable = await snapshot(),
+        restored = await readProjectPackage(portable.blob);
+      expect(restored.designs?.[0]?.responses[0]?.text).toBe(file.text);
+      expect(restored.model.history[0]?.model.text).toBe(original.text);
+      expect(linked(restored.designs!, origin(d).itemId)[0]?.review.rationale).toBe(
+        'Review retention.',
+      );
+      const broken = JSON.parse(await portable.blob.text());
+      broken.solutionDesigns[0].reviews[0].alternative = 'wrong';
+      await expect(readProjectPackage(new Blob([JSON.stringify(broken)]))).rejects.toThrow();
+    });
+    it('keeps previously saved projects free of a required solution section', async () => {
+      const portable = await snapshot();
+      expect((await readProjectPackage(portable.blob)).designs).toBeUndefined();
+    });
+  });
   it('requires explicit lifecycle decisions and separates readiness from unresolved research', () => {
     const initial = request();
     expect(() => transition(initial, 'In semantic design')).toThrow();
