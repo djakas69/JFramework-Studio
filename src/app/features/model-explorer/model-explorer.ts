@@ -93,6 +93,10 @@ export class ModelExplorer {
   }
 
   private confirmDiscard(action: 'replace' | 'close'): boolean {
+    if(this.projects.project()?.planning?.requests.some(request=>request.plan?.items.some(item=>item.result))) {
+      window.alert('This project links plan items to its adoption history. Save and close the project in Projects before discarding that history.');
+      return false;
+    }
     if (this.projects.project()) {
       return (
         !this.store.model() ||

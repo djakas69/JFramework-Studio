@@ -4,7 +4,12 @@
 <div class="shell" [class.navigation-closed]="!navigationOpen">
   <studio-sidebar [hidden]="!navigationOpen" />
   <div class="page">
-    <main id="main-content" tabindex="-1"><router-outlet /></main>
+    <main id="main-content" tabindex="-1">
+      @defer (when hasPlanContext()) {
+        <studio-planning-trail />
+      }
+      <router-outlet />
+    </main>
     <studio-footer />
   </div>
 </div>

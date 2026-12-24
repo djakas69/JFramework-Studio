@@ -1,5 +1,51 @@
 # JFramework Studio implementation report
 
+## MVP 18 · Business Request & Change Planning
+
+Studio v0.18.0 starts from the released v0.17.0 baseline (`e058369`) on `18-Business-Request-Change-Planning`. Business Requests adds structured request intake, explicit lifecycle decisions, revision-bound change planning, model-backed context, research records and contextual designer navigation.
+
+The active project owns the planning extension. Typed references resolve through the current semantic index. The existing dependency projection and Change Impact engine supply declared relationships, computed paths, unresolved information and verification review candidates. The developer selects affected declarations, states the intended outcome and decides which potential effects matter. Existing model text and evidence remain authoritative.
+
+The existing designers support linked drafts for an eligible rule replacement and a new target workflow. A linked evolution binds the BRQ, PLAN and ITEM IDs into the existing request identity. Successful controlled adoption supplies the governing decision and historical revision. Other semantic operations remain pending. A revision change blocks linked work until explicit review and revalidation. Research, implementation and functional verification remain separate developer responsibilities.
+
+| Validation | Observed result |
+| --- | --- |
+| Automated regression | All 277 tests passed in 20 files, including all 266 inherited tests and 11 additional cases. Coverage includes lifecycle and readiness, stable IDs, rendered plan creation, structural relationships and evidence, dependency cycles, handoff eligibility, stale binding, portable persistence, invalid imports, adoption provenance and restore. |
+| Production build | `npm run build` passed at v0.18.0. |
+| Protected references | All 12 protected FEAT-001 artifacts matched the trusted release-table SHA-256 digests and byte counts in the working tree, index and released v0.17.0 blobs. Git text conversion remained disabled for these paths. |
+| Historical projects | Chrome opened the original v0.15.0 R2, v0.16.0 R3 and v0.17.0 R4 projects. Each restored its correct active revision and opened the new workspace with an empty request library. |
+| FEAT-001 impact | On WpfAlbasBook Login R4, Chrome recorded **Dedicated Login Audit Database**. WF-001, STEP-008 and BR-003 were selected using the model catalog. The current logging constraint, DI-002, TEST-007 and declared source evidence were present. Studio kept the audit content, event selection and storage failure questions open. |
+| Planning and handoff | The plan held four items covering an added rule, a new target workflow, review of existing verification, and an unresolved audit persistence decision. Chrome opened a linked target workflow draft. A separate disposable check focused an existing rule draft, a verification scenario, Change Impact Analysis and Developer Intent. Undo and Redo required explicit revalidation. |
+| Fresh-session check | A second isolated Chrome profile reopened the exported snapshot and recovered the original request, plan, items, selected model IDs, unresolved questions, investigation status, lifecycle and designer context. Width checks passed at 1440, 390 and 320 px. |
+| R4 integrity | Compared the complete exported model and artifact tables with the developer's R4 input. The project identity, R1–R4, active revision R4, prior reviews, embedded request and response bytes, and all 13 artifact SHA-256 digests and byte counts matched. All four items retained null adoption results. |
+| Controlled traceability | A separate automated integration fixture used the existing rule provider. The item stayed unlinked during proposal, approval, review and a refused adoption. Authorized adoption produced a revision link and a validated decision association that survived project restoration. A fabricated result was rejected. |
+
+The original R4 file retained SHA-256 `4186f268d26bc4f6a9d7e65a9034160fb2a951b348344a15c93d06f7d36f9b20`. Planning alone produced zero semantic revisions. Audit database design, implementation, technical decisions and verification execution remain outstanding. [Business and planning contracts](BUSINESS_REQUESTS.md) · [Project extension](PROJECT_PACKAGE_FORMAT.md#optional-planning-extension)
+
+### MVP 18 manual acceptance
+
+The developer completed final manual acceptance of Studio v0.18.0. **All five acceptance groups passed.**
+
+| Acceptance group | Developer result |
+| --- | --- |
+| 1. Business request creation and lifecycle | Passed. The developer created the request and verified explicit lifecycle changes. |
+| 2. Semantic change planning | Passed. The developer verified model references, all four plan items and their dependencies. Independent JSON inspection confirmed that every dependency resolves and the graph is acyclic. |
+| 3. Solution assessment and technical research | Passed. The developer distinguished known solutions from unresolved clarification and research questions. |
+| 4. Contextual designer navigation and dependency protection | Passed. The workflow item depended on an intentionally unresolved business rule. The guard blocked draft creation as expected. The developer left that dependency open and did not manually create a linked workflow draft. The earlier Chrome handoff check used a separate eligible item. |
+| 5. Project persistence and independent integrity verification | Passed. The developer saved the FEAT-001 project and reopened it in a second browser. The business request and all four items persisted, with R4 still active. |
+
+The developer's independent audit verified the exact byte counts, Base64 contents and SHA-256 digests of all 13 embedded artifacts. All four revisions and all seven verification execution statuses were unchanged. Planning introduced no semantic changes or resulting revisions.
+
+The final v0.18.0 rerun passed all 277 automated tests across 20 files and the production build. The repository audit verified the expected sizes and SHA-256 digests of all 12 protected FEAT-001 files against the released integrity table. The acceptance export stays local to the developer's workspace.
+
+#### Reproduction guide
+
+1. Open the verified R4 snapshot in **Projects**. Create **Dedicated Login Audit Database** in **Business Requests**. Use the independent audit rationale, confirm FEAT-001, and explicitly move from Draft to Under analysis.
+2. Choose **Prepare Change Plan → Select elements**. Select WF-001, STEP-008 and BR-003. Inspect the sensitive-data logging rule, governing decision, evidence and existing verification scenario. Compare declared relationships with calculated review candidates.
+3. Record the event selection, permitted audit content and storage outage questions. Add proposals for a business rule and target workflow, review TEST-007 and record an unresolved technical persistence decision with its research state.
+4. Make the workflow item depend on the proposed business rule. Leave the rule unresolved and confirm that Studio blocks the linked workflow draft. Inspect the contextual verification and impact links and return to the plan. Keep the research question open.
+5. Save the project. Open the download in a fresh browser session and check that all four items, stable IDs, questions, notes and status return with R4 active. Undo to R3 and confirm revalidation is required. Redo to R4 and review the explicit revalidation step.
+
 ## MVP 17 · Visual Workflow Designer
 
 Studio v0.17.0 adds **Workflow Designer** on branch `17-Visual-Workflow-Designer`, based on v0.16.0 release commit `37fc6a5aebebddf93a651779adcf841ad6c5cee7`. The released baseline passed all 258 existing tests.

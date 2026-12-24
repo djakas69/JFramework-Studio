@@ -23,6 +23,8 @@ import { decisionReference } from '../reconciliation-review/review-response';
 import { sameJson, validateDecisionHistory } from './intent-decision-history';
 import { reconciliationRequestId } from './reconciliation-request';
 
+import { readPlanningOrigin, type PlanningOrigin } from '../../planning/change-plan';
+
 export const evolutionRequestType = 'jframework-model-evolution-request';
 export const deterministicProvider = 'studio-deterministic-requirement-replacement';
 export const workflowProvider = 'studio-deterministic-target-workflow';
@@ -43,6 +45,7 @@ export interface WorkflowChange {
 export type EvolutionChange = RequirementChange | WorkflowChange;
 
 export interface EvolutionContext {
+  readonly planning?: PlanningOrigin;
   readonly base: {
     readonly projectId: string;
     readonly revisionId: number;
@@ -244,6 +247,7 @@ async function prepare(
   base: AdoptedProjectBase,
   change: EvolutionChange,
   legacyUnscopedSuccessor = false,
+  planning?: PlanningOrigin,
 ) {
   const { model, adoption, projectId, revisionId } = base;
   const modelSha256 = await sha256(encoder.encode(model.text));
@@ -336,6 +340,7 @@ async function prepare(
     formatVersion: '0.1',
     provider: operation.provider,
     base: binding,
+    ...(planning ? { planning } : {}),
     change,
     ...operation.pointers,
     approvalHistory,
@@ -349,6 +354,7 @@ async function prepare(
   );
   const evolution: EvolutionContext = Object.freeze({
     base: binding,
+    ...(planning ? { planning } : {}),
     change,
     ...operation.pointers,
     decision: approved,
@@ -368,9 +374,10 @@ async function prepare(
 export async function buildEvolutionRequest(
   base: AdoptedProjectBase,
   change: EvolutionChange,
+  origin?: PlanningOrigin,
 ): Promise<ReviewReconciliationRequest> {
   const normalized = 'workflow' in change ? readWorkflowChange(change) : readChange(change);
-  const { data, ...context } = await prepare(base, normalized);
+  const { data, ...context } = await prepare(base, normalized, false, readPlanningOrigin(origin));
   const artifact = await readJsonArtifact(
     new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }),
     base.adoption.safeFeature + '.model-evolution-request.v0.1.json',
@@ -405,6 +412,7 @@ export async function importEvolutionRequest(
       ? readWorkflowChange(artifact.data['change'])
       : readChange(artifact.data['change']),
     legacyUnscopedSuccessor,
+    readPlanningOrigin(artifact.data['planning']),
   );
   if (!sameJson(data, artifact.data))
     throw new Error(

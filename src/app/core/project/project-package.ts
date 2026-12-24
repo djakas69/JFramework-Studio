@@ -21,6 +21,8 @@ import type {
 } from '../model/model-revision';
 import { ProjectArtifactReader, ProjectArtifactWriter } from './project-artifacts';
 
+import { validatePlanning, type Planning } from '../planning/change-plan';
+
 const packageType = 'jframework-project';
 export const projectFormatVersion = '0.1';
 const encoder = new TextEncoder();
@@ -34,6 +36,7 @@ export interface ProjectMetadata {
 }
 
 export interface ProjectSnapshot {
+  readonly planning?: Planning;
   readonly project: ProjectMetadata;
   readonly snapshot: { readonly timestamp: string; readonly studioVersion: string };
   readonly model: ModelSessionSnapshot;
@@ -327,7 +330,19 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
   const { data } = await readJsonArtifact(blob, 'project.json', 'JFramework project package');
   if (data['packageType'] !== packageType || data['formatVersion'] !== projectFormatVersion)
     throw new Error('Choose a JFramework project package in the supported 0.1 format.');
-  if (!fields(data, 'packageType', 'formatVersion', 'project', 'snapshot', 'model', 'artifacts'))
+  const hasPlanning = Object.hasOwn(data, 'planning');
+  if (
+    !fields(
+      data,
+      'packageType',
+      'formatVersion',
+      'project',
+      'snapshot',
+      'model',
+      'artifacts',
+      ...(hasPlanning ? ['planning'] : []),
+    )
+  )
     throw new Error('The project package manifest is invalid.');
   const project = data['project'];
   const snapshot = data['snapshot'];
@@ -348,7 +363,10 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
   const table = await ProjectArtifactReader.validate(data['artifacts']);
   const model = await readHistory(data['model'], table, project['id']);
   table.checkAllReferenced();
+  if (!hasPlanning && model.history.some((row) => row.adoption?.reconciliation.evolution?.planning))
+    throw new Error('Missing planning records for adopted change.');
   return {
+    ...(hasPlanning ? { planning: validatePlanning(data['planning'], project['id'], model) } : {}),
     project: Object.freeze({
       id: project['id'],
       name: project['name'],
@@ -367,6 +385,7 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
 export async function writeProjectPackage(
   project: ProjectMetadata,
   model: ModelSessionSnapshot,
+  planning?: Planning,
 ): Promise<ProjectDownload> {
   const table = new ProjectArtifactWriter();
   const revisions = [];
@@ -398,6 +417,7 @@ export async function writeProjectPackage(
     snapshot: { timestamp: new Date().toISOString(), studioVersion: version },
     model: { active: model.active, redo: model.redo, revisions },
     artifacts: table.entries(),
+    ...(planning ? { planning } : {}),
   };
   const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' });
   const validated = await readProjectPackage(blob);

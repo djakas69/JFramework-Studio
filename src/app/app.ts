@@ -1,18 +1,24 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { PlanningTrail } from './core/planning/planning-trail';
 import { Footer } from './layout/footer/footer';
 import { Header } from './layout/header/header';
 import { Sidebar } from './layout/sidebar/sidebar';
 
 @Component({
   selector: 'app-root',
-  imports: [Footer, Header, Sidebar, RouterOutlet],
+  imports: [Footer, Header, Sidebar, RouterOutlet, PlanningTrail],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
+  protected readonly hasPlanContext = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(
+      map((params) => params.has('plan') && params.has('request')),
+    ),
+  );
   private readonly compactViewport = window.matchMedia('(max-width: 760px)');
   protected readonly compact = signal(this.compactViewport.matches);
   protected readonly desktopNavigationOpen = signal(true);

@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.17.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+JFramework Studio v0.18.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
 
 ## Prerequisites
 
@@ -25,6 +25,18 @@ Open [the local app](http://localhost:4200). The development server reloads when
 4. Reattach a source analysis report separately in **Analysis Explorer** when needed. The project keeps the declared checksum and embedded review evidence.
 
 Project packages are local files. Keep the downloaded file to resume in a new session. [Project Workspace design](PROJECT_WORKSPACE_DESIGN.md) · [Project package format](PROJECT_PACKAGE_FORMAT.md)
+
+## Analyze a business request
+
+1. Open a project and choose **Business Requests → New Business Request**. Record the title, description and business rationale. Confirm the affected feature from the active model and select the solution assessment.
+2. **Save Request** records the request in the project session. Choose **Under analysis**, click **Change Status**, then select **Prepare Change Plan**.
+3. Choose **Select elements** and search by ID, category or declaration. Review declared links, structural paths, existing constraints, evidence and candidate verification scenarios. Record remaining questions, decisions and research needs.
+4. Use **Add Plan Item** to describe a proposed operation, its target when applicable, dependencies and technical uncertainties. Save each item. Unsupported operations remain pending.
+5. For eligible items, explicitly move the request to **Ready for semantic design** and open the linked draft in Feature Designer or Workflow Designer. Each prerequisite must have an adopted result on the active revision path. An unresolved dependency keeps the linked draft blocked. Existing approval, review and adoption steps apply.
+6. After a working revision change, review the active declarations and revalidate the analysis before another linked design.
+7. Use **Save Project** to download the project with its planning records. Reopen it through **Projects** to resume. Recording a plan leaves model history untouched.
+
+[Planning contract and lifecycle](BUSINESS_REQUESTS.md) · [Developer acceptance results and guide](IMPLEMENTATION_REPORT.md#mvp-18-manual-acceptance)
 
 ## Design a target workflow
 

@@ -28,6 +28,8 @@
   }
 </header>
 
+@if(ticket && !planned()){<p class="warning" role="status">The planning context has changed or was adopted. Return to Business Requests to review the plan.</p>}
+@if(planned()){<p>Review the proposed description and selected rule associations before authoring the workflow.</p>}
 @if (!model) {
   <section class="panel empty">
     <h2>Open a working model</h2>

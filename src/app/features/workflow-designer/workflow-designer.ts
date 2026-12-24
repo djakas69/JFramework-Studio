@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { linkedModelOffset } from '../../core/model/model-link';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { isObject } from '../../core/ai-workspace/artifact-json';
 import {
   assessmentStatuses,
@@ -223,6 +224,31 @@ export class WorkflowDesigner {
     requestAnimationFrame(() => this.inspectorTitle()?.nativeElement.focus());
   }
 
+  private readonly params = inject(ActivatedRoute, { optional: true })?.snapshot;
+  protected readonly ticket = this.flow.planning.capture(this.params?.queryParams);
+  protected readonly planned = computed(() =>
+    this.ticket ? this.flow.planning.resolve(this.ticket) : null,
+  );
+
+  constructor() {
+    this.origin.set(linkedModelOffset(this.params?.queryParamMap, this.models.revision(), 'node'));
+    const intent = this.planned();
+    if (intent?.item.operation === 'Add target workflow') {
+      this.newWorkflow();
+      const draft = this.edit();
+      if (!draft) return;
+      const ids = new Set(this.rules().map((rule) => rule.identifier));
+      this.edit.set({
+        ...draft,
+        description: intent.item.proposal,
+        businessRuleIds: intent.plan.selected
+          .filter((link) => link.category === 'Business rule' && ids.has(link.id))
+          .map((link) => link.id),
+      });
+      this.rationale.set(intent.item.rationale);
+    }
+  }
+
   protected chooseWorkflow(offset: number): void {
     this.origin.set(offset);
     this.selectedKey.set(null);
@@ -345,7 +371,8 @@ export class WorkflowDesigner {
   protected analyze(): void {
     const workflow = this.edit();
     if (!workflow || !this.editable() || this.validation()?.length !== 0) return;
-    if (this.flow.startWorkflow({ workflow, rationale: this.rationale() })) this.flow.analyze();
+    if (this.flow.startWorkflow({ workflow, rationale: this.rationale() }, this.ticket))
+      this.flow.analyze();
   }
 
   protected adopt(): void {
