@@ -19,6 +19,8 @@ type ConfirmDiscard = (message: string) => boolean;
 interface OpenProject {
   readonly planning?: Planning;
   readonly designs?: readonly import('../solution-design/design').Design[];
+  readonly specifications?: ProjectSnapshot['specifications'];
+  readonly savedSpecifications?: ProjectSnapshot['specifications'];
   readonly savedDesigns?: ProjectSnapshot['designs'];
   readonly savedPlanning?: Planning;
   readonly planningEpoch?: number;
@@ -70,13 +72,20 @@ export class ProjectWorkspaceStore {
     const project = this.project();
     return (
       !!project &&
-      (project.designs !== project.savedDesigns ||
+      (project.specifications !== project.savedSpecifications ||
+        project.designs !== project.savedDesigns ||
         project.planning !== project.savedPlanning ||
         !project.savedModel ||
         !sameModelSession(project.savedModel, this.models.session()))
     );
   });
 
+  updateSpecifications(specifications: NonNullable<ProjectSnapshot['specifications']>) {
+    const project = this.project();
+    if (!project || this.busy()) return false;
+    this.state.set({ ...project, specifications });
+    return true;
+  }
   updateDesigns(designs: NonNullable<ProjectSnapshot['designs']>) {
     const project = this.project();
     if (!project || this.busy() || !project.planning) return false;
@@ -190,6 +199,7 @@ export class ProjectWorkspaceStore {
         model,
         project.planning,
         project.designs,
+        project.specifications,
       );
       if (
         this.project() !== project ||
@@ -240,6 +250,8 @@ export class ProjectWorkspaceStore {
       savedPlanning: saved.planning,
       designs: saved.designs,
       savedDesigns: saved.designs,
+      specifications: saved.specifications,
+      savedSpecifications: saved.specifications,
       savedModel: model,
       savedInfo: saved.snapshot,
       artifactCount: saved.artifactCount,

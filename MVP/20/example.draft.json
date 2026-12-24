@@ -1,0 +1,374 @@
+{
+  "type": "jframework.implementation-specification",
+  "formatVersion": "0.1",
+  "purpose": "draft",
+  "notice": "DRAFT · Clarification and research only. Implementation is prohibited.",
+  "status": "Draft",
+  "outstanding": [
+    {
+      "area": "Declared constraint",
+      "state": "Advisory",
+      "message": "Previous control only · Disable Previous on page one. Enable Previous on any later page. Do not fetch any data when Previous is disabled.",
+      "source": "RULE-020"
+    },
+    {
+      "area": "Constraints",
+      "state": "Blocking",
+      "message": "Record exclusions and assess applicable constraints, decisions and unknowns.",
+      "source": "DEMO-020"
+    }
+  ],
+  "specificationId": "SPEC-76bf46b1-29e1-4309-98ce-9c0d0c97a2f5",
+  "version": 1,
+  "specificationSha256": "3b4abf80a289203cd808cc1a64ad3c780d2ab22cbd6e9056739df5604e81de81",
+  "scopeSha256": "d73d609750628682391ac193786b54658fa6a37df07205f97bb2f64e41c6b0ec",
+  "reviewState": "return",
+  "specification": {
+    "projectId": "PRJ-10000000-0000-4000-8000-000000000020",
+    "featureId": "DEMO-020",
+    "baseRevision": 1,
+    "revisionTime": "2026-01-01T00:00:00.000Z",
+    "modelSha256": "ea8c61bf6df77c715be15a0c449e7431a0c7c07e452b1cb13338d1ef300ed66c",
+    "planningSha256": "3d4c7957d8079f400f6a0b0b997e237699186bd8db105e700b8c88de38a85ff1",
+    "binding": {
+      "scopeSha256": "d73d609750628682391ac193786b54658fa6a37df07205f97bb2f64e41c6b0ec",
+      "decisionSources": [
+        {
+          "id": "DEC-020",
+          "revision": 1,
+          "status": "Approved"
+        }
+      ],
+      "reviewArtifacts": []
+    },
+    "scope": {
+      "requestId": "",
+      "items": [],
+      "elements": [
+        "RULE-020"
+      ],
+      "exclusions": "",
+      "assessment": "",
+      "criteria": "",
+      "notes": ""
+    },
+    "objective": "Display the declared page navigation state using the supplied page position.",
+    "technology": {
+      "source": "Static page",
+      "target": "Accessible web client"
+    },
+    "proposals": null,
+    "declarations": [
+      {
+        "id": "RULE-020",
+        "category": "Business rule",
+        "path": "$[\"businessRules\"][0]",
+        "offset": 455,
+        "node": 441,
+        "statement": {
+          "id": "RULE-020",
+          "name": "First page boundary",
+          "classification": "developerIntent",
+          "governingDecision": {
+            "decisionId": "DEC-020",
+            "revision": 1
+          },
+          "statement": "Disable Previous on page one. Enable Previous on any later page. Do not fetch any data when Previous is disabled.",
+          "scopeTarget": "Previous control only",
+          "constraintCategory": "Navigation"
+        }
+      },
+      {
+        "id": "DEC-020",
+        "category": "Developer decision",
+        "path": "$[\"developerIntent\"][\"decisions\"][0]",
+        "offset": 938,
+        "node": 922,
+        "statement": {
+          "id": "DEC-020",
+          "featureId": "DEMO-020",
+          "revision": 1,
+          "status": "Approved",
+          "classification": "developerIntent",
+          "title": "Previous control boundary",
+          "statement": "Use current page position to gate the Previous control.",
+          "rationale": "Navigation before page one is outside the feature.",
+          "targetRuleIds": [
+            "RULE-020"
+          ],
+          "scopeTarget": "Previous control only"
+        }
+      },
+      {
+        "id": "CASE-020",
+        "category": "Verification test",
+        "path": "$[\"functionalVerificationModel\"][\"scenarios\"][0]",
+        "offset": 1482,
+        "node": 1466,
+        "statement": {
+          "id": "CASE-020",
+          "classification": "proposedVerification",
+          "basis": "RULE-020",
+          "polarity": "positive",
+          "preconditions": [
+            "Page 2 of 3"
+          ],
+          "scenario": "Inspect Previous on page two.",
+          "expectedBehaviour": "Previous is enabled.",
+          "requiredEvidence": [
+            "Control state and captured navigation events"
+          ],
+          "status": "proposedNotExecuted"
+        }
+      },
+      {
+        "id": "CASE-021",
+        "category": "Verification test",
+        "path": "$[\"functionalVerificationModel\"][\"scenarios\"][1]",
+        "offset": 1942,
+        "node": 1926,
+        "statement": {
+          "id": "CASE-021",
+          "classification": "proposedVerification",
+          "basis": "RULE-020",
+          "polarity": "negative",
+          "preconditions": [
+            "Page 1 of 3"
+          ],
+          "scenario": "Attempt to activate Previous on page one.",
+          "expectedBehaviour": "Disabled. No request or navigation.",
+          "requiredEvidence": [
+            "Control state and captured navigation events"
+          ],
+          "status": "proposedNotExecuted"
+        }
+      }
+    ],
+    "requirements": [
+      {
+        "id": "REQ-RULE-020",
+        "category": "Business rule",
+        "statement": "Disable Previous on page one. Enable Previous on any later page. Do not fetch any data when Previous is disabled.",
+        "authority": "Approved and adopted target",
+        "source": "RULE-020",
+        "governingDecision": {
+          "decisionId": "DEC-020",
+          "revision": 1
+        },
+        "related": [
+          "DEC-020"
+        ],
+        "verification": [
+          "CASE-020",
+          "CASE-021"
+        ],
+        "dependencies": [],
+        "review": "Model declaration"
+      }
+    ],
+    "designs": [],
+    "planningLinks": [],
+    "relationships": [
+      {
+        "source": [
+          "RULE-020"
+        ],
+        "property": "decisionId",
+        "target": "DEC-020",
+        "resolution": "resolved"
+      },
+      {
+        "source": [
+          "DEC-020"
+        ],
+        "property": "targetRuleIds",
+        "target": "RULE-020",
+        "resolution": "resolved"
+      },
+      {
+        "source": [
+          "CASE-020"
+        ],
+        "property": "basis",
+        "target": "RULE-020",
+        "resolution": "resolved"
+      },
+      {
+        "source": [
+          "CASE-021"
+        ],
+        "property": "basis",
+        "target": "RULE-020",
+        "resolution": "resolved"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "RULE-020",
+        "target": "Previous control only",
+        "category": "Navigation"
+      }
+    ],
+    "boundary": {},
+    "verification": [
+      {
+        "id": "CASE-020",
+        "objective": "Inspect Previous on page two.",
+        "basis": "RULE-020",
+        "requirements": [
+          "REQ-RULE-020"
+        ],
+        "preconditions": [
+          "Page 2 of 3"
+        ],
+        "expectedBehaviour": "Previous is enabled.",
+        "polarity": "positive",
+        "evidence": [
+          "Control state and captured navigation events"
+        ],
+        "executionStatus": "proposedNotExecuted"
+      },
+      {
+        "id": "CASE-021",
+        "objective": "Attempt to activate Previous on page one.",
+        "basis": "RULE-020",
+        "requirements": [
+          "REQ-RULE-020"
+        ],
+        "preconditions": [
+          "Page 1 of 3"
+        ],
+        "expectedBehaviour": "Disabled. No request or navigation.",
+        "polarity": "negative",
+        "evidence": [
+          "Control state and captured navigation events"
+        ],
+        "executionStatus": "proposedNotExecuted"
+      }
+    ],
+    "corrections": [],
+    "acceptanceCriteria": {
+      "text": "",
+      "status": "Proposed · unexecuted"
+    },
+    "findings": [
+      {
+        "area": "Identity",
+        "state": "Satisfied",
+        "message": "Require unique identifiers for all scoped declarations.",
+        "source": "DEMO-020"
+      },
+      {
+        "area": "Scope",
+        "state": "Satisfied",
+        "message": "Explicit item or declaration boundary",
+        "source": "DEMO-020"
+      },
+      {
+        "area": "Integrity",
+        "state": "Satisfied",
+        "message": "Plan revision and references must be current. ",
+        "source": "DEMO-020"
+      },
+      {
+        "area": "Decision scope",
+        "state": "Satisfied",
+        "message": "Governing approval must name the current rule when target identifiers are supplied.",
+        "source": "RULE-020"
+      },
+      {
+        "area": "Decision binding",
+        "state": "Satisfied",
+        "source": "DEC-020",
+        "message": "Check exact decision revision 1 for RULE-020"
+      },
+      {
+        "area": "Authority",
+        "state": "Satisfied",
+        "message": "Selected rule or workflow must have normative authority.",
+        "source": "RULE-020"
+      },
+      {
+        "area": "Governing decision",
+        "state": "Satisfied",
+        "message": "Require an approved decision at the declared revision and an adopted statement.",
+        "source": "RULE-020"
+      },
+      {
+        "area": "Scope preservation",
+        "state": "Satisfied",
+        "message": "Keep the original declared boundary of each constraint.",
+        "source": "RULE-020"
+      },
+      {
+        "area": "Declared constraint",
+        "state": "Advisory",
+        "message": "Previous control only · Disable Previous on page one. Enable Previous on any later page. Do not fetch any data when Previous is disabled.",
+        "source": "RULE-020"
+      },
+      {
+        "area": "Requirements",
+        "state": "Satisfied",
+        "message": "A descriptive fact or proposal alone cannot establish a requirement.",
+        "source": "DEMO-020"
+      },
+      {
+        "area": "Functional verification",
+        "state": "Satisfied",
+        "message": "Explicit positive and negative scenarios with preconditions, expectations and evidence are required.",
+        "source": "RULE-020"
+      },
+      {
+        "area": "Technical decision",
+        "state": "Satisfied",
+        "message": "Target technology must be declared.",
+        "source": "DEMO-020"
+      },
+      {
+        "area": "Constraints",
+        "state": "Blocking",
+        "message": "Record exclusions and assess applicable constraints, decisions and unknowns.",
+        "source": "DEMO-020"
+      },
+      {
+        "area": "Evidence",
+        "state": "Satisfied",
+        "message": "Supply scoped verification evidence requirements.",
+        "source": "DEMO-020"
+      },
+      {
+        "area": "Dependencies",
+        "state": "Satisfied",
+        "message": "Resolve scoped semantic references.",
+        "source": "DEMO-020"
+      },
+      {
+        "area": "Technical decision",
+        "state": "Satisfied",
+        "message": "Declare feature objective and technology boundary.",
+        "source": "DEMO-020"
+      },
+      {
+        "area": "Verification basis",
+        "state": "Satisfied",
+        "message": "Link scenario to a scoped requirement and state its objective.",
+        "source": "CASE-020"
+      },
+      {
+        "area": "Verification basis",
+        "state": "Satisfied",
+        "message": "Link scenario to a scoped requirement and state its objective.",
+        "source": "CASE-021"
+      }
+    ],
+    "ready": false
+  },
+  "review": {
+    "action": "return",
+    "actor": "Fixture reviewer",
+    "rationale": "Explicit exclusions are missing.",
+    "timestamp": "2026-12-24T21:34:02.167Z",
+    "sha256": "3b4abf80a289203cd808cc1a64ad3c780d2ab22cbd6e9056739df5604e81de81"
+  },
+  "authorization": null
+}

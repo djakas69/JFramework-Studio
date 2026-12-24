@@ -1,0 +1,397 @@
+<header>
+  <div>
+    <a routerLink="/business-requests" [queryParams]="params()">← Business Requests</a>
+    <h1>Implementation Specification</h1>
+  </div>
+  <button (click)="save()" [disabled]="blocked() || !projects.project()">Save Project</button>
+</header>
+@if (projects.message(); as feedback) {
+  <p role="status">{{ feedback.text }}</p>
+}
+@if (message()) {
+  <p role="status" class="notice">{{ message() }}</p>
+}
+@if (context(); as ctx) {
+  <div class="layout">
+    <aside>
+      <section>
+        <h2>Implementation scope</h2>
+        <small>{{ store.feature()?.id }} · Working R{{ ctx.model.active }}</small>
+        <label
+          >Origin<select #source (change)="setRequest(source.value)">
+            <option value="" [selected]="!scope().requestId">
+              Selected model declarations only
+            </option>
+            @for (b of requests(); track b.id) {
+              <option [value]="b.id" [selected]="scope().requestId === b.id">{{ b.title }}</option>
+            }
+          </select></label
+        >
+        @if (business(); as b) {
+          <p>{{ b.plan?.objective || b.description }}</p>
+          @let count = b.plan?.items?.length ?? 0;
+          <div class="scope-tools">
+            <strong aria-live="polite">{{ scope().items.length }} of {{ count }} selected</strong>
+            <button
+              type="button"
+              [disabled]="scope().items.length === count"
+              (click)="selectItems(true)"
+            >
+              Select all
+            </button>
+            <button type="button" [disabled]="!scope().items.length" (click)="selectItems(false)">
+              Deselect all
+            </button>
+          </div>
+          @for (item of b.plan?.items; track item.id) {
+            <label class="tick plan-item">
+              <input
+                type="checkbox"
+                [checked]="scope().items.includes(item.id)"
+                (change)="toggle('items', item.id)"
+              /><span
+                >{{ item.operation }}<small>{{ item.proposal }}</small></span
+              ></label
+            >
+          }
+          @for (dep of dependencies(); track dep.id) {
+            <small>Prerequisite · {{ dep.operation }}</small>
+          }
+        }
+        <details>
+          <summary>Model boundary · {{ scope().elements.length }} selected</summary>
+          <div class="scroll">
+            @for (e of available(); track e.identityOffset) {
+              <label class="tick"
+                ><input
+                  type="checkbox"
+                  [checked]="scope().elements.includes(e.identifier)"
+                  (change)="toggle('elements', e.identifier)"
+                />{{ e.identifier }} · {{ e.name || e.category }}</label
+              >
+            }
+          </div>
+        </details>
+        <label
+          >Explicit exclusions<textarea
+            #ex
+            [value]="scope().exclusions"
+            (input)="patch({ exclusions: ex.value })"
+            placeholder="What falls outside this scope?"
+          ></textarea>
+        </label>
+        <label
+          >Applicability assessment<textarea
+            #assessment
+            [value]="scope().assessment"
+            (input)="patch({ assessment: assessment.value })"
+            placeholder="Assess constraints and unrelated unknowns"
+          ></textarea>
+        </label>
+        <label
+          >Supplementary notes<textarea
+            #notes
+            [value]="scope().notes"
+            (input)="patch({ notes: notes.value })"
+          ></textarea>
+        </label>
+        <label
+          >Proposed acceptance criteria<textarea
+            #criteria
+            [value]="scope().criteria"
+            (input)="patch({ criteria: criteria.value })"
+          ></textarea>
+        </label>
+        <button
+          class="primary"
+          [disabled]="blocked() || (!scope().items.length && !scope().elements.length)"
+          (click)="generate()"
+        >
+          {{ record() ? 'Regenerate version' : 'Prepare draft' }}
+        </button>
+      </section>
+      <section>
+        <h2>History · {{ history().length }}</h2>
+        <button (click)="setRequest('')">New specification</button>
+        @for (row of revisions(); track row.e.sha256) {
+          <button
+            class="history"
+            [class.chosen]="row.e === record()"
+            (click)="inspect(row.e.sha256)"
+          >
+            {{ row.label }}
+          </button>
+        }
+      </section>
+    </aside>
+    <div>
+      @if (record(); as e) {
+        @let spec = e.content;
+        <section>
+          <small
+            >{{ e.id }} · v{{ e.version }} · {{ spec.featureId }} · R{{ spec.baseRevision }}</small
+          >
+          <h2>{{ label() }}</h2>
+          <p>{{ spec.objective }}</p>
+          @if (spec.proposals; as work) {
+            <h3>{{ work.business.title }}</h3>
+            <p>{{ work.business.rationale }}</p>
+            @for (item of work.plan.items; track item.id) {
+              <p>{{ item.operation }} · {{ item.solution }} · {{ item.proposal }}</p>
+            }
+            @for (item of work.dependencies; track item.id) {
+              <small>Prerequisite · {{ item.id }} · {{ item.proposal }}</small>
+            }
+          }
+          <strong>Specification scope</strong>
+          <p>{{ spec.scope.items.join(' · ') }} {{ spec.scope.elements.join(' · ') }}</p>
+          @for (c of spec.constraints; track $index) {
+            <p>{{ c.id }} · {{ c.category }} · {{ c.target }} · {{ c.scope }}</p>
+          }
+          <details>
+            <summary>Technology and declared relationships</summary>
+            <pre>{{ spec.boundary | json }} {{ spec.relationships | json }}</pre>
+          </details>
+          <p>{{ spec.technology.source }} → {{ spec.technology.target }}</p>
+          <p>Excluded · {{ spec.scope.exclusions || 'Undeclared' }}</p>
+          <p>{{ spec.scope.assessment }} {{ spec.scope.notes }}</p>
+          @if (changed()) {
+            <p class="warning">Scope edits pending. Regenerate to bind a new version.</p>
+          }
+          @if (stale() && !freshness.isLoading()) {
+            <p class="warning">
+              Outdated · The recorded context is historical. Regenerate and review.
+            </p>
+          }
+          <details>
+            <summary>Integrity and planning sources</summary>
+            <code>{{ spec.modelSha256 }} · Model</code
+            ><code>{{ spec.planningSha256 }} · Planning</code
+            ><code>{{ e.sha256 }} · Specification</code>
+            <code>{{ spec.binding.scopeSha256 }} · Boundary</code>
+            <p>Specification uses the versioned content envelope. Planning uses the original planning projection. Neither digest is the file checksum.</p>
+            <pre>{{ spec.proposals | json }}</pre>
+          </details>
+        </section>
+        <section>
+          <h2>Readiness · {{ spec.ready ? 'Structurally complete' : 'Outstanding conditions' }}</h2>
+          <p>
+            Readiness applies only to the recorded scope. Functional correctness requires separate
+            evidence.
+          </p>
+          <p class="constraint-note">
+            Advisory describes readiness only. Adopted mandatory constraints remain mandatory within
+            their original boundaries.
+          </p>
+          @for (group of groups(); track $index) {
+            <details
+              class="finding-group"
+              [class.warning]="group.state === 'Blocking' || group.state === 'Unknown'"
+              [open]="group.state === 'Blocking' || group.state === 'Unknown'"
+            >
+              <summary>{{ group.state }} · {{ group.area }} ({{ group.rows.length }})</summary>
+              @if (group.area === 'Verification basis') {
+                <p>Source scenarios remain evidence of their declared basis. They cannot establish a target requirement. Check the original basis under Functional verification.</p>
+              }
+              @if (group.area === 'Workflow') {
+                <p>Check whether the workflow selected in the model or originating plan declares the required target transitions.</p>
+              }
+              @if (group.area === 'Declared constraint') {
+                <p>
+                  <strong>Mandatory where adopted.</strong> Advisory concerns readiness. Apply each
+                  adopted restriction to its declared target only.
+                </p>
+              }
+              @for (f of group.rows; track $index) {
+                <div class="finding">
+                  <a [routerLink]="routeFor(f.area, f.source)" [queryParams]="params(f.source)">{{
+                    f.source
+                  }}</a>
+                  <span>{{ f.message }}</span>
+                </div>
+              }
+            </details>
+          }
+          <nav>
+            @for (link of links; track $index) {
+              <a [routerLink]="link[1]" [queryParams]="params()">{{ link[0] }}</a>
+            }
+          </nav>
+        </section>
+        <section>
+          <h2>Requirements · {{ spec.requirements.length }}</h2>
+          @for (r of spec.requirements; track r.id) {
+            <article>
+              <small>{{ r.id }} · {{ r.category }} · {{ r.review }}</small>
+              <strong>{{ r.authority }}</strong>
+              <p>{{ r.statement }}</p>
+              <a
+                [routerLink]="
+                  r.id.startsWith('REC-')
+                    ? '/solution-designer'
+                    : spec.scope.items.includes(r.source) || r.source.startsWith('ITEM-')
+                      ? '/business-requests'
+                      : '/model-explorer'
+                "
+                [queryParams]="params(r.source)"
+                >{{ r.source }}</a
+              >
+              @if (r.governingDecision) {
+                <code>{{ r.governingDecision | json }}</code>
+              }
+              @if (r.related.length) {
+                <p>Related · {{ r.related.join(' · ') }}</p>
+              }
+              @if (r.dependencies.length) {
+                <p>Dependencies · {{ r.dependencies.join(' · ') }}</p>
+              }
+              @if (r.verification.length) {
+                <p>Verification · {{ r.verification.join(' · ') }}</p>
+              }
+            </article>
+          }
+          <details>
+            <summary>
+              Model declarations and original boundaries · {{ spec.declarations.length }}
+            </summary>
+            @for (d of spec.declarations; track d.path) {
+              <details>
+                <summary>{{ d.id }} · {{ d.category }}</summary>
+                <a routerLink="/model-explorer" [queryParams]="params(d.id)">{{ d.path }}</a>
+                <pre>{{ d.statement | json }}</pre>
+              </details>
+            }
+          </details>
+        </section>
+        <section>
+          <h2>Reviewed solutions</h2>
+          @for (d of spec.designs; track d.review.id) {
+            <article>
+              <small
+                >{{ d.review.alternative }} · {{ d.review.decision }} ·
+                {{ d.incorporated ? 'Incorporated' : 'Reviewed' }} ·
+                {{ d.fresh ? 'Current at preparation' : 'Historical' }}</small
+              >
+              <h3>{{ d.option.approach }}</h3>
+              <p>{{ d.review.rationale }}</p>
+              <a routerLink="/solution-designer" [queryParams]="params(d.origin.itemId)"
+                >Planning advice only · {{ d.origin.designId }}</a
+              >
+              <details>
+                <summary>Assumptions, dependencies and unverified findings</summary>
+                <pre>{{ d | json }}</pre>
+              </details>
+            </article>
+          } @empty {
+            <p>No reviewed alternatives in scope.</p>
+          }
+        </section>
+        <section>
+          <h2>Functional verification</h2>
+          <p>
+            Developer criteria · {{ spec.acceptanceCriteria.text || 'None added' }} ·
+            {{ spec.acceptanceCriteria.status }}
+          </p>
+          @for (v of spec.verification; track v.id) {
+            <article>
+              <a routerLink="/model-explorer" [queryParams]="params(v.id)">{{ v.id }}</a> ·
+              {{ v.executionStatus || 'Execution unknown' }}
+              <p>{{ v.objective }}</p>
+              <p>{{ v.requirements.join(' · ') }}</p>
+              <details>
+                <summary>Declared conditions and required evidence</summary>
+                <pre>{{ v | json }}</pre>
+              </details>
+            </article>
+          } @empty {
+            <p>Verification coverage is missing.</p>
+          }
+          @for (c of spec.corrections; track $index) {
+            <details>
+              <summary>
+                {{ c.review['id'] }} · R{{ c.revision }} ·
+                {{ c.applicable ? 'In scope' : 'Historical context' }} · Needs correction
+              </summary>
+              <pre>{{ c.review | json }}</pre>
+            </details>
+          }
+        </section>
+        <section>
+          <h2>Developer review</h2>
+          @if (e.review) {
+            <p>
+              {{ e.review.action === 'return' ? 'Returned for clarification' : 'Reviewed' }} by
+              {{ e.review.actor }} · {{ e.review.timestamp }} · {{ e.review.rationale }}
+            </p>
+          }
+          @if (e.authorization) {
+            <p>
+              {{ stale() ? 'Historical authorization' : 'Authorized by' }} ·
+              {{ e.authorization.actor }} · {{ e.authorization.timestamp }} ·
+              {{ e.authorization.rationale }}
+            </p>
+          } @else {
+            <label
+              >Developer<input #developer [value]="actor()" (input)="actor.set(developer.value)"
+            /></label>
+            <label
+              >Rationale<textarea
+                #reason
+                [value]="rationale()"
+                (input)="rationale.set(reason.value)"
+              ></textarea>
+            </label>
+            @if (!e.review) {
+              <button
+                [disabled]="
+                  blocked() || changed() || stale() || !actor().trim() || !rationale().trim()
+                "
+                (click)="sign('return')"
+              >
+                Return for clarification
+              </button>
+              <button [disabled]="locked()" (click)="sign('review')">Record review</button>
+            } @else if (e.review.action === 'review') {
+              <button class="primary" [disabled]="locked()" (click)="sign('authorize')">
+                Authorize for implementation
+              </button>
+            }
+          }
+          <p>
+            Authorization covers only this version and boundary. Implementation, execution and
+            deployment remain separate.
+          </p>
+          <p>
+            Inspect sensitive information before sharing. A draft permits clarification and research
+            only.
+          </p>
+          <div class="tools">
+            <button (click)="exportAs('draft')" [disabled]="changed() || blocked()">
+              Export draft JSON
+            </button>
+            <button (click)="exportAs('authorized')" [disabled]="!canExport()">
+              Export authorized JSON
+            </button>
+          </div>
+          @for (file of e.exports; track $index) {
+            <small>{{ file.purpose }} · {{ file.timestamp }} · {{ file.sha256 }}</small>
+          }
+        </section>
+      } @else {
+        <section>
+          <h2>Prepare a reviewable specification</h2>
+          <p>
+            Select a change item, group or model boundary. Studio includes prerequisites, reviewed
+            solutions and verification scenarios from the working revision.
+          </p>
+          <p>
+            Record only missing scope information. New drafts preserve existing declarations and
+            execution status.
+          </p>
+        </section>
+      }
+    </div>
+  </div>
+} @else {
+  <p>Open a project with an active revision in <a routerLink="/projects">Projects</a>.</p>
+}

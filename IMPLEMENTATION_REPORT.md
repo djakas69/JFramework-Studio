@@ -1,5 +1,59 @@
 # JFramework Studio implementation report
 
+## MVP 20 · Implementation Specification
+
+Studio v0.20.0 starts at the released v0.19.0 tag on `20-Implementation-Specification`. Developer acceptance passed all five functional groups. Stabilization remains uncommitted for developer confirmation.
+
+### Developer acceptance · 5/5 groups passed
+
+The developer completed all five functional acceptance groups before stabilization. In the actual R4 project the four-item scope produced six requirements and 17 declarations. The unresolved audit request remained draft-only. In the separate DEMO-020 fixture the developer completed review, explicitly authorized implementation, regenerated, confirmed that the new edition inherited no authorization, and confirmed that the earlier authorization remained historical with authorized export blocked.
+
+**Distinct stale-context evidence.** The original automated Chrome exercise below changed a scope note and checked the download lock before regeneration. Developer acceptance separately exercised regeneration, edition history and the historical command lock. The developer reopened the MVP 20 snapshot in a second browser.
+
+Developer JSON verification found all four original revisions, the initial 15 embedded artifacts, planning and solution-design data unchanged. The saved project retained active R4. All 17 artifacts passed byte-count, Base64 and SHA-256 inspection. The recorded draft bytes matched the developer's separately downloaded JSON. This pass independently repeated the artifact and receipt checks locally.
+
+### Focused stabilization · v0.20.0
+
+| Area | Verification and outcome |
+| --- | --- |
+| IMP-001 | In an isolated Chrome session the item link opened with one directly selected item. All four checkboxes measured 20 × 20 CSS pixels. Clicking the proposal label changed selection. Deselect all and Select all produced 0 of 4 and 4 of 4. Prerequisites remained separate from direct selections. |
+| IMP-002 | Findings are grouped by severity and area, with original messages and source links. In the four-item R4 draft the browser matched all 56 grouped rows to the JSON. Independent comparison reproduced all 56 previous findings in order and at their original severity, excluding only the false redaction warning. 36 blockers remained. Approval stayed disabled. |
+| Scope review | The current workflow lacks target transitions. Its observed scenarios have no approved target requirement in this scope. The adopted logging rule needs coverage, and the proposed verification extension needs evidence. Those conditions still block. Corrective reviews outside this boundary stay visible as history. Only unresolved verification work on selected items or their prerequisites triggers the direct extension gate. Adjacent work requires applicability assessment. BR-003 applies to Application logging in Login functionality. Advisory describes readiness impact. The adopted restriction is mandatory. Audit storage restrictions remain a separate unresolved decision. |
+| IMP-003 | Rebuilt a local four-item draft from the read-only input. All three evidence URLs matched the AI response exactly. Compared both correction entries for TEST-005 and TEST-006 at R3 and R4 against their embedded review artifacts. All four complete records matched, including multiline descriptions and notes. No redaction markers remained in the new R4 specification. Credential-bearing URL variants, private addresses and sensitive assignments remained filtered in regression cases. |
+| IMP-004 | An independent Node verifier reproduced the original developer draft's four digests and checked the original export against the recorded bytes. It also reproduced both content digests and the scope digest for the standalone synthetic authorization. The retained planning context is necessary for request-bound planning verification. The difference from hashing compact JSON was expected. Format 0.1 and the existing SHA-256 inputs were retained. No rehashing of historical snapshots was required. |
+| Compatibility | Chrome opened the developer's pre-stabilization project, recovered its blocked history and reloaded a freshly saved R4 project. The new project retained identical model, planning and solution sections and the first 15 original payloads. The synthetic review flow remained independently eligible for authorization and recovery. |
+| Final checks | **316/316 tests across 22 files** passed, preserving all 309 existing tests. The production build passed. The working tree, index and released baseline matched the 12 trusted size and digest anchors. Git whitespace validation passed. |
+
+[Integrity algorithms and portable command-line verification](IMPLEMENTATION_SPECIFICATION.md#independent-digest-verification--format-01) · [Offline verifier](MVP/20/verify-digests.mjs)
+
+### Earlier implementation evidence · before stabilization
+
+### Implementation
+
+Projects, Business Requests, the saved plan and individual items link to the Implementation Specification workspace. The designer uses the working semantic index and revision history, the existing planning closure, recorded adoption links, incorporated preferences and verification reviews. A record holds explicit scope, requirement references, authority, declared relationships, scoped readiness and proposed acceptance criteria. No semantic change or verification execution is performed.
+
+Each immutable version has a content hash and separate review and authorization records. Regeneration supersedes prior authority while preserving the previous record and readiness findings. The direct application commands rebuild the bound declaration and planning context before acting. A stale record can be inspected and exported only as a historical draft. The optional project section and existing content-addressed storage retain review records and exact export bytes. Acceptance signoffs are local attestations. Actor identity is self-reported.
+
+### Automated and browser verification
+
+| Check | Result |
+| --- | --- |
+| Automated | **309/309** passed across 21 files. All 285 baseline tests and 24 MVP 20 tests passed. The focused set exercises bounded declarations, prerequisite closure, group selection, authority, scoped questions, verification gaps, stale direct commands, review history, deterministic downloads, artifact tampering, privacy, project restoration and the rendered export guard. |
+| Production | `npm run build` completed at 0.20.0. |
+| Protected files | All **12/12** repository fixtures matched trusted byte sizes and SHA-256 digests in the working tree, index and released v0.19.0 blobs. The reference table comes from the v0.14.0 release audit. Text conversion was disabled for all 12 paths. |
+| Chrome · FEAT-001 | Opened the original MVP 19 project, followed **Resolve technical decision** from **Dedicated Login Audit Database**, verified the selected item, then selected all four plan items. The draft retained ALT-001, its incorporated review, the stated database preference and the pending technical conditions. The authorized command was disabled. The downloaded draft reported readiness false and authorization null. |
+| Working scope | BR-003 retains **Application logging** within **Login functionality**. Its original restriction is visible in the declaration. Applying restrictions to independent audit storage still requires a separate decision. Event coverage, permitted fields, technology approval, failure handling, adoption, prerequisite evidence and verification extensions remain open. |
+| Verification | TEST-001, TEST-003, TEST-007 retained their original proposed, unexecuted states. The correction entries for TEST-005 and TEST-006 in the R3 and R4 review history remain visible outside the selected verification set. No test correction was closed. |
+| Package audit | The input remained byte-identical with SHA-256 `1e2001ef42dfe5f997cbb1b7499950e77a636ff8d71dd3b9e69163c950a6ab9e`. Independent binary and JSON comparison confirmed active R4, R1–R4 unchanged, unchanged project identity, full planning and design sections, and identical first 15 artifact records. All **17/17** records including the new specification and draft matched their canonical Base64, byte sizes and hashes. The original AI exchange is intact. |
+| Separate controlled fixture | A synthetic navigation control initially lacked scope inputs. Chrome recorded a clarification request, exported a restricted v1 draft and regenerated v2 using explicit exclusions and an assessment. A synthetic reviewer traced both boundary cases and authorized only this separate rule. The authorized download bound the exact v2 digest. Editing the supplementary notes disabled authorized download. |
+| Reopening | Fresh isolated Chrome profiles reopened both portable projects and recovered the blocked R4 draft and the authorized fixture history. Both passed a 390 px document-width check. The fixture package contained five valid payloads. The two round-tripped downloads matched their recorded SHA-256 digests. |
+
+### Developer acceptance handoff
+
+[Contract, limitations and manual checks](IMPLEMENTATION_SPECIFICATION.md) · [Synthetic draft](MVP/20/example.draft.json) · [Separate positive project](MVP/20/positive.jframework-project.json)
+
+Studio does not authenticate local reviewer identities or certify that declared evidence is sufficient in practice. The readiness rules require explicitly structured verification declarations and remain conservative with missing adoption or technical evidence. Local project exports, external request and response bytes, and the real draft remain outside the repository changes. The preceding Chrome observations describe the initial engineering checks. Developer acceptance and stabilization follow the evidence recorded above. No commit, pull request or tag has been created.
+
 ## MVP 19 · Solution Design & AI Assistance
 
 Studio v0.19.0 on `19-Solution-Design-AI-Assistance` starts at the released v0.18.0 tag. Developer acceptance and stabilization are complete at v0.19.0.
