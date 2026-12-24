@@ -11,6 +11,8 @@ const categories = new Map([
   ['userInterfaceModel/actions/*', 'UI action'],
   ['behaviourModel/workflows/*', 'Workflow'],
   ['behaviourModel/workflows/*/operations/*', 'Workflow operation'],
+  ['behaviourModel/workflows/*/nodes/*', 'Workflow node'],
+  ['behaviourModel/workflows/*/transitions/*', 'Workflow transition'],
   ['businessRules/*', 'Business rule'],
   ['externalContracts/services/*', 'Service contract'],
   ['developerIntent/proposals/*', 'Intent proposal'],

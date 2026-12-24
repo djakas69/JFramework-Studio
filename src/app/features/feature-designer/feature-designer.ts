@@ -2,6 +2,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { RouterLink } from '@angular/router';
 import { isObject, strings } from '../../core/ai-workspace/artifact-json';
 import { candidatePointer } from '../../core/ai-workspace/candidate-review/candidate-inspection';
+import type { EvolutionChange } from '../../core/ai-workspace/reconciliation/evolution-request';
 import { assessmentStatuses } from '../../core/ai-workspace/reconciliation-review/review-export';
 import type { ModelElement } from '../../core/model/element-index';
 import { entries, rawValue, valueLabel, type JsonNode } from '../../core/model/json-model';
@@ -44,6 +45,13 @@ function records(value: unknown) {
 })
 export class FeatureDesigner {
   protected readonly flow = inject(FeatureEvolutionStore);
+  protected readonly requirementDraft = computed(() => {
+    const draft = this.flow.draft();
+    return draft && 'ruleId' in draft.change ? { ...draft, change: draft.change } : null;
+  });
+  protected changeIdentifier(change: EvolutionChange): string {
+    return 'ruleId' in change ? change.ruleId : change.workflow.id;
+  }
   protected readonly models = this.flow.projects.models;
   private readonly index = inject(SemanticModel).index;
   protected readonly assessmentStatuses = assessmentStatuses;

@@ -132,6 +132,12 @@ Feature Designer reads the active model through the shared semantic index and us
 
 The final adoption uses the shared proposal preparation and Model Store transaction. During project restore, each evolution request resolves the already validated parent adoption and is checked against its exact model, review and project identity. This adds an evolution request envelope and preserves the existing project file format. [Feature Designer design and evolution contract](SEMANTIC_FEATURE_DESIGNER.md)
 
+## Visual workflow design
+
+Workflow Designer projects the active model's `behaviourModel.workflows` into an interactive diagram and an accessible list. Legacy order, exceptions and source evidence remain attached to their original declarations. Target nodes, transitions, rule associations and governing decision references are model declarations. Cytoscape owns temporary diagram positions and the camera. The semantic index resolves model references and the Change Impact engine traverses from the associated business rules.
+
+The workflow draft uses the existing evolution coordinator for approval, deterministic reconciliation, independent candidate review and guarded adoption. The target workflow provider appends the new declaration and its approved decision to the exact adopted baseline. Project restore validates the provider output and preserved provenance through the same revision and artifact mechanisms as requirement evolution. [Workflow model contract](VISUAL_WORKFLOW_DESIGNER.md)
+
 ## Statistics definitions
 
 | Metric | Calculation |

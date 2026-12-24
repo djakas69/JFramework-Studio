@@ -24,4 +24,6 @@ The checksum validates byte identity against a declared value. It provides no au
 
 Studio v0.16.0 also uses the existing adoption artifact links for project-bound evolution requests. The restore validator resolves the request's adopted parent, project identity and exact base model bytes before validating the successor. The artifact table, revision record and project format version are unchanged. Studio v0.16.0 reads earlier project packages. Reopening an evolution record requires a Studio version that supports its request envelope. [Evolution contract](SEMANTIC_FEATURE_DESIGNER.md)
 
+Studio v0.17.0 adds a deterministic target workflow provider to the evolution request envelope. A project with an adopted target workflow requires Studio v0.17.0 or a compatible later version. Earlier projects remain readable, and the outer project container and artifact links keep format 0.1. [Workflow model contract](VISUAL_WORKFLOW_DESIGNER.md)
+
 [Project Workspace design](PROJECT_WORKSPACE_DESIGN.md)

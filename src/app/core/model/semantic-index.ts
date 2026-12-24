@@ -164,13 +164,17 @@ export function buildSemanticIndex(model: LoadedModel): SemanticIndex {
         } else {
           scope = { category: rule.semantic.category, context, revision };
           if (pointer) locator = 'pointer';
-          const targets = pointer
+          const matches = pointer
             ? pointerTargets(
                 legacy && !/^\/legacyModel(?:\/|$)/.test(identifier)
                   ? '/legacyModel' + identifier
                   : identifier,
               )
             : (byIdentifier.get(identifier) ?? []);
+          const workflow = rule.semantic.workflowLocal ? row.parent.parent?.parent : undefined;
+          const targets = workflow
+            ? matches.filter((element) => element.path.startsWith(jsonPath(workflow) + '["nodes"]['))
+            : matches;
           const binding = resolveScopedReference(targets, scope);
           ({ candidates, resolution } = binding);
           if (binding.revisionMismatch) {
