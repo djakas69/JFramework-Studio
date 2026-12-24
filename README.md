@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.16.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+JFramework Studio v0.17.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
 
 ## Prerequisites
 
@@ -25,6 +25,17 @@ Open [the local app](http://localhost:4200). The development server reloads when
 4. Reattach a source analysis report separately in **Analysis Explorer** when needed. The project keeps the declared checksum and embedded review evidence.
 
 Project packages are local files. Keep the downloaded file to resume in a new session. [Project Workspace design](PROJECT_WORKSPACE_DESIGN.md) · [Project package format](PROJECT_PACKAGE_FORMAT.md)
+
+## Design a target workflow
+
+1. Open a project at an adopted working revision. In **Workflow Designer**, select a workflow to inspect its activities, declared control flow and references.
+2. Select **New Target Workflow**, name the workflow, enter a rationale and associate the applicable business rules. Add and connect Start, Activity, Decision and End elements. Label each decision branch.
+3. Validate the structure and run impact analysis. Approve the intent, prepare the candidate and inspect the traced changes and verification context.
+4. Accept the candidate review, acknowledge outstanding issues, authorize replacement and adopt the working revision. Select **Save Project** to preserve its history and provenance.
+
+Dashed arrows show the declared order of legacy activities. Solid arrows show explicit workflow transitions. Use **Fit to view**, **Expand Canvas** or **Full Screen** to inspect the diagram. **Go to Inspector** opens and focuses the inspector while keeping the current selection.
+
+[Workflow model contract and limitations](VISUAL_WORKFLOW_DESIGNER.md)
 
 ## Evolve a business requirement
 

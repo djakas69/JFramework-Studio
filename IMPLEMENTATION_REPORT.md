@@ -1,5 +1,57 @@
 # JFramework Studio implementation report
 
+## MVP 17 · Visual Workflow Designer
+
+Studio v0.17.0 adds **Workflow Designer** on branch `17-Visual-Workflow-Designer`, based on v0.16.0 release commit `37fc6a5aebebddf93a651779adcf841ad6c5cee7`. The released baseline passed all 258 existing tests.
+
+The designer reads the active model's `behaviourModel.workflows`. Legacy activities keep their declared ordering, descriptions, source evidence and exception declarations. Newly authored workflows use stable Start, Activity, Decision and End nodes with directed, condition-labeled transitions. The draft and diagram positions remain session-local.
+
+The shared semantic index and Change Impact engine resolve rule and decision references and identify verification review candidates. The existing evolution coordinator validates the exact draft through Developer Intent approval, deterministic reconciliation, candidate review and controlled adoption. The new provider adds the authored workflow and its approved decision to the exact adopted baseline. The project keeps format 0.1 and restores the exact artifact lineage.
+
+| FEAT-001 acceptance | Result |
+| --- | --- |
+| Legacy WF-001 | Chrome displayed nine activity entries, their declared sequence and the separate exception handler. Source evidence and the declared handler were inspectable. |
+| Target Remember Login workflow | Six nodes and six explicit transitions, with Yes and No branches. BR-002 exposed DI-003 revision 3, direct review candidates TEST-005 and TEST-006, and indirect candidate TEST-002. The workflow retains the username-only rule and the password and authentication token restrictions. |
+| R3 to R4 | Adoption added only the target workflow and DI-004 revision 3. Traceability covered both changes. The final project retained the exact R1–R3 revisions and all nine embedded artifacts from R3. All 13 R4 artifacts passed Base64, byte count and SHA-256 checks. |
+| Verification and project restore | Both historical **Needs correction** assessments and their complete notes were preserved. All execution statuses remained unestablished. A fresh Chrome profile restored R4, its model references and provenance, and supported Undo to R3 and Redo to R4. Chrome checked the canvas and responsive layout at 1440, 390 and 320 px. |
+| Earlier project compatibility | Chrome opened the original v0.15.0 project at R2 with its adoption provenance and the final v0.16.0 project at R3 with its historical verification notes. |
+| Protected references | All 12 protected FEAT-001 artifacts matched the trusted byte counts and SHA-256 digests in the working tree, Git index and v0.16.0 baseline. |
+
+All 263 automated tests passed across 18 files, including the 258 existing tests and five additions for workflow validation, scoped reference resolution and rendered R3-to-R4 adoption and restore. The production build passed at v0.17.0.
+
+MVP 17 creates new acyclic target workflows on an adopted project revision. Branch conditions are developer-authored labels. Functional semantics, verification execution and approval of the model or implementation remain unestablished. Workflow drafts and layout edits remain session-local. Adopted target workflows require a Studio version that supports the new provider. [Workflow model contract](VISUAL_WORKFLOW_DESIGNER.md)
+
+### MVP 17 final stabilization
+
+The developer completed all six functional acceptance groups. The independent R4 audit verified the byte counts and SHA-256 digests of all 13 embedded artifacts. R1–R3 and all nine earlier artifacts remained byte-for-byte unchanged. R4 contained exactly two semantic additions, and project restoration passed in a second browser.
+
+| Finding | Resolution |
+| --- | --- |
+| IMP-001 · Legacy activity sequence | Dashed, directional connectors show adjacent entries in the declared legacy activity list. Solid arrows continue to show explicit transitions. The legend explains both. WF-001 has eight dashed connectors between its nine activities. Its separate exception handler has no connector. |
+| IMP-002 · Layout readability | Compact ranks and distinct branch lanes bring the six-node Remember Login workflow into view at a readable scale. Revised node dimensions, stronger branch labels and tighter fit margins improve legibility. Zoom, pan, selection and automatic layout remain available. |
+| IMP-003 · Editor display | Expand Canvas and Full Screen keep the same diagram and draft mounted. Return to Normal View restores the regular workspace. The Workflows and Inspector panels can be collapsed independently, and Go to Inspector exposes and focuses the inspector at any width. The diagram responds to container resizing while preserving manual zoom and the centered model position. |
+
+All 266 automated tests passed across 19 files, including all 263 existing tests and three stabilization regressions. The production build passed at v0.17.0. All 12 protected FEAT-001 artifacts matched their trusted byte counts and SHA-256 digests in the working tree and Git index.
+
+Chrome opened the developer's `WpfAlbasBook.jframework-project-R4.json` directly. At 1440 × 900 in the normal editor, Fit to View rendered the six-node workflow at 1.19×, with approximately 17 px node text and 16 px Yes/No labels. Browser checks covered zoom, pan, selection, layout reset, panel controls and expanded views at 390 px and 320 px. Chrome exercised native fullscreen and the in-page fallback when a later native request was denied. Switching display modes preserved the active draft, selected transition and element properties.
+
+After these operations the saved project had the same active R4 revision, revision history and all 13 original artifact bytes. The input file itself retained SHA-256 `4186f268d26bc4f6a9d7e65a9034160fb2a951b348344a15c93d06f7d36f9b20`. Project format and semantic reconciliation contracts remain at their existing versions.
+
+### Manual acceptance guide
+
+1. In **Projects**, open the final v0.16.0 FEAT-001 project at R3. Open **Workflow Designer** and inspect **WF-001**, an activity's source evidence, and the separate exception handler. Confirm that only the ordered activities have dashed connectors and review the legend.
+2. Select **New Target Workflow**, name it **Remember Login**, associate **BR-002**, and enter a rationale. Add **Start**, **Read Remember Login choice**, **Remember Login enabled?**, **Persist username only**, **Remove previously stored username**, and **End**. Connect Start to Read to the Decision. Connect **Yes** to Persist and **No** to Remove, and connect both activities to End. Record the password and authentication token restrictions in the workflow description.
+3. Validate the structure and run impact analysis. Confirm DI-003 through BR-002, TEST-005 and TEST-006 in the direct group, and TEST-002 in the indirect group. Approve Developer Intent and prepare the candidate. Confirm two traced additions, inspect outstanding issues and verify that the two existing verification correction notes are present.
+4. Assess the operative decision as **Accepted**, accept the candidate review, acknowledge outstanding issues, and authorize replacement. Adopt R4 and save the project.
+5. Reopen the saved project in a fresh browser session. Select the target workflow and confirm the explicit branches, relationships and adoption provenance. In **History**, undo to R3 and redo to R4.
+6. With the verified R4 project open, select an element and use **Fit to view**, zoom and pan. Switch through **Expand Canvas**, **Full Screen** and **Return to Normal View**, and collapse and reopen both side panels. Confirm that the inspector retains the selection and that the working revision stays R4.
+
+### Final developer acceptance
+
+The developer completed final manual acceptance of MVP 17 v0.17.0. All six functional acceptance groups passed, and the developer accepted all three stabilization improvements: legacy sequence connectors (IMP-001), compact layout and readable branch labels (IMP-002), and expanded and full-screen editor modes (IMP-003).
+
+The independent R4 audit verified all 13 embedded artifact byte counts and SHA-256 digests. It confirmed byte-for-byte preservation of R1–R3 and all nine earlier artifacts, exactly two semantic additions in R4 and successful restoration in a second browser.
+
 ## MVP 16 · Semantic Feature Designer & Model Evolution Orchestration
 
 Version 0.16.0 adds Feature Designer above the existing model, impact, intent, review, adoption and project workspaces. It reads the active model and its semantic index. The Model Store remains authoritative. Business rules are the supported change entry point, while the other semantic sections are available for inspection.

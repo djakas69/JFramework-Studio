@@ -1,5 +1,6 @@
 import { feature as projects } from '../features/projects/projects.route';
 import { feature as featureDesigner } from '../features/feature-designer/feature-designer.route';
+import { feature as workflowDesigner } from '../features/workflow-designer/workflow-designer.route';
 import { feature as analysis } from '../features/analysis/analysis.route';
 import { feature as modelExplorer } from '../features/model-explorer/model-explorer.route';
 import { feature as dependencies } from '../features/dependencies/dependencies.route';
@@ -12,6 +13,7 @@ import { feature as history } from '../features/history/history.route';
 const features = [
   projects,
   featureDesigner,
+  workflowDesigner,
   analysis,
   modelExplorer,
   dependencies,
@@ -26,6 +28,7 @@ export const plannedFeatures = features.filter(
   (feature) =>
     feature !== projects &&
     feature !== featureDesigner &&
+    feature !== workflowDesigner &&
     feature !== modelExplorer &&
     feature !== dependencies &&
     feature !== history &&

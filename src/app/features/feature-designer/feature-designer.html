@@ -4,7 +4,7 @@
 </header>
 
 @let model = models.model();
-@let draft = flow.draft();
+@let draft = requirementDraft();
 @let activeProject = flow.projects.project();
 @if (model) {
   <section class="panel" aria-labelledby="feature-overview">
@@ -341,8 +341,8 @@
             <h3>Approved intent</h3>
             <p>{{ request.decision.id }} · revision {{ request.decision.revision }} · Approved</p>
             <p>
-              Successor to {{ request.previousGovernor.decisionId }} revision
-              {{ request.previousGovernor.revision }}. The previous decision record remains in
+              Successor to {{ request.previousGovernor?.decisionId }} revision
+              {{ request.previousGovernor?.revision }}. The previous decision record remains in
               history.
             </p>
             <details>
@@ -686,20 +686,22 @@
               <dd>R{{ adopted.base.revisionId }}</dd>
             </div>
             <div>
-              <dt>Requirement</dt>
-              <dd>{{ adopted.change.ruleId }}</dd>
+              <dt>Change</dt>
+              <dd>{{ changeIdentifier(adopted.change) }}</dd>
             </div>
             <div>
               <dt>Approved successor</dt>
               <dd>{{ adopted.decision.id }} · revision {{ adopted.decision.revision }}</dd>
             </div>
+            @if (adopted.previousGovernor; as previousGovernor) {
             <div>
               <dt>Prior governing decision</dt>
               <dd>
-                {{ adopted.previousGovernor.decisionId }} · revision
-                {{ adopted.previousGovernor.revision }}
+                {{ previousGovernor.decisionId }} · revision
+                {{ previousGovernor.revision }}
               </dd>
             </div>
+            }
           </dl>
         }
       }

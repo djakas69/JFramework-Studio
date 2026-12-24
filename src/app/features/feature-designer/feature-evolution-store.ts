@@ -4,8 +4,11 @@ import { prepareAdoptionProposal } from '../../core/ai-workspace/adoption/adopti
 import { deterministicEvolutionText } from '../../core/ai-workspace/reconciliation/deterministic-evolution';
 import {
   buildEvolutionRequest,
+  type EvolutionChange,
   type RequirementChange,
+  type WorkflowChange,
 } from '../../core/ai-workspace/reconciliation/evolution-request';
+import { isObject } from '../../core/ai-workspace/artifact-json';
 import { analyzeReconciliation } from '../../core/ai-workspace/reconciliation-review/review-analysis';
 import {
   assessmentStatuses,
@@ -27,17 +30,20 @@ import {
 } from '../../core/model/model-adoption';
 import { entries } from '../../core/model/json-model';
 import { SemanticModel } from '../../core/model/semantic-model';
+import { validateTargetWorkflow, workflowBusinessRules } from '../../core/model/workflow-model';
 import { ProjectWorkspaceStore } from '../../core/project/project-workspace-store';
 import { projectDependencies } from '../dependencies/dependency-graph-data';
 import { analyzeChange } from '../dependencies/impact/change-impact-engine';
 import { createProposal, initialDraft } from '../dependencies/impact/change-proposal';
+import { workflowImpact } from '../workflow-designer/workflow-impact';
 
 interface Draft {
   readonly base: AdoptedProjectBase;
   readonly captured: AdoptionBase;
-  readonly change: RequirementChange;
+  readonly change: EvolutionChange;
   readonly before: string;
   readonly impact?: ReturnType<typeof analyzeChange>;
+  readonly workflowImpact?: ReturnType<typeof workflowImpact>;
   readonly request?: ReviewReconciliationRequest;
   readonly review?: {
     readonly response: ReviewReconciliationResponse;
@@ -96,17 +102,7 @@ export class FeatureEvolutionStore {
   );
 
   start(change: RequirementChange): boolean {
-    const project = this.projects.project();
-    const captured = this.models.adoptionBase();
-    const adoption = this.models.activeAdoption();
-    if (
-      this.busy() ||
-      !this.canStart() ||
-      !project ||
-      !captured.model ||
-      captured.revisionId === null ||
-      !adoption
-    )
+    if (this.busy() || !this.canStart())
       return this.fail(
         'Open a project at an adopted working revision before proposing an evolution.',
       );
@@ -126,6 +122,54 @@ export class FeatureEvolutionStore {
         : undefined;
     if (typeof before !== 'string')
       return this.fail('Choose a uniquely identified business rule with a requirement statement.');
+    return this.begin(change, before);
+  }
+
+  startWorkflow(change: WorkflowChange): boolean {
+    const index = this.semantic.index();
+    if (!index) return this.fail('Open a working model before designing a workflow.');
+    const findings = validateTargetWorkflow(
+      change.workflow,
+      new Set(index.elements.map(({ identifier }) => identifier)),
+      new Set(workflowBusinessRules(index).map(({ identifier }) => identifier)),
+    );
+    if (!change.rationale.trim()) findings.push('Enter a rationale for the target workflow.');
+    if (findings.length) return this.fail(findings.join(' '));
+    if (!this.begin(structuredClone(change), '')) return false;
+    const prior = this.models.activeAdoption()?.review.data['functionalVerification'];
+    const previous = Array.isArray(prior) ? prior : [];
+    this.verification.set(
+      Object.fromEntries(
+        previous.flatMap((item) => {
+          if (
+            !isObject(item) ||
+            typeof item['reviewKey'] !== 'string' ||
+            typeof item['note'] !== 'string'
+          )
+            return [];
+          const status = assessmentStatuses.find((value) => value === item['status']);
+          return status ? [[item['reviewKey'], { status, note: item['note'] }]] : [];
+        }),
+      ),
+    );
+    return true;
+  }
+
+  private begin(change: EvolutionChange, before: string): boolean {
+    const project = this.projects.project();
+    const captured = this.models.adoptionBase();
+    const adoption = this.models.activeAdoption();
+    if (
+      this.busy() ||
+      !this.canStart() ||
+      !project ||
+      !captured.model ||
+      captured.revisionId === null ||
+      !adoption
+    )
+      return this.fail(
+        'Open a project at an adopted working revision before proposing an evolution.',
+      );
     this.cancel();
     this.cycle.set({
       captured,
@@ -145,19 +189,28 @@ export class FeatureEvolutionStore {
     const draft = this.draft();
     const index = this.semantic.index();
     if (!draft || !index || draft.request || this.busy()) return false;
+    const change = draft.change;
+    if ('workflow' in change) {
+      this.cycle.set({
+        ...draft,
+        workflowImpact: workflowImpact(index, draft.base.model, change.workflow.businessRuleIds),
+      });
+      this.message.set('');
+      return true;
+    }
     const matches = index.elements.filter(
       (item) =>
         item.category === 'Business rule' &&
         item.context === 'current' &&
-        item.identifier === draft.change.ruleId,
+        item.identifier === change.ruleId,
     );
     if (matches.length !== 1)
       return this.fail('Select a uniquely identified current business rule.');
     const result = createProposal(draft.base.model, matches[0]!, {
       ...initialDraft,
       type: 'modify-rule',
-      proposedValue: draft.change.statement,
-      description: draft.change.rationale,
+      proposedValue: change.statement,
+      description: change.rationale,
     });
     if ('error' in result) return this.fail(result.error);
     this.cycle.set({
@@ -170,7 +223,8 @@ export class FeatureEvolutionStore {
 
   approveIntent(): Promise<boolean> {
     const draft = this.draft();
-    if (!draft?.impact || draft.request || this.busy()) return Promise.resolve(false);
+    if ((!draft?.impact && !draft?.workflowImpact) || draft.request || this.busy())
+      return Promise.resolve(false);
     return this.run(draft, async () => ({
       ...draft,
       request: await buildEvolutionRequest(draft.base, draft.change),

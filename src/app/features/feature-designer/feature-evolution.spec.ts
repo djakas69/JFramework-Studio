@@ -16,6 +16,7 @@ import { reconciliationReviewExport } from '../../core/ai-workspace/reconciliati
 import { SemanticModel } from '../../core/model/semantic-model';
 import { readProjectPackage, type ProjectDownload } from '../../core/project/project-package';
 import { ProjectWorkspace } from '../projects/project-workspace';
+import { WorkflowDesigner } from '../workflow-designer/workflow-designer';
 import { FeatureDesigner } from './feature-designer';
 import { FeatureEvolutionStore } from './feature-evolution-store';
 
@@ -85,6 +86,230 @@ describe('Semantic feature evolution with the FEAT-001 project', () => {
     return download!;
   }
 
+  it('keeps the canvas, selection and draft intact across display modes and panel toggles', async () => {
+    const models = flow.projects.models;
+    const before = models.session();
+    const epoch = models.revision();
+    const fixture = TestBed.createComponent(WorkflowDesigner);
+    const pane = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    const click = (name: string) => {
+      const button = [...pane.querySelectorAll('button')].find(
+        (item) => item.textContent?.trim() === name,
+      );
+      expect(button, name).toBeDefined();
+      button!.click();
+      fixture.detectChanges();
+    };
+    click('New Target Workflow');
+    const name = pane.querySelector<HTMLInputElement>('#workflow-inspector input')!;
+    name.value = 'Draft name';
+    name.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    click('Add Start');
+    click('Add End');
+    const [from, to] = pane.querySelectorAll<HTMLSelectElement>('.connection select');
+    from!.selectedIndex = 1;
+    to!.selectedIndex = 2;
+    click('Connect');
+    const canvas = pane.querySelector('studio-workflow-diagram');
+    const workspace = pane.querySelector<HTMLElement>('.workspace')!;
+    const inspector = pane.querySelector<HTMLElement>('#workflow-inspector')!;
+    Object.defineProperty(workspace, 'requestFullscreen', {
+      value: vi.fn().mockRejectedValue(new Error('Fullscreen unavailable')),
+    });
+
+    click('Expand Canvas');
+    expect(workspace.classList.contains('expanded')).toBe(true);
+    expect(inspector.hidden).toBe(false);
+    click('Hide Inspector');
+    expect(inspector.hidden).toBe(true);
+    click('Show Inspector');
+    click('Show Workflows');
+    expect(pane.querySelector<HTMLElement>('#workflow-library')!.hidden).toBe(false);
+    click('Full Screen');
+    await fixture.whenStable();
+    expect(workspace.classList.contains('fullscreen')).toBe(true);
+    expect(inspector.hidden).toBe(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(workspace.classList.contains('fullscreen')).toBe(false);
+    click('Expand Canvas');
+    click('Return to Normal View');
+
+    expect(pane.querySelector('studio-workflow-diagram')).toBe(canvas);
+    expect(pane.querySelector('.selection')?.textContent).toContain('Start → End');
+    expect(pane.querySelector('.element-list [aria-pressed="true"]')?.textContent).toContain(
+      'Start → End',
+    );
+    expect(name.value).toBe('Draft name');
+    expect(models.session()).toBe(before);
+    expect(models.revision()).toBe(epoch);
+  });
+
+  it('renders legacy behaviour and uses the workflow designer to append, review, adopt and restore R4', async () => {
+    await prepare();
+    const earlierScenario = flow
+      .draft()!
+      .review!.analysis.scenarios.find(({ id }) => id === 'TEST-005')!;
+    flow.assessVerification(earlierScenario.reviewKey, 'Needs correction');
+    flow.noteVerification(earlierScenario.reviewKey, 'Keep the historical verification note.');
+    await accept();
+    flow.acknowledge(true);
+    flow.authorize(true);
+    expect(flow.adopt()).toBe(true);
+    const history = flow.projects.models.session().history.map(({ model }) => model.text);
+    const priorPackage = await save();
+    expect(
+      await flow.projects.open(new File([priorPackage.blob], priorPackage.filename), confirm),
+    ).toBe(true);
+
+    const fixture = TestBed.createComponent(WorkflowDesigner);
+    const pane = fixture.nativeElement as HTMLElement;
+    const designer = fixture.debugElement.injector.get(FeatureEvolutionStore);
+    const click = async (label: string) => {
+      const el = Array.from(pane.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === label,
+      );
+      expect(el, label).toBeDefined();
+      expect(el!.disabled, label).toBe(false);
+      el!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await vi.waitFor(() => expect(designer.busy(), designer.error()).toBe(false));
+      fixture.detectChanges();
+    };
+    const control = <T extends HTMLElement>(label: string, type: string): T => {
+      const match = Array.from(pane.querySelectorAll('label')).find((item) =>
+        item.textContent?.trim().startsWith(label),
+      );
+      const field = match?.querySelector<T>(type);
+      expect(field, label).toBeDefined();
+      return field!;
+    };
+    const field = (label: string, value: string, type = 'input') => {
+      const el = control<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(label, type);
+      el.value = value;
+      el.dispatchEvent(new Event(type === 'select' ? 'change' : 'input', { bubbles: true }));
+      fixture.detectChanges();
+    };
+    const check = (label: string) => {
+      control<HTMLInputElement>(label, 'input').click();
+      fixture.detectChanges();
+    };
+    fixture.detectChanges();
+    expect(pane.textContent).toContain('Legacy login command flow');
+    expect(pane.textContent).toContain('Declared activity sequence');
+    expect(pane.textContent).toContain('No explicit transitions declared');
+    await click('Exception handling');
+    expect(pane.textContent).toContain('234701');
+    expect(pane.textContent).toContain('["exceptionHandling"]["evidence"]');
+    expect(pane.textContent).toContain('connection_login_button_error');
+    expect(flow.projects.models.model()!.text).toBe(history[2]);
+
+    await click('New Target Workflow');
+    field('Workflow name', 'Remember Login');
+    field('Description', 'Never persist the password or authentication token.', 'textarea');
+    field('Rationale', 'Make the target branches explicit.', 'textarea');
+    check('BR-002');
+    expect(pane.textContent).toContain('DI-003 · revision 3');
+    expect(pane.textContent).toContain('TEST-005 · Direct');
+    expect(pane.textContent).toContain('TEST-006 · Direct');
+    expect(pane.textContent).toContain('TEST-002 · Indirect');
+    await click('Add Start');
+    await click('Add Activity');
+    field('Element name', 'Read Remember Login choice');
+    await click('Add Decision');
+    field('Element name', 'Remember Login enabled?');
+    await click('Add Activity');
+    field('Element name', 'Persist username only');
+    await click('Add Activity');
+    field('Element name', 'Remove previously stored username');
+    await click('Add End');
+    await click('Validate Structure');
+    expect(pane.querySelector('[role="alert"]')?.textContent).toContain('branch conditions');
+    const connect = async (from: string, to: string, condition = '') => {
+      const choose = (label: string, value: string) => {
+        const select = control<HTMLSelectElement>(label, 'select');
+        select.value = Array.from(select.options).find((option) => option.text === value)!.value;
+      };
+      choose('From', from);
+      choose('To', to);
+      field('Branch condition', condition);
+      await click('Connect');
+    };
+    await connect('Start', 'Read Remember Login choice');
+    await connect('Read Remember Login choice', 'Remember Login enabled?');
+    await connect('Remember Login enabled?', 'Persist username only', 'Yes');
+    await connect('Remember Login enabled?', 'Remove previously stored username', 'No');
+    await connect('Persist username only', 'End');
+    await connect('Remove previously stored username', 'End');
+    await click('Validate Structure');
+    expect(pane.textContent).toContain('Structural validation passed');
+    await click('Analyze Impact');
+    await click('Approve Developer Intent');
+    expect(designer.error()).toBe('');
+    await click('Prepare Reconciled Candidate');
+    expect(designer.error()).toBe('');
+    expect(
+      designer.draft()!.review!.analysis.findings.filter(({ severity }) => severity === 'error'),
+    ).toEqual([]);
+    expect(pane.textContent).toContain('2 of 2 model changes traced');
+    expect(control<HTMLSelectElement>('TEST-005 assessment', 'select').value).toBe(
+      'Needs correction',
+    );
+    expect(control<HTMLTextAreaElement>('TEST-005 note', 'textarea').value).toBe(
+      'Keep the historical verification note.',
+    );
+    expect(flow.projects.models.model()!.text).toBe(history[2]);
+    field('Operative decision assessment', 'Accepted', 'select');
+    await click('Accept Candidate Review');
+    expect(designer.error()).toBe('');
+    expect(
+      Array.from(pane.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === 'Adopt as Working Revision',
+      )?.disabled,
+    ).toBe(true);
+    check('Acknowledge outstanding');
+    check('Authorize replacement');
+    await click('Adopt as Working Revision');
+    expect(pane.textContent).toContain('Adopted working revision R4');
+    const adopted = flow.projects.models.activeAdoption()!;
+    const target = JSON.parse(flow.projects.models.model()!.text).behaviourModel.workflows.at(-1);
+    expect(target.governingDecision).toEqual({ decisionId: 'DI-004', revision: 3 });
+    expect(target.businessRuleIds).toEqual(['BR-002']);
+    expect(target.nodes).toHaveLength(6);
+    expect(target.transitions).toHaveLength(6);
+    expect(JSON.parse(flow.projects.models.model()!.text).businessRules).toEqual(
+      JSON.parse(history[2]!).businessRules,
+    );
+    expect(adopted.review.data['functionalVerification']).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'TEST-005',
+          note: 'Keep the historical verification note.',
+          executionEstablished: false,
+        }),
+      ]),
+    );
+    const result = await save();
+    expect(await flow.projects.open(new File([result.blob], result.filename), confirm)).toBe(true);
+    expect(
+      flow.projects.models
+        .session()
+        .history.slice(0, 3)
+        .map(({ model }) => model.text),
+    ).toEqual(history);
+    expect(flow.projects.models.activeAdoption()!.id).toBe(adopted.id);
+    expect(flow.projects.models.undo()).toBe(true);
+    expect(flow.projects.models.model()!.text).toBe(history[2]);
+    expect(flow.projects.models.redo()).toBe(true);
+    expect(flow.projects.models.activeAdoption()!.id).toBe(adopted.id);
+    expect(semantic.index()!.elements.some(({ identifier }) => identifier === target.id)).toBe(
+      true,
+    );
+  });
+
   it('uses the rendered designer to inspect, approve, reconcile, review and adopt without mutating R1 or R2', async () => {
     const fixture = TestBed.createComponent(FeatureDesigner);
     fixture.detectChanges();
@@ -117,7 +342,7 @@ describe('Semantic feature evolution with the FEAT-001 project', () => {
     statement!.value = change.statement;
     rationale!.value = change.rationale;
     click('Create Draft');
-    expect(flow.draft()?.change.scope).toBe(baseRule.scopeTarget);
+    expect(flow.draft()?.change).toMatchObject({ scope: baseRule.scopeTarget });
     click('Analyze Impact');
     expect(
       flow

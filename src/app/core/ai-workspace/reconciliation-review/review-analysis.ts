@@ -335,9 +335,12 @@ export function analyzeReconciliation(
   );
   if (request.evolution) {
     const { change, decision } = request.evolution;
+    const workflow = 'workflow' in change ? change.workflow : undefined;
+    const target = 'ruleId' in change ? [change.ruleId, 'Business rule'] : [change.workflow.id, 'Workflow'];
     for (const [id, category] of [
-      [change.ruleId, 'Business rule'],
+      target,
       [decision.id, 'Developer decision'],
+      ...(workflow?.transitions.map(({ id }) => [id, 'Workflow transition']) ?? []),
     ]) {
       const element = reconciled.semantic.elements.find(
         (item) =>

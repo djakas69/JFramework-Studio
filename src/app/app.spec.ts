@@ -56,7 +56,7 @@ describe('JFramework Studio', () => {
     expect(page.querySelector('header')).not.toBeNull();
     expect(page.querySelector('main')).not.toBeNull();
     expect(page.querySelector('footer')).not.toBeNull();
-    expect(page.querySelectorAll('nav a')).toHaveLength(11);
+    expect(page.querySelectorAll('nav a')).toHaveLength(12);
   });
 
   it('opens Home by default and marks it as the current page', async () => {

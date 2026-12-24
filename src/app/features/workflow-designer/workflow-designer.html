@@ -1,0 +1,795 @@
+@let model = models.model();
+@let workflow = active();
+@let draft = edit();
+@let evolution = flow.draft();
+@let diagramState = diagram();
+@let editableNow = editable();
+
+<header class="page-heading">
+  <div>
+    <h1>Workflow Designer</h1>
+    <p>Inspect declared behaviour and design target workflows for the open feature.</p>
+  </div>
+  @if (model) {
+    <div class="toolbar">
+      <a routerLink="/projects">Projects</a>
+      <a routerLink="/history">Revision History</a>
+      @if (flow.projects.project()) {
+        <button
+          type="button"
+          class="secondary"
+          [disabled]="!!flow.projects.busy()"
+          (click)="save()"
+        >
+          Save Project
+        </button>
+      }
+    </div>
+  }
+</header>
+
+@if (!model) {
+  <section class="panel empty">
+    <h2>Open a working model</h2>
+    <p>Open a saved project to inspect its workflows and start a target workflow draft.</p>
+    <a routerLink="/projects">Open Projects</a>
+    <a routerLink="/model-explorer">Open Model Explorer</a>
+  </section>
+} @else {
+  <div
+    #workspace
+    class="workspace"
+    [class.library-closed]="!libraryOpen()"
+    [class.expanded]="mode() === 'expanded'"
+    [class.fullscreen]="mode() === 'fullscreen'"
+  >
+    <div class="toolbar display-controls" aria-label="Workflow editor display">
+      @if (mode() === 'normal') {
+        <button type="button" (click)="changeDisplay('expanded')">Expand Canvas</button>
+      } @else {
+        <button type="button" (click)="changeDisplay('normal')">Return to Normal View</button>
+      }
+      @if (mode() !== 'fullscreen') {
+        <button type="button" (click)="changeDisplay('fullscreen')">Full Screen</button>
+      }
+      <button
+        type="button"
+        aria-controls="workflow-library"
+        [attr.aria-expanded]="libraryOpen()"
+        (click)="toggleLibrary()"
+      >
+        {{ libraryOpen() ? 'Hide Workflows' : 'Show Workflows' }}
+      </button>
+      @if (draft || workflow) {
+        <button
+          type="button"
+          aria-controls="workflow-inspector"
+          [attr.aria-expanded]="inspectorOpen()"
+          (click)="inspectorOpen.set(!inspectorOpen())"
+        >
+          {{ inspectorOpen() ? 'Hide Inspector' : 'Show Inspector' }}
+        </button>
+        <button type="button" (click)="focusInspector()">Go to Inspector</button>
+      }
+    </div>
+    <aside
+      id="workflow-library"
+      class="library panel"
+      [hidden]="!libraryOpen()"
+      aria-label="Available workflows"
+    >
+      <h2>Workflows</h2>
+      @for (item of workflows(); track item.node.offset) {
+        <button
+          type="button"
+          class="workflow-item"
+          [class.current]="!draft && workflow === item"
+          [attr.aria-pressed]="!draft && workflow === item"
+          [disabled]="!!draft"
+          (click)="chooseWorkflow(item.node.offset)"
+        >
+          <span>{{ item.id || 'No declared ID' }} · {{ item.name }}</span>
+          <small>{{
+            item.target
+              ? 'Target · Developer-designed'
+              : item.observed
+                ? 'Legacy · Observed source'
+                : 'Classification unspecified'
+          }}</small>
+        </button>
+      } @empty {
+        <p>No workflows declared.</p>
+      }
+      @if (draft) {
+        <p class="draft-marker">{{ draft.id }} · Target draft</p>
+        <button type="button" [disabled]="flow.busy()" (click)="discard()">Discard Draft</button>
+      } @else {
+        <button type="button" class="primary" [disabled]="!flow.canStart()" (click)="newWorkflow()">
+          New Target Workflow
+        </button>
+        @if (!flow.canStart()) {
+          <p>Target workflow adoption requires a project at an adopted working revision.</p>
+        }
+      }
+    </aside>
+
+    <div class="work-area" [class.inspector-closed]="!inspectorOpen()">
+      @if (draft || workflow) {
+        <section class="panel canvas-panel" aria-label="Workflow diagram">
+          <div class="canvas-heading">
+            <div>
+              <p class="eyebrow">
+                {{
+                  draft
+                    ? 'Target draft'
+                    : workflow?.target
+                      ? 'Target workflow'
+                      : workflow?.observed
+                        ? 'Legacy workflow'
+                        : 'Workflow'
+                }}
+              </p>
+              <h2>{{ draft ? draft.name || 'Untitled workflow' : workflow?.name }}</h2>
+              <p>
+                {{ draft?.id || workflow?.id }} ·
+                {{
+                  draft
+                    ? 'Developer intent'
+                    : status(workflow?.classification || 'Unspecified classification')
+                }}
+              </p>
+              @if (!draft && workflow?.description) {
+                <p>{{ workflow?.description }}</p>
+              }
+            </div>
+            @if (declaration(); as element) {
+              <a routerLink="/model-explorer" [queryParams]="link(element)">Inspect declaration</a>
+            }
+          </div>
+          @if (diagramState.nodes.length) {
+            <ul class="diagram-legend" aria-label="Connector legend">
+              <li>
+                <span class="connector-sample sequence" aria-hidden="true"></span>Declared activity
+                sequence
+              </li>
+              <li>
+                <span class="connector-sample explicit" aria-hidden="true"></span>Explicit
+                transition
+              </li>
+            </ul>
+            @if (hasSequence()) {
+              <p class="diagram-note">
+                Dashed arrows show adjacent activities in the declared list.
+              </p>
+            }
+            @for (key of [diagramIdentity()]; track key) {
+              <div class="toolbar camera" aria-label="Diagram controls">
+                <button type="button" (click)="diagramView.zoom(1.25)">Zoom in</button>
+                <button type="button" (click)="diagramView.zoom(0.8)">Zoom out</button>
+                <button type="button" (click)="diagramView.fit()">Fit to view</button>
+                <button type="button" (click)="diagramView.reset()">Auto layout</button>
+              </div>
+              <studio-workflow-diagram
+                #diagramView
+                [diagram]="diagramState"
+                [selected]="selectedKey()"
+                (pick)="selectedKey.set($event)"
+              />
+            }
+          } @else {
+            <p class="canvas-empty">
+              {{ draft ? 'Add a Start node to begin.' : 'No activity nodes are declared.' }}
+            </p>
+          }
+          @if (unresolvedTransitions().length) {
+            <p class="warning">
+              Some declared transitions have missing or ambiguous endpoints. Inspect them in the
+              transition list.
+            </p>
+          }
+          <div class="element-list">
+            @if (diagramState.nodes.length) {
+              <h3>{{ !draft && workflow?.ordered ? 'Declared activity sequence' : 'Elements' }}</h3>
+              <ol>
+                @for (node of activityNodes(); track node.key) {
+                  <li>
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="selectedKey() === node.key"
+                      (click)="selectedKey.set(node.key)"
+                    >
+                      {{ node.name }}
+                    </button>
+                    <small>{{ status(node.kind) }}{{ node.id ? ' · ' + node.id : '' }}</small>
+                  </li>
+                }
+              </ol>
+            }
+            @if (exceptionNodes().length) {
+              <h3>Exception handling</h3>
+              <ul>
+                @for (node of exceptionNodes(); track node.key) {
+                  <li>
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="selectedKey() === node.key"
+                      (click)="selectedKey.set(node.key)"
+                    >
+                      {{ node.name }}
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            <h3>Declared transitions</h3>
+            <ul>
+              @for (transition of diagramState.transitions; track transition.key) {
+                <li>
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="selectedKey() === transition.key"
+                    (click)="selectedKey.set(transition.key)"
+                  >
+                    {{ endpoint(transition.from) }} → {{ endpoint(transition.to) }}
+                    {{ transition.condition ? ' · ' + transition.condition : '' }}
+                  </button>
+                </li>
+              } @empty {
+                <li>No explicit transitions declared.</li>
+              }
+            </ul>
+          </div>
+        </section>
+
+        <section
+          id="workflow-inspector"
+          class="panel inspector"
+          [hidden]="!inspectorOpen()"
+          aria-labelledby="inspector"
+        >
+          <h2 #inspectorTitle id="inspector" tabindex="-1">Workflow inspector</h2>
+          @if (stale()) {
+            <p class="warning" role="alert">
+              The working revision changed. Discard this stale draft and start again.
+            </p>
+          }
+          @if (draft) {
+            <fieldset [disabled]="!editableNow">
+              <legend>Workflow properties</legend>
+              <label
+                >Workflow name<input
+                  [value]="draft.name"
+                  (input)="changeDetails('name', name.value)"
+                  #name
+              /></label>
+              <label
+                >Description<textarea
+                  [value]="draft.description"
+                  (input)="changeDetails('description', description.value)"
+                  #description
+                ></textarea>
+              </label>
+              <label
+                >Rationale<textarea
+                  [value]="rationale()"
+                  (input)="setRationale(reason.value)"
+                  #reason
+                ></textarea>
+              </label>
+              <details [open]="draft.businessRuleIds.length > 0">
+                <summary>Associated business rules</summary>
+                @for (rule of rules(); track rule.identityOffset) {
+                  <label class="inline"
+                    ><input
+                      type="checkbox"
+                      [checked]="draft.businessRuleIds.includes(rule.identifier)"
+                      (change)="associateRule(rule.identifier, checkbox.checked)"
+                      #checkbox
+                    />
+                    {{ rule.identifier }} · {{ rule.name || 'Business rule' }}</label
+                  >
+                } @empty {
+                  <p>No unambiguous current business rules.</p>
+                }
+              </details>
+              <div class="toolbar">
+                @for (kind of kinds; track kind) {
+                  <button type="button" (click)="addNode(kind)">Add {{ status(kind) }}</button>
+                }
+              </div>
+              @if (draft.nodes.length >= 2) {
+                <div class="connection">
+                  <label
+                    >From<select #from>
+                      <option value="">Choose an element</option>
+                      @for (node of draft.nodes; track node.id) {
+                        <option [value]="node.id">{{ node.name }}</option>
+                      }
+                    </select></label
+                  >
+                  <label
+                    >To<select #to>
+                      <option value="">Choose an element</option>
+                      @for (node of draft.nodes; track node.id) {
+                        <option [value]="node.id">{{ node.name }}</option>
+                      }
+                    </select></label
+                  >
+                  <label>Branch condition<input #condition /></label>
+                  <button
+                    type="button"
+                    (click)="connect(from.value, to.value, condition.value); condition.value = ''"
+                  >
+                    Connect
+                  </button>
+                </div>
+              }
+            </fieldset>
+          }
+
+          @if (pickedNode(); as node) {
+            <article class="selection">
+              <h3>{{ node.name }}</h3>
+              <p>{{ status(node.kind) }}{{ node.id ? ' · ' + node.id : '' }}</p>
+              @if (draft) {
+                <fieldset [disabled]="!editableNow">
+                  <legend>Selected element</legend>
+                  <label
+                    >Element kind
+                    <select #selectedKind (change)="changeNodeKind(node.id, selectedKind.value)">
+                      @for (kind of kinds; track kind) {
+                        <option [value]="kind" [selected]="node.kind === kind">
+                          {{ status(kind) }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                  <label
+                    >Element name<input
+                      [value]="node.name"
+                      (input)="editNode(node.id, { name: elementName.value })"
+                      #elementName
+                  /></label>
+                  <label
+                    >Element description<textarea
+                      [value]="node.description"
+                      (input)="editNode(node.id, { description: elementDescription.value })"
+                      #elementDescription
+                    ></textarea>
+                  </label>
+                  <button type="button" (click)="remove(node.id)">Remove element</button>
+                </fieldset>
+              } @else {
+                @if (node.description) {
+                  <p>{{ node.description }}</p>
+                }
+                @if (node.source; as sourceNode) {
+                  @if (declaredClassification(sourceNode, 'classification'); as classification) {
+                    <p>{{ status(classification) }}</p>
+                  }
+                  @for (item of remainingProperties(sourceNode); track item.offset) {
+                    <p class="preserve">
+                      <strong>{{ status('' + item.key) }}</strong> · {{ item.value }}
+                    </p>
+                  }
+                  <studio-model-evidence-links
+                    [model]="model"
+                    [node]="sourceNode"
+                    [path]="node.sourcePath || '$'"
+                  />
+                }
+              }
+            </article>
+          } @else if (pickedEdge(); as transition) {
+            <article class="selection">
+              <h3>Directed transition</h3>
+              <p>
+                {{ endpoint(transition.from) }} → {{ endpoint(transition.to)
+                }}{{ transition.id ? ' · ' + transition.id : '' }}
+              </p>
+              @if (draft) {
+                <fieldset [disabled]="!editableNow">
+                  <legend>Selected transition</legend>
+                  <label
+                    >Transition source<select
+                      #edgeFrom
+                      (change)="editTransition(transition.id, { from: edgeFrom.value })"
+                    >
+                      @for (node of draft.nodes; track node.id) {
+                        <option [value]="node.id" [selected]="node.id === transition.from">
+                          {{ node.name }}
+                        </option>
+                      }
+                    </select></label
+                  >
+                  <label
+                    >Transition destination<select
+                      #edgeTo
+                      (change)="editTransition(transition.id, { to: edgeTo.value })"
+                    >
+                      @for (node of draft.nodes; track node.id) {
+                        <option [value]="node.id" [selected]="node.id === transition.to">
+                          {{ node.name }}
+                        </option>
+                      }
+                    </select></label
+                  >
+                  <label
+                    >Transition condition<input
+                      [value]="transition.condition"
+                      #edgeCondition
+                      (input)="editTransition(transition.id, { condition: edgeCondition.value })"
+                  /></label>
+                  <button type="button" (click)="remove(transition.id)">Remove transition</button>
+                </fieldset>
+              } @else {
+                @if (transition.condition) {
+                  <p>Declared condition · {{ transition.condition }}</p>
+                }
+                @if (transition.source; as sourceEdge) {
+                  @for (item of remainingProperties(sourceEdge); track item.offset) {
+                    <p class="preserve">
+                      <strong>{{ status('' + item.key) }}</strong> · {{ item.value }}
+                    </p>
+                  }
+                  <studio-model-evidence-links
+                    [model]="model"
+                    [node]="sourceEdge"
+                    [path]="transition.sourcePath || '$'"
+                  />
+                }
+              }
+            </article>
+          } @else if (!draft && workflow) {
+            <studio-model-evidence-links
+              [model]="model"
+              [node]="workflow.node"
+              [path]="workflow.path"
+            />
+          }
+
+          @if (!draft && workflow?.declarations?.length) {
+            <details>
+              <summary>Other declared control-flow information</summary>
+              @for (item of workflow?.declarations; track item.node.offset) {
+                <h3>{{ status('' + item.key) }}</h3>
+                <pre>{{ raw(model, item.node) }}</pre>
+              }
+            </details>
+          }
+
+          @if (references().length || declaration()) {
+            <h3>Declared model relationships</h3>
+            <ul class="reference-list">
+              @for (item of references(); track item.direction + item.reference.offset) {
+                <li>
+                  {{ item.direction }} · {{ status(item.reference.property) }} ·
+                  {{ item.reference.identifier || 'Unspecified' }}
+                  @if (item.element; as target) {
+                    ·
+                    <a routerLink="/dependencies" [queryParams]="link(target)"
+                      >{{ target.identifier }} · {{ target.category }}
+                      @if (target.revision) {
+                        · revision {{ target.revision }}
+                      }
+                    </a>
+                    @if (target.description) {
+                      <p>{{ target.description }}</p>
+                    }
+                    @if (target.status; as declared) {
+                      <p>Declared status · {{ status(declared.value) }}</p>
+                    }
+                  } @else if (
+                    item.reference.kind === 'semantic' || item.reference.kind === 'unclassified'
+                  ) {
+                    · {{ status(item.reference.resolution) }}
+                  }
+                </li>
+              } @empty {
+                <li>No indexed references for this declaration.</li>
+              }
+            </ul>
+            @if (declaration(); as element) {
+              <div class="toolbar">
+                <a routerLink="/dependencies/graph" [queryParams]="link(element)"
+                  >Dependency Graph</a
+                >
+                <a routerLink="/dependencies/impact" [queryParams]="link(element)"
+                  >Change Impact Analysis</a
+                >
+              </div>
+            }
+          }
+        </section>
+      }
+    </div>
+
+    @if (ruleContext().length || impact()) {
+      <section class="panel full" aria-labelledby="related">
+        <h2 id="related">Rule and verification context</h2>
+        @for (rule of ruleContext(); track rule.identityOffset) {
+          <article class="reference-item">
+            <h3>
+              <a routerLink="/dependencies" [queryParams]="link(rule)"
+                >{{ rule.identifier }} · {{ rule.name }}</a
+              >
+            </h3>
+            <p class="preserve">{{ rule.description }}</p>
+            @for (reference of index()?.outgoing(rule); track reference.offset) {
+              @if (reference.property === 'decisionId' && reference.target; as governor) {
+                <p>
+                  Rule governing decision ·
+                  <a routerLink="/dependencies" [queryParams]="link(governor)">
+                    {{ governor.identifier }} · revision {{ governor.revision }}</a
+                  >
+                </p>
+              }
+            }
+          </article>
+        }
+        @if (impact(); as context) {
+          <h3>Verification candidates through the associated rules</h3>
+          <p>
+            Direct candidates have a resolved reference to an associated rule. Indirect candidates
+            are reached through other declarations. Functional effects require developer assessment.
+          </p>
+          <ul class="reference-list">
+            @for (candidate of context.verification; track candidate.element.identityOffset) {
+              <li>
+                <strong
+                  >{{ candidate.element.identifier }} ·
+                  {{ status(candidate.classification) }}</strong
+                >
+                <p>{{ candidate.element.description }}</p>
+                @if (candidate.element.status; as declared) {
+                  <p>Declared status · {{ status(declared.value) }}</p>
+                }
+                @for (reference of index()?.outgoing(candidate.element); track reference.offset) {
+                  @if (reference.property === 'decisionId' && reference.target; as governor) {
+                    <p>
+                      Scenario governing decision · {{ governor.identifier }} · revision
+                      {{ governor.revision }}
+                    </p>
+                  }
+                }
+                @for (previous of priorVerification(); track $index) {
+                  @if (
+                    previous['id'] === candidate.element.identifier &&
+                    previous['status'] !== 'Not reviewed'
+                  ) {
+                    <p>Prior review · {{ previous['status'] }}</p>
+                    @if (previous['note']) {
+                      <p class="preserve">{{ previous['note'] }}</p>
+                    }
+                  }
+                }
+              </li>
+            } @empty {
+              <li>No verification scenarios were reached within the analysis limits.</li>
+            }
+          </ul>
+          @if (context.limitations.length) {
+            <details>
+              <summary>Impact analysis findings</summary>
+              <ul>
+                @for (finding of context.limitations; track finding) {
+                  <li>{{ finding }}</li>
+                }
+              </ul>
+            </details>
+          }
+        }
+      </section>
+    }
+
+    @if (draft) {
+      <section class="panel full" aria-labelledby="evolve">
+        <h2 id="evolve">Review and adopt target workflow</h2>
+        <p>
+          Base revision R{{
+            evolution?.base?.revisionId || models.activeAdoption()?.resulting?.revisionId
+          }}. The working model changes when the reviewed candidate is adopted.
+        </p>
+        <div class="toolbar stages">
+          <button type="button" [disabled]="!editableNow" (click)="validate()">
+            Validate Structure
+          </button>
+          <button
+            type="button"
+            [disabled]="!editableNow || validation()?.length !== 0"
+            (click)="analyze()"
+          >
+            Analyze Impact
+          </button>
+          <button
+            type="button"
+            [disabled]="!evolution?.workflowImpact || !!evolution?.request || flow.busy()"
+            (click)="flow.approveIntent()"
+          >
+            Approve Developer Intent
+          </button>
+          <button
+            type="button"
+            [disabled]="!evolution?.request || !!evolution?.review || flow.busy()"
+            (click)="flow.reconcile()"
+          >
+            Prepare Reconciled Candidate
+          </button>
+        </div>
+        @if (validation(); as findings) {
+          @if (findings.length) {
+            <ul role="alert" class="warning">
+              @for (finding of findings; track $index) {
+                <li>{{ finding }}</li>
+              }
+            </ul>
+          } @else {
+            <p role="status">Structural validation passed.</p>
+          }
+        }
+        @if (evolution?.workflowImpact) {
+          <p>Change Impact Analysis completed using the declared rule associations.</p>
+        }
+        @if (evolution?.request?.evolution?.decision; as decision) {
+          <p>Approved workflow intent · {{ decision.id }} · revision {{ decision.revision }}</p>
+          <p>{{ decision.statement }}</p>
+        }
+        @if (evolution?.review; as review) {
+          <h3>Candidate review</h3>
+          <ul class="reference-list">
+            @for (change of review.analysis.comparison.changes; track $index) {
+              <li>
+                {{ change.kind }} · <code>{{ change.after || change.before }}</code>
+              </li>
+            }
+          </ul>
+          <p>
+            {{ review.analysis.comparison.changes.length - review.analysis.uncovered.length }} of
+            {{ review.analysis.comparison.changes.length }} model changes traced to the approved
+            intent.
+          </p>
+          <details>
+            <summary>Traceability and outstanding issues</summary>
+            @for (trace of review.response.traces; track $index) {
+              <article class="reference-item">
+                <h4>{{ trace.changeSummary }}</h4>
+                @for (governor of trace.governingDecisions; track governor.decisionId) {
+                  <p>{{ governor.decisionId }} · revision {{ governor.revision }}</p>
+                }
+                @for (location of trace.affectedModelLocations; track location) {
+                  <p>
+                    <code>{{ location }}</code>
+                  </p>
+                }
+              </article>
+            }
+            @for (question of review.response.questions; track question.questionId) {
+              <p>
+                <strong>{{ question.questionId }} · {{ question.status }}</strong> ·
+                {{ question.originalText }}
+              </p>
+              @if (question.note) {
+                <p class="preserve">{{ question.note }}</p>
+              }
+            }
+            @for (conflict of review.response.conflicts; track $index) {
+              <p>{{ conflict.description }}</p>
+            }
+            @for (request of review.response.evidenceRequests; track $index) {
+              <p>{{ request.missingInformation }} · {{ request.reason }}</p>
+            }
+            @for (note of review.response.limitations; track $index) {
+              <p>{{ note }}</p>
+            }
+          </details>
+          @for (finding of review.analysis.findings; track $index) {
+            <p [class.warning]="finding.severity === 'error'">{{ finding.message }}</p>
+          }
+          <label
+            >Operative decision assessment
+            <select
+              [disabled]="flow.busy()"
+              (change)="flow.assessDecision(decisionStatus.value)"
+              #decisionStatus
+            >
+              @for (option of assessmentStatuses; track option) {
+                <option [value]="option" [selected]="option === flow.decisionAssessment()">
+                  {{ option }}
+                </option>
+              }
+            </select>
+          </label>
+          <details>
+            <summary>Verification assessments and notes</summary>
+            @for (scenario of review.analysis.scenarios; track scenario.reviewKey) {
+              @let saved = flow.verificationAssessments()[scenario.reviewKey] || initial;
+              <article class="reference-item">
+                <h4>{{ scenario.id }} · {{ status(scenario.status) }}</h4>
+                <p>{{ scenario.description }}</p>
+                @if (scenario.governing; as governor) {
+                  <p>
+                    Existing governing decision · {{ governor.decisionId }} · revision
+                    {{ governor.revision }}
+                  </p>
+                }
+                <label
+                  >{{ scenario.id }} assessment
+                  <select
+                    [disabled]="flow.busy()"
+                    #assessment
+                    (change)="flow.assessVerification(scenario.reviewKey, assessment.value)"
+                  >
+                    @for (option of assessmentStatuses; track option) {
+                      <option [value]="option" [selected]="option === saved.status">
+                        {{ option }}
+                      </option>
+                    }
+                  </select>
+                </label>
+                <label
+                  >{{ scenario.id }} note<textarea
+                    [value]="saved.note"
+                    [disabled]="flow.busy()"
+                    #note
+                    (input)="flow.noteVerification(scenario.reviewKey, note.value)"
+                  ></textarea>
+                </label>
+              </article>
+            }
+          </details>
+          <p>
+            Verification execution, implementation readiness and model approval remain
+            unestablished.
+          </p>
+          <button type="button" [disabled]="!flow.canAccept()" (click)="flow.acceptReview()">
+            Accept Candidate Review
+          </button>
+        }
+        @if (evolution?.accepted) {
+          <h3>Controlled adoption</h3>
+          <label class="inline"
+            ><input
+              type="checkbox"
+              #acknowledge
+              [checked]="flow.acknowledged()"
+              (change)="flow.acknowledge(acknowledge.checked)"
+            />
+            Acknowledge outstanding issues and verification corrections</label
+          >
+          <label class="inline"
+            ><input
+              type="checkbox"
+              #authorize
+              [checked]="flow.authorized()"
+              [disabled]="!flow.acknowledged()"
+              (change)="flow.authorize(authorize.checked)"
+            />
+            Authorize replacement of the active working revision</label
+          >
+          <button type="button" class="primary" [disabled]="!flow.canAdopt()" (click)="adopt()">
+            Adopt as Working Revision
+          </button>
+        }
+        @if (flow.error()) {
+          <p class="warning" role="alert">{{ flow.error() }}</p>
+        }
+      </section>
+    } @else if (models.activeAdoption(); as adoption) {
+      @if (adoption.reconciliation.evolution?.workflowPointer) {
+        <section class="panel full">
+          <h2>Adopted working revision R{{ adoption.resulting.revisionId }}</h2>
+          <p>
+            Adoption <code>{{ adoption.id }}</code>
+          </p>
+          <p>
+            Source review <code>{{ adoption.reviewPackageId }}</code>
+          </p>
+          <a routerLink="/projects">Inspect project provenance</a>
+        </section>
+      }
+    }
+  </div>
+  @if (flow.projects.message(); as message) {
+    <p [attr.role]="message.error ? 'alert' : 'status'">{{ message.text }}</p>
+  }
+}

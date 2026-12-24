@@ -8,6 +8,7 @@ import { feature as aiWorkspace } from './features/ai-workspace/ai-workspace.rou
 import { feature as developerIntent } from './features/developer-intent/developer-intent.route';
 import { feature as projects } from './features/projects/projects.route';
 import { feature as featureDesigner } from './features/feature-designer/feature-designer.route';
+import { feature as workflowDesigner } from './features/workflow-designer/workflow-designer.route';
 
 export const routes: Routes = [
   {
@@ -26,6 +27,12 @@ export const routes: Routes = [
     path: featureDesigner.path,
     title: featureDesigner.label,
     loadComponent: () => import('./features/feature-designer/feature-designer').then((module) => module.FeatureDesigner),
+  },
+  {
+    path: workflowDesigner.path,
+    title: workflowDesigner.label,
+    loadComponent: () =>
+      import('./features/workflow-designer/workflow-designer').then((module) => module.WorkflowDesigner),
   },
   {
     path: modelExplorer.path + '/edit',

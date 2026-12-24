@@ -2,6 +2,7 @@ export interface SemanticRule {
   readonly category: string | readonly string[];
   readonly shape: 'string' | 'array' | 'governing-decision';
   readonly allowsPointer?: boolean;
+  readonly workflowLocal?: boolean;
 }
 
 const sourceModelCategories = [
@@ -38,6 +39,10 @@ const pathRules = new Map<string, SemanticRule>([
   ['userInterfaceModel/targetLanding/logout', { category: 'UI action', shape: 'string' }],
   ['userInterfaceModel/targetLanding/screen', { category: 'Screen', shape: 'string' }],
   ['behaviourModel/workflows/*/trigger', { category: 'UI action', shape: 'string' }],
+  ['behaviourModel/workflows/*/governingDecision', governingDecision],
+  ['behaviourModel/workflows/*/businessRuleIds', { category: 'Business rule', shape: 'array' }],
+  ['behaviourModel/workflows/*/transitions/*/from', { category: 'Workflow node', shape: 'string', workflowLocal: true }],
+  ['behaviourModel/workflows/*/transitions/*/to', { category: 'Workflow node', shape: 'string', workflowLocal: true }],
   ['behaviourModel/fallbacks/*/operation', { category: 'Workflow operation', shape: 'string' }],
   ['developerIntent/proposals/*/exception', { category: 'Intent proposal', shape: 'string' }],
   ['developerIntent/proposals/*/exceptionTo', { category: 'Intent proposal', shape: 'string' }],
