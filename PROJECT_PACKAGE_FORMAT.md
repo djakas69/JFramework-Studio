@@ -16,6 +16,8 @@ An ordinary imported R1 has null `change` and `adoption` records. A controlled e
 
 ## Exact bytes and validation
 
+The optional `solutionDesigns` array requires planning records. Each entry contains an originating request reference, ordered response references, developer alternatives, review history and incorporated review identifiers. Each file reference resolves by SHA-256 in the same artifact table. The item link resolves through the origin in the immutable request. The reader validates these bindings before opening the project. Earlier projects omit this array. See [Solution Designer](SOLUTION_DESIGN.md).
+
 Base64 applies only to original bytes, including BOM and line endings where present. The outer manifest is ordinary JSON. An artifact with the same digest is embedded once, even when multiple revisions reference it. Revisions and source links are resolved against the validated artifact table. Missing, duplicate, malformed and unreferenced artifact entries are rejected.
 
 Studio reads the outer package with strict artifact parsing. Every model snapshot is parsed with the normal standalone model inspector. Restore validates metadata, revision identifiers, parents, active revision and Redo continuity, controlled edit record structure and adoption provenance before publishing state. An adopted snapshot must match the validated candidate bytes, exact governing decisions and parent identity. The existing reconciliation and adoption validators check all embedded review context. External analysis report bodies are omitted.

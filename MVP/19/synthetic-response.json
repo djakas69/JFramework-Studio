@@ -1,0 +1,166 @@
+{
+  "type": "jframework.solution-design-response",
+  "version": "0.1",
+  "responseId": "SYNTHETIC-LOGIN-01",
+  "origin": {},
+  "requestSha256": "REPLACE_WITH_EXACT_FILE_SHA256",
+  "synthetic": true,
+  "interpretation": "Compare independent login auditing options. Synthetic acceptance example only.",
+  "conclusion": "alternatives",
+  "alternatives": [
+    {
+      "id": "sync",
+      "approach": "Synchronous audit write",
+      "modelReferences": [
+        "BR-003",
+        "WF-001"
+      ],
+      "benefits": [
+        "Immediate acknowledgement"
+      ],
+      "drawbacks": [
+        "Adds latency"
+      ],
+      "architectureChanges": [
+        "Introduce a separate audit persistence boundary"
+      ],
+      "components": [
+        "Login workflow",
+        "Audit writer"
+      ],
+      "dependencies": [
+        "Define event schema and audit ownership"
+      ],
+      "constraints": [
+        "BR-003 applies to application logging only."
+      ],
+      "risks": [
+        "Database outage may block login"
+      ],
+      "assumptions": [
+        "Independent storage is available"
+      ],
+      "questions": [
+        "Which fields and retention periods are permissible?"
+      ],
+      "evidenceNeeds": [
+        "Measure failure behaviour and throughput"
+      ],
+      "verification": [
+        "Simulate unavailable storage and replay"
+      ],
+      "requiredDecisions": [
+        "Propose a separate sensitive-data policy for audit storage"
+      ],
+      "limitations": [
+        "Synthetic comparison only"
+      ]
+    },
+    {
+      "id": "async",
+      "approach": "Asynchronous audit queue",
+      "modelReferences": [
+        "BR-003",
+        "WF-001"
+      ],
+      "benefits": [
+        "Decouples login latency"
+      ],
+      "drawbacks": [
+        "Requires durable delivery"
+      ],
+      "architectureChanges": [
+        "Introduce a separate audit persistence boundary"
+      ],
+      "components": [
+        "Login workflow",
+        "Audit writer"
+      ],
+      "dependencies": [
+        "Define event schema and audit ownership"
+      ],
+      "constraints": [
+        "BR-003 applies to application logging only."
+      ],
+      "risks": [
+        "Replay could duplicate events"
+      ],
+      "assumptions": [
+        "Independent storage is available"
+      ],
+      "questions": [
+        "Which fields and retention periods are permissible?"
+      ],
+      "evidenceNeeds": [
+        "Measure failure behaviour and throughput"
+      ],
+      "verification": [
+        "Simulate unavailable storage and replay"
+      ],
+      "requiredDecisions": [
+        "Propose a separate sensitive-data policy for audit storage"
+      ],
+      "limitations": [
+        "Synthetic comparison only"
+      ]
+    },
+    {
+      "id": "service",
+      "approach": "Dedicated audit service",
+      "modelReferences": [
+        "BR-003",
+        "WF-001"
+      ],
+      "benefits": [
+        "Central ownership"
+      ],
+      "drawbacks": [
+        "Additional deployment"
+      ],
+      "architectureChanges": [
+        "Introduce a separate audit persistence boundary"
+      ],
+      "components": [
+        "Login workflow",
+        "Audit writer"
+      ],
+      "dependencies": [
+        "Define event schema and audit ownership"
+      ],
+      "constraints": [
+        "BR-003 applies to application logging only."
+      ],
+      "risks": [
+        "Network failure"
+      ],
+      "assumptions": [
+        "Independent storage is available"
+      ],
+      "questions": [
+        "Which fields and retention periods are permissible?"
+      ],
+      "evidenceNeeds": [
+        "Measure failure behaviour and throughput"
+      ],
+      "verification": [
+        "Simulate unavailable storage and replay"
+      ],
+      "requiredDecisions": [
+        "Propose a separate sensitive-data policy for audit storage"
+      ],
+      "limitations": [
+        "Synthetic comparison only"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "claim": "An asynchronous writer might reduce perceived latency.",
+      "sources": [],
+      "date": null,
+      "limitations": "Synthetic hypothesis. No research or benchmarks performed."
+    }
+  ],
+  "suggestedDecision": "Investigate asynchronous delivery",
+  "rationale": "Measure outage behaviour before deciding."
+}

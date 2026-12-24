@@ -18,6 +18,8 @@ type ConfirmDiscard = (message: string) => boolean;
 
 interface OpenProject {
   readonly planning?: Planning;
+  readonly designs?: readonly import('../solution-design/design').Design[];
+  readonly savedDesigns?: ProjectSnapshot['designs'];
   readonly savedPlanning?: Planning;
   readonly planningEpoch?: number;
   readonly metadata: ProjectMetadata;
@@ -68,12 +70,19 @@ export class ProjectWorkspaceStore {
     const project = this.project();
     return (
       !!project &&
-      (project.planning !== project.savedPlanning ||
+      (project.designs !== project.savedDesigns ||
+        project.planning !== project.savedPlanning ||
         !project.savedModel ||
         !sameModelSession(project.savedModel, this.models.session()))
     );
   });
 
+  updateDesigns(designs: NonNullable<ProjectSnapshot['designs']>) {
+    const project = this.project();
+    if (!project || this.busy() || !project.planning) return false;
+    this.state.set({ ...project, designs });
+    return true;
+  }
   updatePlanning(planning: Planning): boolean {
     const project = this.state();
     if (!project || this.busy() || project.metadata.id !== planning.projectId) return false;
@@ -176,7 +185,12 @@ export class ProjectWorkspaceStore {
     this.operation.set('saving');
     this.feedback.set(null);
     try {
-      const download = await this.persistence.prepare(project.metadata, model, project.planning);
+      const download = await this.persistence.prepare(
+        project.metadata,
+        model,
+        project.planning,
+        project.designs,
+      );
       if (
         this.project() !== project ||
         base !== this.models.adoptionBase() ||
@@ -224,6 +238,8 @@ export class ProjectWorkspaceStore {
       planningEpoch: this.models.revision(),
       planning: saved.planning,
       savedPlanning: saved.planning,
+      designs: saved.designs,
+      savedDesigns: saved.designs,
       savedModel: model,
       savedInfo: saved.snapshot,
       artifactCount: saved.artifactCount,

@@ -1,5 +1,50 @@
 # JFramework Studio implementation report
 
+## MVP 19 · Solution Design & AI Assistance
+
+Studio v0.19.0 on `19-Solution-Design-AI-Assistance` starts at the released v0.18.0 tag. Developer acceptance and stabilization are complete at v0.19.0.
+
+Business Requests and its plan items open a contextual Solution Designer. Request preparation combines the current semantic index, existing planning analysis and a recursive dependency snapshot. Each preparation has distinct IDs, model and planning digests and an inspectable export. Response imports validate identity, schema, uniqueness and the exact request file before attaching original bytes. Review history, developer alternatives and explicit plan references are independent of advisory content. Stale context blocks new decisions and incorporation. The portable manifest stores original files by digest and supports older snapshots without design records.
+
+### Verification
+
+| Check | Result |
+| --- | --- |
+| Automated | All 285 tests across 20 files passed with `npm test -- --watch=false`. The 277 prior tests and eight additional tests cover context and filtering, identity and byte binding, malformed files, unresolved IDs, comparison, manual entry and decision guards, dependency changes, package rejection and compatibility. |
+| Production | `npm run build` passed at 0.19.0. |
+| Chrome | Opened the local MVP 18 export, followed the individual item link, checked R4 and the saved technical question, prepared and exported the request, rejected a wrong digest and imported the bound synthetic fixture. Compared three alternatives and recorded a test preference for asynchronous delivery with a rationale. Incorporated it separately and saved a new local copy. |
+| Portability | A new Chrome profile restored all three alternatives, the decision and link. The narrow viewport check at 390 px passed. The exported model, revision history and planning data matched the original. R4 stayed active. The original 13 artifact records matched exactly. All 15 payloads including request and response passed Base64, byte-size and SHA-256 checks. |
+| Input | The local 1,497,204-byte R4 export retained SHA-256 `88c7f1d1e191c1685fb7015ba5cc0818e3575e20b07e8d234b67733a86cdd3a6` before and after the browser runs. Exports remained outside the tracked changes. |
+
+The supplied local project calls the request **Dedicated Login Audit Database** and its item **Resolve technical decision**. Its question is “Which database technology and persistence strategy should be used for independent login auditing?” The test used the stored wording. The existing logging restriction retains its original scope. Extending controls to independent storage remains a proposed decision. The synthetic review establishes no research evidence, execution, semantic approval or implemented change. The Chrome run above used a synthetic fixture. The developer subsequently completed the independent acceptance below.
+
+### Developer acceptance and independent project verification
+
+The developer confirmed **5/5 functional groups passed** with an externally generated AI solution design response, developer review, incorporation into the Change Plan, stale-context detection and cross-browser project restoration.
+
+The developer's independent JSON audit confirmed that R4 remained active and all four semantic revisions and the entire MVP 18 planning section were unchanged. All 13 original embedded artifacts were byte-identical. All 15 embedded artifacts passed Base64, byte-size and SHA-256 verification. The original AI request and response, all three alternatives and all three research findings survived the round trip. The model and planning integrity references and ALT-001 review and incorporation links were valid. Verification execution statuses were unchanged.
+
+### Stabilization
+
+The rendered regression test retains a nonempty follow-up rationale after recording a preference. It checks that both review and incorporation are enabled before the requirement edit and disabled afterward. Direct calls to both actions under stale context leave the original review and empty incorporation history intact. The item retains its original result. This strengthens one of the existing 285 tests. The stabilization rerun passed **285/285** across 20 files, including all 277 pre-MVP 19 tests. The v0.19.0 production build passed.
+
+Potential follow-up work includes improving the comparison layout and reducing redundant context in large exports. Both remain outside this stabilization. The application behavior and contracts are unchanged.
+
+### Protected artifact audit
+
+The original workspace audit found **10/12** matches. The two MVP 10 files below had 163 and 879 extra carriage returns respectively. Expanding only the trusted LF line endings to CRLF in memory reproduced the entire original working copies. The exact cause of those earlier conversions is unknown. The system uses `core.autocrlf=true`, and all 12 explicit path rules override it with `-text` in both the working tree and index.
+
+After verifying each index blob against the v0.14.0 trusted byte counts and SHA-256 values and the v0.18.0 release, the stabilization audit copied the two raw Git blobs directly to their working paths as binary buffers. The right column below gives the restored values. A fresh isolated checkout from the index preserved all original line endings, including mixed endings. Refreshing Git’s cached file metadata cleared the two stale status entries. The index blobs, checkout configuration and attributes stayed unchanged. No other paths were normalized.
+
+**Final result:** all 12 protected artifacts matched their expected byte counts and SHA-256 digests in the working tree, index, isolated checkout and release. No discrepancies remain.
+
+| File | Before restoration · bytes and SHA-256 | Restored and trusted · bytes and SHA-256 |
+| --- | --- | --- |
+| `MVP/10/FEAT-001.model-generation-request.v0.1.json` | 116,214 · `51af277766cfa474ef23a16ccec1e39c6535ed8f11385e1e8d3fe16d6edc0113` | 116,051 · `5302c97bdebf2e86e33347c09ca7947436766773caf67180e5795b5e603c381c` |
+| `MVP/10/FEAT-001.model-generation-response.v0.1.json` | 34,304 · `f4e84f64389a899386843738dafd0698f2b3e127918eec0c4cf770926629ce00` | 33,425 · `cf0ea6313b40bcf5735b869849d09bf3ef72b970690843966706964923b5bd5f` |
+
+[Manual acceptance, response fixture and local contract](SOLUTION_DESIGN.md)
+
 ## MVP 18 · Business Request & Change Planning
 
 Studio v0.18.0 starts from the released v0.17.0 baseline (`e058369`) on `18-Business-Request-Change-Planning`. Business Requests adds structured request intake, explicit lifecycle decisions, revision-bound change planning, model-backed context, research records and contextual designer navigation.

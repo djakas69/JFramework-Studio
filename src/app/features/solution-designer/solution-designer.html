@@ -1,0 +1,272 @@
+<header>
+  <div>
+    <a
+      routerLink="/business-requests"
+      [queryParams]="{
+        project: query.get('project'),
+        request: query.get('request'),
+        plan: query.get('plan'),
+        item: item()?.id,
+      }"
+      >← Business Requests</a
+    >
+    <h1>Solution Designer</h1>
+  </div>
+  <button (click)="save()" [disabled]="!!projects.busy() || !projects.project()">
+    Save Project
+  </button>
+</header>
+@if (projects.message(); as feedback) {
+  <p role="status">{{ feedback.text }}</p>
+}
+@if (business(); as b) {
+  @if (plan(); as p) {
+    @if (item(); as i) {
+      <section>
+        <small>{{ p.feature }} · Base R{{ p.revision }} · {{ b.status }}</small>
+        <h2>{{ b.title }}</h2>
+        <p>{{ b.description }}</p>
+        <label
+          >Change plan item<select #pick (change)="changeItem(pick.value)">
+            @for (row of p.items; track row.id) {
+              <option [value]="row.id" [selected]="row.id === i.id">
+                {{ row.operation }} · {{ row.id }}
+              </option>
+            }
+          </select></label
+        >
+        <div class="columns">
+          <div>
+            <h3>Proposed change</h3>
+            <p>{{ i.proposal }}</p>
+            <p>{{ i.rationale }}</p>
+            <strong>{{ i.solution }} · {{ i.research }}</strong>
+          </div>
+          <div>
+            <h3>Technical question</h3>
+            <p>{{ i.question || b.question || 'Unspecified' }}</p>
+            <strong>Required decision</strong>
+            <p>{{ i.decision || b.decision || p.decisions || 'Unspecified' }}</p>
+          </div>
+        </div>
+        <details>
+          <summary>Request, plan and dependencies · {{ i.dependencies.length }}</summary>
+          <p>{{ b.id }} · {{ b.rationale }} · {{ b.solution }} · {{ b.research }}</p>
+          <p>{{ p.id }} · {{ p.objective }}</p>
+          <p>{{ b.question }} · {{ b.decision }} · {{ p.decisions }}</p>
+          <p>{{ p.questions }} {{ p.researchNeeds }}</p>
+          <p>{{ b.constraints }} {{ i.constraints }}</p>
+          <p>{{ i.evidence }} {{ b.evidence }}</p>
+          @for (dep of scope()?.dependencies; track dep.id) {
+            <p>{{ dep.operation }} · {{ dep.status }} · {{ dep.proposal }} · {{ dep.id }}</p>
+          }
+        </details>
+      </section>
+      <section>
+        <h2>Prepare context</h2>
+        <p>
+          {{ p.selected.length }} selected model references ·
+          {{ scope()?.dependencies?.length }} prerequisite items ·
+          {{ p.researchNeeds || 'No plan research notes' }}
+        </p>
+        <p>
+          Preparing a request creates a local snapshot for inspection. Export only after reviewing
+          its contents.
+        </p>
+        @if (locked()) {
+          <p class="warning">
+            Read only. Check plan revision, references, request and item status before preparing a
+            request.
+          </p>
+        }
+        <label
+          >Additional information (optional)<textarea
+            #extra
+            [value]="supplement()"
+            (input)="supplement.set(extra.value)"
+            placeholder="Only include missing, non-sensitive details"
+          ></textarea>
+        </label>
+        <div class="actions">
+          <button class="primary" [disabled]="locked() || pending()" (click)="create()">
+            Prepare request
+          </button>
+          @if (records().length) {
+            <label
+              >Design history<select #history (change)="inspect(history.value)">
+                @for (d of records(); track d.request.sha256) {
+                  <option [value]="d.request.sha256" [selected]="selected() === d.request.sha256">
+                    R{{ origin(d).revision }} · {{ origin(d).designId }}
+                  </option>
+                }
+              </select></label
+            >
+          }
+        </div>
+      </section>
+      @if (message()) {
+        <p class="notice" role="status">{{ message() }}</p>
+      }
+      @if (record(); as d) {
+        <section>
+          @if (outdated()) {
+            <p class="warning">
+              Outdated context · Review the plan and prepare a new request before making decisions.
+            </p>
+          }
+          <h2>Request · R{{ origin(d).revision }}</h2>
+          <code>{{ origin(d).requestId }} · SHA-256 {{ d.request.sha256 }}</code>
+          <details>
+            <summary>Inspect prepared context and expected response</summary>
+            <pre>{{ d.request.text }}</pre>
+          </details>
+          <p>
+            Check for sensitive information before sharing. Send the exact file and digest to your
+            chosen agent.
+          </p>
+          <div class="actions">
+            <button (click)="download(d.request)">Export request</button>
+            <label
+              >Import response<input
+                type="file"
+                accept=".json"
+                #upload
+                [disabled]="pending() || !!projects.busy()"
+                (change)="importFile(upload.files?.[0]); upload.value = ''"
+            /></label>
+          </div>
+          @for (file of d.responses; track file.sha256) {
+            @let r = response(file);
+            <article>
+              <strong
+                >{{ r.synthetic ? 'Synthetic example' : 'AI proposal' }} · {{ r.responseId }} ·
+                {{ r.conclusion }}</strong
+              >
+              <p>{{ r.interpretation }}</p>
+              @if (hasUnresolved(r.alternatives)) {
+                <strong class="warning"
+                  >Partially resolved · inspect the flagged model IDs below.</strong
+                >
+              }
+              <p>Suggested decision · {{ r.suggestedDecision }} {{ r.rationale }}</p>
+              @for (f of r.findings; track $index) {
+                <p class="warning">
+                  Unverified claim · {{ f.claim }} · {{ f.sources.join(' · ') || 'No sources' }} ·
+                  {{ f.date || 'Undated' }} · {{ f.limitations }}
+                </p>
+              }
+              <details>
+                <summary>Original response · {{ file.filename }}</summary>
+                <code>{{ file.sha256 }}</code
+                ><button (click)="download(file)">Download original</button>
+                <pre>{{ file.text }}</pre>
+              </details>
+            </article>
+          }
+        </section>
+        <section>
+          <h2>Compare proposals · {{ options().length }}</h2>
+          <label
+            >Developer-authored approach<textarea
+              #manualInput
+              [value]="manualText()"
+              (input)="manualText.set(manualInput.value)"
+            ></textarea>
+          </label>
+          <button [disabled]="disabled() || !manualText().trim()" (click)="manual()">
+            Record developer solution
+          </button>
+          @if (options().length) {
+            <h3>Developer review</h3>
+            <label
+              >Decision<select
+                #action
+                (change)="reviewAction.set(decisions[action.selectedIndex]!)"
+              >
+                @for (choice of decisions; track choice) {
+                  <option [selected]="choice === reviewAction()">{{ choice }}</option>
+                }
+              </select></label
+            >
+            <label
+              >Decision rationale or follow-up request<textarea
+                #note
+                [value]="notes()"
+                (input)="notes.set(note.value)"
+              ></textarea>
+            </label>
+            <p>
+              Apply this review to one proposal below. Incorporation records a planning reference
+              only. Dependencies, research and model adoption still require separate review.
+            </p>
+            <div class="columns">
+              @for (row of options(); track row.option) {
+                @let option = row.option;
+                <article>
+                  <small
+                    >{{ row.source === 'manual' ? 'Developer' : 'Advisory · ' + row.source }} /
+                    {{ option.id }}</small
+                  >
+                  <h3>{{ option.approach }}</h3>
+                  @for (id of option.modelReferences; track id) {
+                    <code [class.warning]="unresolved(id)"
+                      >{{ id }} ·
+                      {{ unresolved(id) ? 'Unresolved or ambiguous' : 'Declared' }}</code
+                    >
+                  }
+                  @if (row.source !== 'manual' && !option.modelReferences.length) {
+                    <small>No model references supplied</small>
+                  }
+                  @for (key of fields; track key) {
+                    @if (option[key].length) {
+                      <h4>{{ fieldLabel(key) }}</h4>
+                      <ul>
+                        @for (value of option[key]; track $index) {
+                          <li>{{ value }}</li>
+                        }
+                      </ul>
+                    }
+                  }
+                  <button
+                    (click)="review(row.source, option)"
+                    [disabled]="disabled() || !notes().trim()"
+                  >
+                    Record review
+                  </button>
+                  @if (row.review; as review) {
+                    <p>
+                      <strong>{{ review.decision }}</strong> · {{ review.rationale }}
+                    </p>
+                    @if (d.incorporated.includes(review.id)) {
+                      <strong>Incorporated into plan</strong>
+                    } @else if (review.decision === 'Prefer') {
+                      <button
+                        class="primary"
+                        [disabled]="!eligible(d, review)"
+                        (click)="incorporate(review)"
+                      >
+                        Incorporate into item
+                      </button>
+                    }
+                  }
+                </article>
+              }
+            </div>
+          }
+          <details>
+            <summary>Decision history · {{ d.reviews.length }}</summary>
+            @for (entry of d.reviews; track entry.id) {
+              <p>
+                {{ entry.source }} / {{ entry.alternative }} · {{ entry.decision }} ·
+                {{ entry.rationale }}
+                {{ d.incorporated.includes(entry.id) ? ' · Incorporated' : '' }}
+              </p>
+            }
+          </details>
+        </section>
+      }
+    }
+  }
+} @else {
+  <p>Open a saved change plan item from Business Requests.</p>
+}
