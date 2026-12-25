@@ -94,6 +94,33 @@ export const stylesheet: StylesheetJson = [
     selector: 'edge.flow',
     style: { ...stroke('#127968'), width: 3 },
   },
+  {
+    selector: 'node.proposal',
+    style: {
+      width: 194,
+      'font-size': 13,
+      'font-weight': 'bold',
+      'text-wrap': 'ellipsis',
+      'text-max-width': '170px',
+      'background-color': '#fff3df',
+      'border-color': '#b96c12',
+      'border-width': 3,
+      'border-style': 'dashed',
+    },
+  },
+  {
+    selector: 'edge.proposal',
+    style: {
+      'font-size': 11,
+      'text-wrap': 'wrap',
+      'text-max-width': '100px',
+      'text-background-padding': '3px',
+      'line-style': 'dashed',
+      width: 3,
+      ...stroke('#b26507'),
+      'font-weight': 'bold',
+    },
+  },
   { selector: '.muted', style: { opacity: 0.38 } },
   {
     selector: 'edge.into',
@@ -117,7 +144,8 @@ export const stylesheet: StylesheetJson = [
     },
   },
 ];
-function nodeText(v: Vertex) {
+export function nodeText(v: Pick<Vertex, 'name' | 'id' | 'proposal' | 'category'>) {
+  if (v.proposal) return v.name.trim().replace(/\s+/gu, ' ') || 'Unnamed component';
   const name = v.name || v.category;
   return v.id.slice(0, 27) + '\n' + (name.length > 39 ? name.slice(0, 37) + '…' : name);
 }
@@ -170,6 +198,8 @@ export class SystemCanvas {
       let width = container.clientWidth,
         height = container.clientHeight;
       const observer = new ResizeObserver(() => {
+        // Keep the viewport while switching modes with a hidden canvas.
+        if (!container.clientWidth || !container.clientHeight) return;
         if (container.clientWidth === width && container.clientHeight === height) return;
         width = container.clientWidth;
         height = container.clientHeight;
@@ -190,6 +220,7 @@ export class SystemCanvas {
       const rows: ElementDefinition[] = view.nodes.map((n) => ({
         data: { id: n.key, label: nodeText(n), color: colors[n.authority] },
         classes: [
+          n.proposal ? 'proposal' : '',
           n.group ? 'portal' : '',
           n === view.focus ? 'root' : '',
           n.diagnostic ? 'issue' : '',
@@ -205,15 +236,17 @@ export class SystemCanvas {
           },
           classes:
             (directed(edge) ? 'directed ' : '') +
-            (edge.type === 'Visual grouping'
-              ? 'group'
-              : edge.type === 'Containment'
-                ? 'nesting'
-                : edge.type === 'Workflow transition'
-                  ? 'flow'
-                  : edge.type === 'Semantic reference'
-                    ? ''
-                    : 'computed'),
+            (edge.type === 'Proposed relationship'
+              ? 'proposal'
+              : edge.type === 'Visual grouping'
+                ? 'group'
+                : edge.type === 'Containment'
+                  ? 'nesting'
+                  : edge.type === 'Workflow transition'
+                    ? 'flow'
+                    : edge.type === 'Semantic reference'
+                      ? ''
+                      : 'computed'),
         });
       cy.batch(() => {
         cy.elements().remove();
@@ -247,23 +280,31 @@ export class SystemCanvas {
     if (!cy) return;
     const { nodes, focus } = this.graph();
     const group = !focus.element;
+    // Leave room for the two-line predicate in the proposal overlay only.
+    const overlay = nodes.some((v) => v.proposal);
+    const spacing = overlay ? 340 : 224,
+      pitch = overlay ? 174 : 143;
     const cols = Math.ceil(Math.sqrt((nodes.length - 1) * 0.66)) || 1;
+    const step = overlay ? 168 : 139;
     const columns = [0, 0, 0];
     cy.nodes().forEach((n) => {
       const i = n.data('id') === focus.key ? -1 : nodes.findIndex((v) => v.key === n.id()) - 1;
       if (group) {
         n.position(
           i < 0
-            ? { x: (cols - 1) * 112, y: 0 }
-            : { x: (i % cols) * 224, y: 146 + Math.floor(i / cols) * 143 },
+            ? { x: ((cols - 1) * spacing) / 2, y: 0 }
+            : { x: (i % cols) * spacing, y: (overlay ? 170 : 146) + Math.floor(i / cols) * pitch },
         );
         return;
       }
       const col = i < 0 ? 1 : n.edgesTo(cy.getElementById(focus.key)).length ? 0 : 2;
-      n.position({ x: col * 332, y: columns[col]!++ * 139 });
+      n.position({ x: col * 332, y: columns[col]!++ * step });
     });
     if (!group)
-      cy.getElementById(focus.key).position({ x: 332, y: (Math.max(...columns) - 1) * 69 });
+      cy.getElementById(focus.key).position({
+        x: 332,
+        y: (Math.max(...columns) - 1) * (overlay ? step / 2 : 69),
+      });
     this.fit();
   }
 }
@@ -297,5 +338,8 @@ function scaleMarkers(graph: Core) {
   const zoom = graph.zoom();
   const scale = Math.min(4, Math.max(0.65, 1.3 / zoom));
   graph.edges('.directed').style('arrow-scale', scale);
-  graph.edges().not('.directed').style('arrow-scale', scale * 0.75);
+  graph
+    .edges()
+    .not('.directed')
+    .style('arrow-scale', scale * 0.75);
 }

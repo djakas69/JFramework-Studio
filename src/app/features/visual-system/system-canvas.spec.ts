@@ -6,7 +6,7 @@ import { PlanningStore } from '../../core/planning/planning-store';
 import { inspectModel } from '../../core/model/model-import';
 import { buildSemanticIndex } from '../../core/model/semantic-index';
 import cytoscape from 'cytoscape';
-import { highlight, stylesheet } from './system-canvas';
+import { highlight, stylesheet, nodeText } from './system-canvas';
 import { directed, type Connection } from '../../core/visual-system/projection';
 
 function fixture() {
@@ -27,6 +27,30 @@ function fixture() {
   });
 }
 describe('Explorer canvas focus and connectors', () => {
+  it('uses the proposal name while keeping the full id outside the drawing label', () => {
+    const id = 'CMP-11111111-2222-4333-8444-555555555555';
+    const name = 'LogToExternalApi';
+    const row = { category: 'Integration', proposal: true, id, name };
+    expect(nodeText(row)).toBe(name);
+    expect(nodeText({ ...row, name: '  ' })).toBe('Unnamed component');
+    expect(row.id).toBe(id);
+    expect(nodeText({ ...row, name: 'A\nlong name' })).toBe('A long name');
+  });
+  it('limits proposal text to the node interior and keeps both proposal markers on selection', () => {
+    const cy = fixture();
+    const label = 'VeryLongComponentNameWithoutWordBoundaries'.repeat(3);
+    const node = cy.$('#a').addClass('proposal').data('label', label);
+    expect(node.style('text-wrap')).toBe('ellipsis');
+    expect(parseFloat(node.style('text-max-width'))).toBeLessThan(node.width());
+    const ref = cy.$('#ref').addClass('proposal');
+    expect(ref.style('text-wrap')).toBe('wrap');
+    expect(ref.style('line-style')).toBe('dashed');
+    highlight(cy, 'ref');
+    expect(ref.style('source-arrow-shape')).toBe('square');
+    expect(ref.style('target-arrow-shape')).toBe('triangle');
+    expect(cy.nodes('.selected').length).toBe(2);
+    cy.destroy();
+  });
   it('anchors circles only to the two connected nodes across a crossing', () => {
     const cy = fixture();
     cy.add({

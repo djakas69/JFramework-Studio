@@ -20,6 +20,8 @@ interface OpenProject {
   readonly planning?: Planning;
   readonly designs?: readonly import('../solution-design/design').Design[];
   readonly specifications?: ProjectSnapshot['specifications'];
+  readonly visualDesigns?: ProjectSnapshot['visualDesigns'];
+  readonly savedVisualDesigns?: ProjectSnapshot['visualDesigns'];
   readonly savedSpecifications?: ProjectSnapshot['specifications'];
   readonly savedDesigns?: ProjectSnapshot['designs'];
   readonly savedPlanning?: Planning;
@@ -72,7 +74,8 @@ export class ProjectWorkspaceStore {
     const project = this.project();
     return (
       !!project &&
-      (project.specifications !== project.savedSpecifications ||
+      (project.visualDesigns !== project.savedVisualDesigns ||
+        project.specifications !== project.savedSpecifications ||
         project.designs !== project.savedDesigns ||
         project.planning !== project.savedPlanning ||
         !project.savedModel ||
@@ -80,6 +83,12 @@ export class ProjectWorkspaceStore {
     );
   });
 
+  updateVisualDesigns(visualDesigns: NonNullable<ProjectSnapshot['visualDesigns']>) {
+    const project = this.state();
+    if (!project || this.busy()) return false;
+    this.state.set({ ...project, visualDesigns });
+    return true;
+  }
   updateSpecifications(specifications: NonNullable<ProjectSnapshot['specifications']>) {
     const project = this.project();
     if (!project || this.busy()) return false;
@@ -200,6 +209,7 @@ export class ProjectWorkspaceStore {
         project.planning,
         project.designs,
         project.specifications,
+        project.visualDesigns,
       );
       if (
         this.project() !== project ||
@@ -250,6 +260,8 @@ export class ProjectWorkspaceStore {
       savedPlanning: saved.planning,
       designs: saved.designs,
       savedDesigns: saved.designs,
+      visualDesigns: saved.visualDesigns,
+      savedVisualDesigns: saved.visualDesigns,
       specifications: saved.specifications,
       savedSpecifications: saved.specifications,
       savedModel: model,

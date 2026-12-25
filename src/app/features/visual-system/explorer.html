@@ -21,8 +21,45 @@
         >{{ summary()?.elements }} indexed · {{ summary()?.resolved }} resolved ·
         {{ p.categories.length }} groups</span
       >
-      <span class="badge">Read only</span>
+      <div class="tools">
+        @if (designing()) {
+          <button (click)="designing.set(false)">Return to Explorer</button>
+        } @else {
+          <span class="badge">Read only</span>
+          <button
+            class="primary"
+            [disabled]="!project() || !store.feature()"
+            [title]="
+              !project()
+                ? 'Open a project first.'
+                : !store.feature()
+                  ? 'A feature identifier is required.'
+                  : 'Propose changes without editing declarations.'
+            "
+            (click)="enterDesign()"
+          >
+            Design Mode
+            @if (featureDesigns().length) {
+              ({{ featureDesigns().length }})
+            }
+          </button>
+        }
+      </div>
     </div>
+    @if (!designing() && featureDesigns().length) {
+      <section class="portfolio" aria-label="Saved visual designs">
+        <b>Saved designs</b>
+        @for (row of savedDesigns(); track row.id) {
+          <div>
+            <span [class.live]="row.scope === 'Current revision'"
+              >{{ row.scope }} · R{{ row.revision }}</span
+            >
+            <strong>{{ row.status }} · v{{ row.version }}</strong>
+            <span [title]="row.id">{{ row.objective }}</span>
+          </div>
+        }
+      </section>
+    }
     <nav class="crumbs" aria-label="Explorer scopes">
       <button (click)="root()">System overview</button>
       @for (step of stack(); track $index) {
@@ -40,7 +77,16 @@
         }
       }
     </nav>
-    <div class="work">
+    @if (project() && store.feature()) {
+      <studio-component-designer
+        [hidden]="!designing()"
+        [model]="p"
+        [scope]="slice"
+        [seed]="selected()?.id ?? ''"
+        (inspect)="inspectDesign($event)"
+      />
+    }
+    <div class="work" [style.display]="designing() ? 'none' : null">
       <aside aria-label="Scope and filters">
         <label
           >Perspective<select #view (change)="perspective(options[view.selectedIndex]!)">

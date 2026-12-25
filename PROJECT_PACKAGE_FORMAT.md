@@ -14,6 +14,10 @@ Each revision records its `id`, `parent`, UTC `timestamp`, original file metadat
 
 An ordinary imported R1 has null `change` and `adoption` records. A controlled edit retains its existing change metadata, including transaction, operation, reason, changed locations and validation summary. An adopted revision has a null `change` and an `adoption` record with its ID, feature, review identity, historic authorization, previous and resulting revision identities, findings and timestamp. The original Model Store epoch used when preparing the adoption is retained as `preparedEpoch` to validate the existing adoption ID. The record references the exact reconciliation review, request and response by digest and original filename. Studio can prepare the existing adoption export from the reconstructed revision record under that workspace's separate export approval.
 
+## Optional visual design history
+
+Studio v0.22.0 can add a `visualDesigns` object with `version` equal to `0.1` and `sha256` identifying a UTF-8 portfolio artifact. The field is absent for projects without saved proposals. The artifact has its own identity and never occupies a model revision slot. Older input packages continue to open. Readers that strictly validate the older manifest can reject the optional field. See the [draft and persistence contract](VISUAL_DESIGN_DRAFT_CONTRACT.md) for validation, history and review binding.
+
 ## Exact bytes and validation
 
 The optional `implementationSpecifications` array links a `record` digest and an ordered `files` list of download digests to the existing artifact table. Records contain bounded specification versions, scope and model references, assessments, signoffs and export receipts. Studio checks project identity, version order, scope and content hashes, review bindings, artifact references and reproducible export bytes before publishing the workspace. It recomputes current eligibility separately. Historical entries can outlive their originating revision. Projects created with Studio v0.15–0.19 may omit this extension. [Implementation Specification contract](IMPLEMENTATION_SPECIFICATION.md)

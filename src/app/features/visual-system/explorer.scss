@@ -116,6 +116,33 @@ a:focus-visible {
   letter-spacing: 0.07em;
   text-transform: uppercase;
 }
+.portfolio {
+  margin-top: 6px;
+  padding: 9px 14px;
+  font-size: 0.85rem;
+  border: 1px solid #d5e0e9;
+  border-radius: 8px;
+  max-height: 10rem;
+  overflow: auto;
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    padding-top: 5px;
+  }
+  div > :first-child {
+    color: #865417;
+    font-weight: 600;
+  }
+  div > .live:first-child {
+    color: #086a63;
+  }
+  div > :last-child {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+}
 .crumbs {
   padding: 10px 0;
 }

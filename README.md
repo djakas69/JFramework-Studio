@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.21.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+JFramework Studio v0.22.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
 
 ## Prerequisites
 
@@ -16,6 +16,20 @@ npm start
 ```
 
 Open [the local app](http://localhost:4200). The development server reloads when application files change.
+
+## Propose a component design
+
+Explorer shows the number of saved designs for this feature next to **Design Mode**. Under **Saved designs**, check the objective, revision, latest saved version and review disposition. Current revision requires a matching project, feature, revision and model digest. An earlier review stays with its original version. Saved proposals stay outside the authoritative index.
+
+On the accepted R4 export, expect **Design Mode (1)** and **Clarification needed · v1**. **MVP 22 received final developer acceptance.** All five original groups and [both stabilization scenarios (S1 and S2)](MVP_22_MANUAL_ACCEPTANCE.md#final-stabilization) passed. The developer reproduced the review digest independently.
+
+Proposed nodes use their names on the canvas. Select the node to see the stable identifier in Properties. For a reproducible check of the reviewed version, see the [exact review digest contract and independent example](VISUAL_DESIGN_DRAFT_CONTRACT.md#reviewed-content-digest--imp-003).
+
+Open a project with an identified feature. In **Visual System Explorer**, select a declaration and choose **Design Mode**. Studio reuses the project, feature, working revision and declaration catalogue. Enter an objective and add a component. Review its references, then pick both endpoints on the canvas or use the selectors. Choose the relationship meaning explicitly. Amber dashed items belong to the proposal.
+
+Switch between **Current model** and **With proposals**. Use **Impact** to compare explicit references with computed neighbours. **Save draft** creates a version in the open workspace. **Save Project** downloads the versions and their review history. Save before leaving the workspace. A design approval applies only to the reviewed content and base. It grants no implementation authority.
+
+[Designer guide and scope](VISUAL_COMPONENT_DESIGNER.md) · [Draft and storage contract](VISUAL_DESIGN_DRAFT_CONTRACT.md) · [Five manual checks](MVP_22_MANUAL_ACCEPTANCE.md)
 
 ## Explore the working model
 

@@ -28,7 +28,7 @@ export const types = [
   'Computed dependency',
   'Visual grouping',
 ] as const;
-export type Relation = (typeof types)[number];
+export type Relation = (typeof types)[number] | 'Proposed relationship';
 export const authorities = [
   'Source fact',
   'Approved target',
@@ -50,6 +50,7 @@ export interface Vertex {
   element?: ModelElement;
   node?: JsonNode;
   group?: string;
+  proposal?: boolean;
   diagnostic?: string;
 }
 export interface Connection {

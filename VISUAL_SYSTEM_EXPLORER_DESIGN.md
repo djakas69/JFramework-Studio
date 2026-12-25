@@ -1,5 +1,9 @@
 # Visual System Explorer · v0.21.0
 
+## Extension in MVP 22
+
+[Visual Component Designer](VISUAL_COMPONENT_DESIGNER.md) consumes the current scope and declaration offsets in an explicit mode. Explorer continues to read the accepted projection. The shared canvas has optional proposal styling, and draft links exist only in the comparison graph.
+
 ## Ownership and scope
 
 Project Workspace supplies identity and the active revision. The existing model store and semantic index supply declarations, locations, scoped reference resolution and historical context. The Explorer projects one active feature at a time. A future feature selector can bind a different model and index at the projection boundary. The current import format supplies a single feature. Coverage describes indexed declarations and explicit scope limits. Missing declarations cannot establish the absence of functionality in the application.

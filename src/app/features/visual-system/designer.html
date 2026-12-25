@@ -1,0 +1,623 @@
+@let c = edit(); @let d = draft();
+<section class="design" aria-label="Visual Component Designer">
+  <div class="bar">
+    <div>
+      <small>Design Mode · {{ model().top.id }} · {{ model().top.name }}</small>
+      <h2>Visual Component Designer</h2>
+      <small
+        >Existing declarations are read only. Save draft, then save the project before leaving the
+        workspace.</small
+      >
+    </div>
+    <label
+      >Design draft<select
+        #librarySelect
+        [value]="current()"
+        (change)="load(librarySelect.value); librarySelect.value = current()"
+      >
+        <option value="">New proposal</option>
+        @for (row of drafts(); track row.id) {
+          <option [value]="row.id" [selected]="current() === row.id">
+            R{{ row.revision }} · {{ latest(row).content.objective }} · v{{ latest(row).version }} ·
+            {{ status(latest(row)) }}
+          </option>
+        }
+      </select></label
+    >
+    <button (click)="load('')">New design</button>
+    <button class="strong" [disabled]="stale() || projects.busy() || !altered()" (click)="save()">
+      Save draft
+    </button>
+  </div>
+  @if (result()) {
+    <p role="status" class="notice">{{ result() }}</p>
+  }
+  @if (stale()) {
+    <p class="notice">
+      Stale or unavailable model context. This design is read only. Start a new design on the
+      current revision. <button (click)="begin()">Refresh context</button>
+    </p>
+  }
+  @if (stale()) {
+    @if (d) {
+      <h3>{{ latest(d).content.objective }} · R{{ d.revision }} · {{ d.feature }}</h3>
+      <code>{{ d.digest }}</code>
+      <p>Historical record. References and impact remain bound to the earlier model.</p>
+      @for (v of d.versions; track v.version) {
+        <details>
+          <summary>v{{ v.version }} · {{ status(v) }} at review</summary>
+          <pre>{{ compare(v, null, 2) }}</pre>
+        </details>
+      }
+    }
+  } @else {
+    @let reportData = report(); @let data = preview();
+    <div class="summary">
+      <b
+        >{{ altered() ? 'Unsaved form changes' : d ? status(latest(d)) : 'New draft' }}
+        @if (d) {
+          · v{{ latest(d).version + (altered() ? 1 : 0) }}
+        }
+      </b>
+      <span>{{ c.components.length }} components · {{ c.relationships.length }} relationships</span>
+      <span
+        >{{ reportData.errors.length }} errors · {{ reportData.questions.length }} questions ·
+        {{ verificationGaps().length }} gaps</span
+      >
+      <span>No implementation approval</span>
+    </div>
+    @if (d || base()) {
+      @let binding = d ?? base()!;
+      <details>
+        <summary>
+          Base R{{ binding.revision }} · {{ binding.feature }} · {{ binding.project }}
+        </summary>
+        <code>{{ binding.digest }}</code>
+        @if (d) {
+          <p>{{ d.id }}</p>
+        }
+      </details>
+    }
+    <div class="grid">
+      <aside>
+        <h3>Proposals</h3>
+        <button [class.on]="selection() === ''" (click)="select('')">Design objective</button>
+        <button class="strong" [disabled]="stale()" (click)="add()">+ Add Component</button>
+        @for (n of c.components; track n.id) {
+          <button [class.on]="selection() === n.id" (click)="select(n.id)">
+            {{ n.name || 'Unnamed component' }}<small>{{ n.kind }} · Proposed</small>
+          </button>
+        }
+        <button [disabled]="stale() || !c.components.length" (click)="connect()">
+          + Add Relationship
+        </button>
+        @for (e of c.relationships; track e.id) {
+          <button [class.on]="selection() === e.id" (click)="select(e.id)">
+            {{ e.kind || 'Choose type'
+            }}<small
+              >{{ e.from || '?' }} {{ symmetric(e.kind) ? '—' : '→' }} {{ e.to || '?' }}</small
+            >
+          </button>
+        }
+        <h3>Existing declarations</h3>
+        <input
+          #lookup
+          type="search"
+          aria-label="Find existing declaration"
+          placeholder="Find by ID or title"
+          [value]="pickReference()"
+          (input)="pickReference.set(lookup.value)"
+        />
+        <small>{{ candidates().length }} unique current IDs · Read only</small>
+        @for (row of candidates().slice(0, 20); track row.key) {
+          <button [class.on]="selection() === row.id" (click)="select(row.id)">
+            {{ row.id }} · {{ title(row) }}<small>{{ row.authority }}</small>
+          </button>
+        }
+        @if (candidates().length > 20) {
+          <small>Showing 20. Narrow the search for more.</small>
+        }
+      </aside>
+      <section class="middle" [class.full]="expanded()">
+        <div class="tools">
+          <button [class.on]="!overlay()" (click)="overlay.set(false)">Current model</button>
+          <button [class.on]="overlay()" [disabled]="stale()" (click)="overlay.set(true)">
+            With proposals
+          </button>
+          <button aria-label="Zoom out in design" (click)="canvas.zoom(0.8)">−</button>
+          <button aria-label="Zoom in in design" (click)="canvas.zoom(1.25)">+</button>
+          <button (click)="canvas.fit()">Fit</button>
+          <button (click)="canvas.layout()">Layout</button>
+          <button (click)="showFull()">{{ expanded() ? 'Return' : 'Expand' }}</button>
+        </div>
+        <div class="surface">
+          <studio-system-canvas
+            #canvas
+            [graph]="diagram()"
+            [selection]="highlight()"
+            (pick)="pick($event)"
+          />
+        </div>
+        <p class="legend">Amber dashed · Proposed only &nbsp; ■ From → To &nbsp; ● Undirected ●</p>
+        @if (endpoint()) {
+          <p class="notice">
+            Select {{ endpoint() }} on the canvas. Search existing declarations to bring up to six
+            candidates onto the canvas. <button (click)="endpoint.set('')">Cancel</button>
+          </p>
+        }
+        @if (overlay() && availableCount() < c.relationships.length) {
+          <p class="notice">
+            {{ c.relationships.length - availableCount() }} proposed links are incomplete or outside
+            this view. Select one to inspect it. Choose both endpoints, kind and meaning to draw a
+            link.
+          </p>
+        }
+        <small
+          >Scope · {{ scope().focus.id }} · {{ diagram().nodes.length }} nodes /
+          {{ diagram().links.length }} links. Up to 19 nodes and 54 links. Select a proposal to
+          bring its endpoints into view.</small
+        >
+        <details>
+          <summary>Diagram selection</summary>
+          @for (v of diagram().nodes; track v.key) {
+            @if (v.proposal || v.element) {
+              <button (click)="pick(v.key)">@if(v.proposal){ {{v.name||'Unnamed component'}} · {{v.category}} }@else{ {{v.id}} · {{v.name||v.category}} }</button>
+            }
+          }
+          @for (edge of diagram().links; track edge.key) {
+            @if (edge.type === 'Proposed relationship') {
+              <button (click)="pick(edge.key)">
+                Proposed · {{ edge.label }} · {{ edge.path }}
+              </button>
+            }
+          }
+        </details>
+        <div class="tools">
+          @for (t of tabs; track t) {
+            <button [class.on]="tab() === t" (click)="tab.set(t)">{{ t }}</button>
+          }
+        </div>
+        <h3>Validation</h3>
+        @if (!reportData.errors.length && !reportData.questions.length && !reportData.gaps.length) {
+          <p>
+            Structural and review checks passed. Read the impact report and existing scope before
+            approval.
+          </p>
+        }
+        <p>
+          Structure · {{ reportData.errors.length ? 'Invalid' : 'Valid' }} · Review readiness ·
+          {{ reportData.ready && !stale() ? 'Ready' : 'Outstanding' }}
+        </p>
+        @for (m of reportData.errors; track $index) {
+          <p class="error">{{ m }}</p>
+        }
+        @if (reportData.cycle) {
+          <p class="notice">
+            Proposed dependency cycle. Review its intention and record the disposition.
+          </p>
+        }
+        @for (m of reportData.questions; track $index) {
+          <p class="notice">{{ m }}</p>
+        }
+        @for (m of verificationGaps(); track $index) {
+          <p class="gap">Verification · {{ m }}</p>
+        }
+        <small
+          >Blank descriptions remain unknown. No functional execution or implementation readiness is
+          established.</small
+        >
+        <details>
+          <summary>Feature context · {{ ruleContext().length }} rules and decisions</summary>
+          <p>
+            Check applicability against the original scope. Existing approvals do not transfer to
+            new endpoints.
+          </p>
+          @for (row of ruleContext(); track row.key) {
+            <details>
+              <summary>{{ row.id }} · {{ title(row) }} · {{ row.status }}</summary>
+              <p>{{ row.description }}</p>
+              <pre>{{ original(row) }}</pre>
+              <button (click)="go(row.id)">Inspect in Explorer</button>
+            </details>
+          }
+        </details>
+      </section>
+      <section class="panel">
+        @if (tab() === 'Properties') {
+          <fieldset [disabled]="stale()">
+            @if (proposal(); as n) {
+              <small>Proposed component · {{ model().top.id }}</small>
+              <p>{{ c.objective || 'Objective unknown' }}</p>
+              <h3>{{ n.name || 'New component' }}</h3>
+              <label
+                >Stable identifier<input
+                  #cid
+                  [readOnly]="locked(n.id)"
+                  [value]="n.id"
+                  (change)="rename(n, cid.value); cid.value = n.id"
+              /></label>
+              <label
+                >Component name<input
+                  #name
+                  [value]="n.name"
+                  (input)="n.name = name.value; changed()"
+              /></label>
+              <label
+                >Component kind<select
+                  #kind
+                  [value]="n.kind"
+                  (change)="n.kind = $any(kind.value); changed()"
+                >
+                  @for (k of kinds; track k) {
+                    <option [value]="k" [selected]="k === n.kind">{{ k }}</option>
+                  }
+                </select></label
+              >
+              <label
+                >Purpose and responsibility<textarea
+                  #purpose
+                  [value]="n.purpose"
+                  (input)="n.purpose = purpose.value; changed()"
+                ></textarea>
+              </label>
+              <label
+                >Existing declaration<select
+                  #ref
+                  [value]="reference"
+                  (change)="reference = ref.value"
+                >
+                  <option value="">Select a reference</option>
+                  @for (v of existing(); track v.key) {
+                    <option [value]="v.id" [selected]="v.id === reference">
+                      {{ v.id }} · {{ title(v) }}
+                    </option>
+                  }
+                </select></label
+              >
+              <button
+                [disabled]="!reference || n.references.includes(reference)"
+                (click)="attach(n)"
+              >
+                Attach reference
+              </button>
+              @for (id of n.references; track id) {
+                <p>
+                  {{ id }} · {{ show(id) }} <button (click)="go(id)">Inspect</button>
+                  <button (click)="detach(n, id)">Unlink</button>
+                </p>
+              }
+              @for (field of details; track field) {
+                <label
+                  >{{ labels[field]
+                  }}<textarea
+                    #prop
+                    [value]="n[field]"
+                    placeholder="Unknown"
+                    (input)="n[field] = prop.value; changed()"
+                  ></textarea>
+                </label>
+              }
+              <button (click)="connect()">Connect from this component</button>
+              @if (pending() === n.id && affected().length) {
+                <p class="error">Removing {{ n.name }} also removes these draft relationships:</p>
+                @for (e of affected(); track e.id) {
+                  <p>{{ e.kind }} · {{ e.from }} / {{ e.to }}</p>
+                }
+                <button (click)="remove(n.id, true)">
+                  Remove component and {{ affected().length }} links
+                </button>
+                <button (click)="pending.set('')">Keep component</button>
+              } @else {
+                <button class="danger" (click)="remove(n.id)">Remove component</button>
+              }
+            } @else if (link(); as e) {
+              <small
+                >Proposed relationship · {{ d?.id || 'Unsaved design' }} · {{ c.objective }}</small
+              >
+              <h3>{{ e.kind || 'New relationship' }}</h3>
+              <label
+                >Stable identifier<input
+                  #rid
+                  [readOnly]="locked(e.id)"
+                  [value]="e.id"
+                  (change)="rename(e, rid.value); rid.value = e.id"
+              /></label>
+              @for (role of roles; track role) {
+                <label
+                  >{{
+                    symmetric(e.kind)
+                      ? role === 'from'
+                        ? 'Endpoint A'
+                        : 'Endpoint B'
+                      : role === 'from'
+                        ? 'From'
+                        : 'To'
+                  }}
+                  <select #target [value]="e[role]" (change)="changeRole(e, role, target.value)">
+                    <option value="">Choose endpoint</option>
+                    @for (opt of endpoints(); track $index) {
+                      <option
+                        [value]="opt.id"
+                        [selected]="opt.id === e[role]"
+                        [disabled]="opt.id === e[role === 'from' ? 'to' : 'from']"
+                      >
+                        {{ opt.id }} · {{ opt.title }}
+                      </option>
+                    }
+                  </select></label
+                >
+                <button (click)="endpoint.set(role); overlay.set(true)">
+                  Pick {{ role }} on canvas
+                </button>
+                @if (binding(e[role]); as v) {
+                  <button (click)="go(v.id)">Inspect {{ v.id }}</button>
+                }
+              }
+              <label
+                >Relationship kind<select
+                  #predicate
+                  [value]="e.kind"
+                  (change)="e.kind = $any(predicate.value); changed()"
+                >
+                  <option value="">Choose a supported kind</option>
+                  @for (k of available(e); track k) {
+                    <option [value]="k" [selected]="k === e.kind">{{ k }}</option>
+                  }
+                </select></label
+              >
+              <small
+                >At least one endpoint must be proposed. Only compatible kinds are shown.</small
+              >
+              @for (field of edgeFields; track field) {
+                <label
+                  >{{ labels[field]
+                  }}<textarea
+                    #prop
+                    [value]="e[field]"
+                    placeholder="Unknown"
+                    (input)="e[field] = prop.value; changed()"
+                  ></textarea>
+                </label>
+              }
+              <button class="danger" (click)="remove(e.id)">Remove relationship</button>
+            } @else if (originalEdge(); as fact) {
+              <small>Existing context · Read only</small>
+              <h3>{{ fact.type }} · {{ fact.label }}</h3>
+              <button (click)="chooseNode(fact.source)">{{ describe(fact.source) }}</button>
+              <p>
+                {{ fact.undirected || fact.type === 'Visual grouping' ? 'Undirected' : 'To' }} ·
+                {{ fact.status }}
+              </p>
+              <button (click)="chooseNode(fact.target)">{{ describe(fact.target) }}</button>
+              <p>{{ fact.detail }}</p>
+              <code>{{ fact.path }}</code>
+            } @else if (found(); as n) {
+              <small>Read only · {{ n.authority }}</small>
+              <h3>{{ n.id }} · {{ title(n) }}</h3>
+              <p>{{ n.category }} · {{ n.classification }} · {{ n.status }}</p>
+              <code>{{ n.path }}</code>
+              <p>{{ n.description }}</p>
+              <button (click)="go(n.id)">Inspect in Explorer</button>
+              <button [disabled]="!c.components.length" (click)="connect()">
+                Connect from {{ n.id }}
+              </button>
+              @for (edge of relatedContext(); track edge.key) {
+                <p>
+                  {{ describe(edge.source) }} · {{ edge.label }} · {{ describe(edge.target) }} ·
+                  {{ edge.status }}
+                </p>
+              }
+              <details>
+                <summary>Source declaration</summary>
+                <pre>{{ original(n) }}</pre>
+              </details>
+            } @else {
+              <h3>Design objective</h3>
+              @if (library().has(seed())) {
+                <p>
+                  Explorer declaration · {{ seed() }} · {{ show(seed()) }}. New components can
+                  reference this declaration. Remove the reference if it is outside scope.
+                </p>
+              }
+              <label
+                >Business Request (optional)<select
+                  #business
+                  [value]="c.request"
+                  (change)="chooseRequest(business.value)"
+                >
+                  <option value="">Independent design</option>
+                  @for (r of requests(); track r.id) {
+                    <option [value]="r.id" [selected]="c.request === r.id">
+                      {{ r.id }} · {{ r.title }}
+                    </option>
+                  }
+                </select></label
+              >
+              @if (request()?.plan; as plan) {
+                <label
+                  >Change Plan item (optional)<select
+                    #item
+                    [value]="c.item"
+                    (change)="c.item = item.value; c.plan = c.item ? plan.id : ''; changed()"
+                  >
+                    <option value="">No plan item</option>
+                    @for (i of plan.items; track i.id) {
+                      <option [value]="i.id" [selected]="i.id === c.item">
+                        {{ i.id }} · {{ i.proposal }}
+                      </option>
+                    }
+                  </select></label
+                >
+              }
+              <label
+                >Objective<textarea
+                  #objective
+                  [value]="c.objective"
+                  (input)="c.objective = objective.value; changed()"
+                ></textarea>
+              </label>
+              @for (field of notes; track field) {
+                <label
+                  >{{ labels[field]
+                  }}<textarea
+                    #note
+                    [value]="c[field]"
+                    placeholder="Unknown"
+                    (input)="c[field] = note.value; changed()"
+                  ></textarea>
+                </label>
+              }
+              <p>
+                Use Save draft to capture a version. Use Save Project in Project Workspace to
+                download the project and its history.
+              </p>
+            }
+          </fieldset>
+        } @else if (tab() === 'Impact') {
+          <h3>Change preview · proposed only</h3>
+          @for (n of c.components; track n.id) {
+            <p>+ {{ n.kind }} · {{ n.name }} · {{ n.purpose }}</p>
+            <small>{{ n.constraints || 'Constraints unknown' }}</small>
+          }
+          @for (e of c.relationships; track e.id) {
+            <p>
+              + {{ e.from }} {{ symmetric(e.kind) ? '—' : '→' }} {{ e.to }} · {{ e.kind }} ·
+              {{ e.meaning }}
+            </p>
+            <small>{{ e.constraints || 'Constraints unknown' }}</small>
+          }
+          <h3>Explicit references</h3>
+          @if (advisory()) {
+            <p class="notice">{{ advisory() }}</p>
+          }
+          @if (c.request) {
+            <p>{{ c.request }} · {{ c.plan }} · {{ c.item }}</p>
+          }
+          @for (node of data.listed; track node.key) {
+            <button (click)="go(node.id)">{{ node.id }} · {{ title(node) }}</button>
+          }
+          <h3>Declared structure · {{ data.facts.length }}</h3>
+          @for (rel of data.facts; track rel.key) {
+            <p>
+              {{ describe(rel.source) }} → {{ describe(rel.target) }} · {{ rel.type }} ·
+              {{ rel.label }}
+            </p>
+          }
+          <h3>Computed neighbourhood · {{ data.computed.length }}</h3>
+          <small
+            >Up to 3 hops, 80 nodes and 160 links per reference.
+            {{ data.limited ? 'Boundary reached.' : '' }} Structural candidates only. Runtime
+            effects and execution remain unknown.</small
+          >
+          @for (rel of data.computed; track rel.key) {
+            <details>
+              <summary>
+                {{ describe(rel.source) }} {{ rel.undirected ? '—' : '→' }}
+                {{ describe(rel.target) }} · {{ rel.label }}
+              </summary>
+              @for (step of rel.via; track $index) {
+                <p>{{ step }}</p>
+              }
+            </details>
+          }
+          <h3>Potential impact · {{ data.context.length }}</h3>
+          @for (node of data.context; track node.key) {
+            <details>
+              <summary>{{ node.id }} · {{ node.category }} · {{ node.status }}</summary>
+              <p>{{ title(node) }}</p>
+              <p>{{ node.description }}</p>
+              <code>{{ node.path }}</code><button (click)="go(node.id)">Inspect original</button>
+            </details>
+          }
+          <h3>Change impact review</h3>
+          <p>
+            {{ analysis().evidence.length }} declarations with evidence ·
+            {{ analysis().scenarios.length }} candidate scenarios
+          </p>
+          @for (issue of analysis().limitations; track issue) {
+            <p class="notice">{{ issue }}</p>
+          }
+          @for (row of analysis().scenarios; track row.identityOffset) {
+            <p>{{ row.identifier }} · {{ row.status?.value || 'Execution unknown' }}</p>
+          }
+          <h3>Scope and gaps</h3>
+          <p>
+            These are related declarations. A proposed association conveys no permission to log,
+            transfer or store data. Check each original rule, decision and exclusion.
+          </p>
+          <p>
+            {{ data.rules.length }} rules · {{ data.decisions.length }} decisions ·
+            {{ data.tests.length }} verification scenarios
+          </p>
+          <p>
+            {{
+              c.verification ||
+                'Consider new coverage for proposed responsibilities and relationship boundaries.'
+            }}
+          </p>
+          <p>
+            Unresolved decisions · {{ c.questions || 'See validation' }} ·
+            {{ c.decisions || 'Unknown' }}
+          </p>
+          <p>Excluded · {{ c.exclusions || 'Unknown' }}</p>
+        } @else {
+          <h3>Developer review</h3>
+          <button (click)="tab.set('Impact')">Inspect proposed changes and impact</button>
+          <p>
+            {{ c.objective }} · {{ c.components.length }} proposed components ·
+            {{ c.relationships.length }} proposed relationships
+          </p>
+          @if (altered()) {
+            <p class="notice">
+              Save a new draft version to review your edits. Earlier approvals apply only to their
+              saved versions.
+            </p>
+          }
+          @if (reportData.questions.length || verificationGaps().length) {
+            <p class="notice">
+              Review open questions and verification gaps before making a decision.
+            </p>
+          }
+          <p>
+            Approval binds only this saved version. Editing starts a new version. Implementation,
+            adoption and execution require separate controls.
+          </p>
+          @if (d) {
+            <p>R{{ d.revision }} · v{{ latest(d).version }} · {{ status(latest(d)) }}</p>
+            <code>{{ d.digest }}</code>
+            <label
+              >Developer<input #who [value]="developer" (input)="developer = who.value"
+            /></label>
+            <label
+              >Review rationale<textarea
+                #why
+                [value]="reason"
+                (input)="reason = why.value"
+              ></textarea>
+            </label>
+            @for (action of actions; track action) {
+              <button [disabled]="!can(action)" (click)="record(action)">{{ action }}</button>
+            }
+            <h3>Review history</h3>
+            @for (v of d.versions; track v.version) {
+              <details>
+                <summary>v{{ v.version }} · {{ status(v) }}</summary>
+                @for (event of v.reviews; track $index) {
+                  <p>{{ event.action }} · {{ event.developer }} · {{ event.timestamp }}</p>
+                  <p>{{ event.rationale }}</p>
+                  <small
+                    >v{{ event.version }} · Reviewed content {{ event.contentDigest }} · Base
+                    {{ event.digest }}</small
+                  >
+                }
+                <pre>{{ compare(v.content, null, 2) }}</pre>
+              </details>
+            }
+          } @else {
+            <p>Save a draft to start review.</p>
+          }
+        }
+      </section>
+    </div>
+  }
+</section>
