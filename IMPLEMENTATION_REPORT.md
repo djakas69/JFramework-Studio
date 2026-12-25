@@ -1,5 +1,53 @@
 # JFramework Studio implementation report
 
+## MVP 22 · Visual Component Designer
+
+Studio v0.22.0 started on `22-Visual-Component-Designer` from the clean release tag `v0.21.0` at `7c7c9db081956f90b1d8878ddb420d49d6b8ee78`. HEAD, the tag and version files agreed before work began. All twelve protected repository artifacts passed at baseline. MVP 22 received final developer acceptance. All five original manual acceptance groups and both stabilization scenarios (S1 and S2) passed.
+
+### Delivery and authority
+
+The read-only Visual System Explorer now offers **Design Mode** for a project with an identified feature. Existing navigation, lenses, search, inspection and camera state stay in the Explorer. A separate bounded comparison uses the common renderer with dashed proposals, explicit FROM and TO markers and undirected associations. Structured endpoint choices and canvas picks use current, unique declaration identities. The developer can create multiple designs, edit proposed components and typed relationships, confirm removal of linked proposals, inspect existing authority and compare current and proposed views.
+
+The project owns versioned proposal data. Declared references, bounded computed neighbours, business rules, developer decisions, scenario candidates and missing coverage are shown separately in Impact. Draft validation distinguishes structural errors, questions, constraints, cycles and verification gaps. Review records developer, rationale, time, base and exact content binding. An edit starts a fresh draft on save and retains the historical decision. Approval is design-only. There is no automatic adoption, functional test execution, implementation authorization, source generation, external API operation or agent integration.
+
+### Final developer acceptance · 5/5 original groups passed
+
+The developer confirmed Explorer navigation and the transition to Design Mode, creation of the proposed LogToExternalApi component, attachment of BR-003 and an undirected integration association with WF-001, the change preview and impact review, and persistence across browser profiles. The developer reviewed v1 and chose **Return for clarification**. The restored R4 version is **Clarification needed**. This acceptance fixture differs from the earlier incomplete smoke-test copy described below. No new business request, adoption or implementation authority follows from this disposition.
+
+### Final stabilization · developer accepted S1 and S2
+
+The developer confirmed saved design discovery, improved component and relationship readability, correct connector markers and selection highlighting, and the expanded canvas presentation. Reopening the project restored the original design and review history. The developer independently reproduced the documented review digest. Acceptance covers Studio functionality. The R4 proposal remains at **Clarification needed · v1**, with implementation approval disabled.
+
+| Finding | Implementation and independent evidence |
+| --- | --- |
+| IMP-001 | Explorer displays the saved portfolio count and each draft's latest objective, disposition, version and revision. It uses feature and project IDs and the working model digest to distinguish active, earlier, other and mismatched bases. This presentation leaves the semantic index and graph untouched. |
+| IMP-002 | The proposal name labels the node. Long labels use width-bounded ellipsis. Stable keys remain intact in Properties and in saved content. The proposal diagram allows more space for wrapped relationship labels. Existing endpoint shapes, proposal styling and selection remain in effect. Adaptive layouts and advanced obstacle routing remain future work. |
+| IMP-003 | Reconstructed the seven-field JSON array independently using .NET raw JSON tokens and UTF-8, then repeated the calculation in Node.js. The reviewed R4 version used 1,930 bytes and matched `4cf137eeab788fa3a8428ad73939485ef061c5ca624c352896f97a6f6ef8c1c0`. The R4 artifact SHA-256 was `b81e9e1f722ca9c36e9892207c8605a0239406862d0467e3ddba6d1405c70ef8`. The whole 2,681-byte portfolio hashed to `529c03696c12144a842c589777bcf908529d5ea6656a9f1c3d21e4d9bfd1e4f9`. No digest algorithm or storage change was needed. [Reproduction and field order](VISUAL_DESIGN_DRAFT_CONTRACT.md#reviewed-content-digest--imp-003) |
+
+Chrome opened the developer's saved project with a clean profile. Explorer showed Design Mode (1), Current revision R4 and Clarification needed v1 before mode entry. Both 560 × 488 and 1372 × 689 canvas views displayed the full component name inside its node and kept both circular markers. Clicking the proposal exposed its original stable ID. Selecting the relationship highlighted its two actual endpoints. The clarification review digest remained visible and approval remained disabled. Returning to Explorer preserved the saved status. The source file was re-read and matched the original bytes.
+
+| R4 check | Expected and observed |
+| --- | --- |
+| Explicit references | 2 · BR-003 and WF-001 |
+| Declared structure / computed neighbourhood / potential declarations | 16 / 0 / 17 |
+| Candidate verification | TEST-001, TEST-003 and TEST-007 · all proposedNotExecuted |
+| Structural errors / questions / verification gaps | 0 / 3 / 2 |
+| Review and implementation | v1 · Clarification needed · no authorization |
+
+Independent comparison with the R4 MVP21 baseline confirmed four original revisions with R4 active and 17 unchanged embedded artifacts, including the original workflows, planning, solution designs, specifications and verification information. All 18 artifacts passed canonical Base64, exact length and SHA-256 checks. All seven verification scenarios retained their proposedNotExecuted status. The clarification event remains historical. The audit database request was not linked automatically. The local developer export is excluded from Git.
+
+Final checks on v0.22.0 passed 360/360 tests in 25 files, retaining the existing 354. Six new tests cover read-only discovery, history and digest scope, canvas labels, connector styling, an independent UTF-8 test vector and the identity/version binding. The production build and Git whitespace checks passed. All twelve protected repository artifacts matched the trusted sizes and SHA-256 digests in the worktree, index and released baseline. The application version remains v0.22.0. The developer accepted the final stabilization changes.
+
+### Initial acceptance evidence
+
+- **Focused and regression tests.** 354/354 passed in 25 files, preserving the 329 released tests. The 25 additions cover overlay and index isolation, typed endpoints, identifiers, removal and cascades, traceability, impact, planning ties, unresolved data, cycles, detector limits, review order, version invalidation, stale base binding, package history, dirty state and atomic failure. A synthetic catalog example exercised the rendered positive review, approval and subsequent edit. The synthetic review was separate from the real project.
+- **Production.** Production bundle generation passed for v0.22.0. Git whitespace validation passed. All twelve protected files matched trusted exact sizes and SHA-256 digests in the working tree, index and released baseline. The trusted byte table comes from the v0.14.0 implementation report. The developer input and exports remain local, outside tracked source.
+- **Chrome.** Opened the original `WpfAlbasBook.jframework-project-R4-MVP21.json` in a temporary profile. Entered Design Mode for FEAT-001 at R4, created **LogToExternalApi** with identifier CMP-LOG-OPT, checked the mode round trip and attached BR-003 and DI-002 as scoped review context. Used a canvas pick on WF-002 and selected an undirected integration association explicitly. Inspected the comparison and Impact, saved draft v1 and downloaded to a separate temporary directory. Reopened that project in a fresh profile, checked the proposal, unresolved technical decisions and disabled approval, then saved again. The representative proposal remains an independent, incomplete draft without a review event or planning link.
+- **Independent comparison.** The original contained 17 artifacts and four revisions. Each design export contained all 17 unchanged records plus one portfolio artifact. Decoded byte lengths, canonical Base64 and SHA-256 matched for all 18 artifacts in both exports. The two portfolio references matched. The base matched the exact R4 model artifact. The model including revision history, WF-001 and WF-002, planning, solution designs, implementation specifications and project metadata remained unchanged. All seven verification scenarios continued to declare `proposedNotExecuted`. The open logging restriction and decision kept their original application-logging scope. The audit database request stayed separate. No endpoint, credentials, authentication, contract or delivery decisions were supplied.
+- **Limits.** Per-feature projection relies on named, uniquely indexed declarations. Neighbourhoods and overlay size are bounded. Developers must confirm applicability and resolve open questions. Stage and content integrity are checked locally. Reviewer identity is locally entered. The original semantic model remains the sole source of adopted declarations. Form edits require Save draft and portable copies require Save Project.
+
+[Designer and impact scope](VISUAL_COMPONENT_DESIGNER.md) · [Draft binding and persistence](VISUAL_DESIGN_DRAFT_CONTRACT.md) · [Manual acceptance groups](MVP_22_MANUAL_ACCEPTANCE.md)
+
 ## MVP 21 · Visual System Explorer
 
 Studio v0.21.0 on `21-Visual-System-Explorer` started from a clean checkout matching the released v0.20.0 tag. The original 316 tests passed at baseline. The developer accepted all five manual groups and the final stabilization changes, including search focus, exact ID matching and connector markers for directed, undirected and visual grouping links. The current visual quality is accepted for MVP 21.

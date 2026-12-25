@@ -1,8 +1,12 @@
+import { designBase } from '../../core/visual-system/design-storage';
+import { designStatus, latest, matchesBase } from '../../core/visual-system/design';
+import { ComponentDesigner } from './designer';
 import { JsonPipe } from '@angular/common';
 import {
   Component,
   computed,
   inject,
+  resource,
   signal,
   linkedSignal,
   Injectable,
@@ -53,7 +57,7 @@ export class ExplorerMemory {
   stack: Frame[] = [];
 }
 @Component({
-  imports: [RouterLink, JsonPipe, SystemCanvas, ModelEvidenceLinks],
+  imports: [ComponentDesigner, RouterLink, JsonPipe, SystemCanvas, ModelEvidenceLinks],
   templateUrl: './explorer.html',
   styleUrl: './explorer.scss',
 })
@@ -61,6 +65,48 @@ export class VisualSystemExplorer {
   readonly store = inject(PlanningStore);
   readonly models = this.store.models;
   readonly project = this.store.projects.project;
+  readonly featureDesigns = computed(() => {
+    const project = this.project(),
+      feature = this.store.feature();
+    return (
+      project?.visualDesigns?.filter(
+        (d) => d.project === project.metadata.id && d.feature === feature?.id,
+      ) ?? []
+    );
+  });
+  private readonly workingBase = resource({
+    params: () =>
+      this.featureDesigns().length
+        ? { project: this.project()!.metadata.id, session: this.models.session() }
+        : undefined,
+    loader: ({ params }) => designBase(params.project, params.session),
+  });
+  readonly savedDesigns = computed(() => {
+    const base = this.workingBase.hasValue() ? this.workingBase.value() : undefined;
+    return this.featureDesigns().map((d) => {
+      const v = latest(d);
+      const scope =
+        d.revision !== this.models.activeId()
+          ? d.revision < (this.models.activeId() ?? 0)
+            ? 'Earlier revision'
+            : 'Other revision'
+          : base
+            ? matchesBase(d, base)
+              ? 'Current revision'
+              : 'Different base'
+            : this.workingBase.isLoading()
+              ? 'Checking base'
+              : 'Base unavailable';
+      return {
+        id: d.id,
+        revision: d.revision,
+        objective: v.content.objective,
+        version: v.version,
+        status: designStatus(v),
+        scope,
+      };
+    });
+  });
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly memory = inject(ExplorerMemory);
   readonly graph = computed(() => {
@@ -203,6 +249,18 @@ export class VisualSystemExplorer {
       [...(this.graph()?.nodes.values() ?? [])].filter((n) => n.element && fits(n, this.lens()))
         .length,
   );
+  readonly designing = signal(false);
+  readonly designer = viewChild(ComponentDesigner);
+  enterDesign() {
+    this.designing.set(true);
+    this.expanded.set(false);
+    this.designer()?.begin();
+  }
+  inspectDesign(key: string) {
+    this.designing.set(false);
+    if (!this.scope().nodes.some((v) => v.key === key)) this.drill(key);
+    this.pick(key);
+  }
   readonly canvas = viewChild(SystemCanvas);
   readonly expanded = signal(false);
   readonly options = views;
