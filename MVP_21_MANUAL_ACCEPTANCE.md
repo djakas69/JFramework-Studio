@@ -1,0 +1,19 @@
+# Visual System Explorer · manual acceptance
+
+Use Studio v0.21.0 and the existing local R4 MVP20 project. Record its SHA-256 first. Save downloads in a separate temporary directory. Keep the original file untouched.
+
+## Stabilization recheck
+
+1. Reset view at FEAT-001. Confirm zero selected and readable groups. Search for WF-002 with **Exact ID** cleared. Expect 13 matches plus a visible feature boundary. Check that results and links remain at normal opacity.
+2. Enable **Exact ID**. Expect one match and the feature for context. Try a lowercase ID with spaces, then a prefix alone. Clear the checkbox to restore partial results.
+3. Disable Incoming, select WF-002, zoom and pan. Explore WF-002, then choose Parent. Check the original query, toggle states, highlighted workflow, scale and position. Repeat with exact mode and a breadcrumb. Select a link to restore relationship focus. Reset view to clear highlighting.
+4. Inspect a directed link at several zoom levels. Check the filled square at From, triangle at To and matching colours. Select the link and check both highlighted nodes against the inspector. A node crossed by the line should acquire no marker. Check that dotted group lines and mixed-direction paths use small matching circles at both node boundaries. Select each link and verify that both circles follow the line colour and only the two connected nodes are highlighted. Select a group link to read its label.
+5. Repeat the persistence comparison below using separate local downloads. Leave the accepted baseline files untouched.
+
+## Original acceptance groups · passed 5/5
+
+1. **Overview and navigation.** Open the project in Project Workspace. Enter Visual System Explorer. Check the project name, working R4 and FEAT-001 Login. Compare declared coverage and limitations with Model Explorer. Select the workflow group, explore WF-001 and a step, then return using Parent and breadcrumbs. Following a reference back to an ancestor should shorten the trail. Check that the category groups are described as visual.
+2. **Canvas.** Select a node and a relationship on the canvas. Check direction highlighting and compare the inspector with the visible relationship list. Drag the background, zoom both ways, fit, run automatic layout, expand and return. Reset the view. Repeat selection using keyboard controls in the lists. Open Model Explorer and use browser Back to check the previous selection.
+3. **Filters.** Try each perspective. Search across the feature by identifier, title and description. Toggle source facts, approved targets and unresolved items. Clear categories to see an empty result and restore them. Within a declaration switch incoming, outgoing, direct, indirect, verification and individual link types. Check the counts, pinned scope and any traversal warnings. Show all, then reset filters.
+4. **Inspection.** From overview, search separately for WF-001, STEP-008, BR-003, DI-002, WF-002, EXT-001 and TEST-007. Compare source locations, evidence, decision revisions and declared verification status with the originals. Inspect a containment link and a semantic reference. Compare the endpoints and resolution in Studio. Follow applicable workflow, reference, dependency, impact, planning and specification links. A related test alone must never establish execution.
+5. **Integrity.** Save a separate package, reopen it in a fresh browser profile and save again. Compare both exports with the baseline. Require active R4, four identical revisions including verification states, unchanged planning, designs, review and specifications, and exactly 17 unchanged artifacts. For every artifact decode Base64, compare canonical re-encoding, byte length, SHA-256 and bytes with the original. Confirm the input file digest is unchanged. Record the results before release.

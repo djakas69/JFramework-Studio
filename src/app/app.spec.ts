@@ -56,7 +56,10 @@ describe('JFramework Studio', () => {
     expect(page.querySelector('header')).not.toBeNull();
     expect(page.querySelector('main')).not.toBeNull();
     expect(page.querySelector('footer')).not.toBeNull();
-    expect(page.querySelectorAll('nav a')).toHaveLength(13);
+    expect(page.querySelectorAll('nav a')).toHaveLength(14);
+    expect(page.querySelector('nav a[href="/visual-system-explorer"]')?.textContent).toContain(
+      'Visual System Explorer',
+    );
   });
 
   it('opens Home by default and marks it as the current page', async () => {

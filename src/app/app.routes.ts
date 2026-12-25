@@ -14,6 +14,12 @@ import { feature as businessRequests } from './features/business-requests/busine
 
 export const routes: Routes = [
   {
+    path: 'visual-system-explorer',
+    title: 'Visual System Explorer',
+    loadComponent: () =>
+      import('./features/visual-system/explorer').then((m) => m.VisualSystemExplorer),
+  },
+  {
     path: 'implementation-specification',
     title: 'Implementation Specification',
     loadComponent: () =>
