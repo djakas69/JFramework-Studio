@@ -1,5 +1,36 @@
 # JFramework Studio implementation report
 
+## MVP 21 · Visual System Explorer
+
+Studio v0.21.0 on `21-Visual-System-Explorer` started from a clean checkout matching the released v0.20.0 tag. The original 316 tests passed at baseline. The developer accepted all five manual groups and the final stabilization changes, including search focus, exact ID matching and connector markers for directed, undirected and visual grouping links. The current visual quality is accepted for MVP 21.
+
+Project Workspace and the shared navigation open a read-only, scoped Cytoscape diagram. The semantic index, dependency traversal, workflow projection, evidence links and planning references supply the data. The canvas supports search, six perspectives, relationship and authority filters, scope history, paging, highlighting, camera controls and an expanded view. The inspector exposes original declarations, evidence, reference resolution and contextual module links.
+
+### Developer acceptance and stabilization
+
+The developer passed navigation, canvas interaction, perspectives and search, component and relationship inspection with parent navigation, and project persistence. The independent MVP20 to MVP21 comparison found only `snapshot.timestamp` and `snapshot.studioVersion` changed. Both exports contain 1,772,448 bytes. Substituting those two values restored byte equality. Local read-only comparison confirmed active R4, four unchanged revisions, 17 identical embedded artifacts with valid byte counts, Base64 and SHA-256, unchanged planning, designs and specifications, and seven verification scenarios still marked `proposedNotExecuted`.
+
+- **BUG-001.** The feature boundary doubled as a selection. The resulting adjacency highlight dimmed disconnected search results. The scope stays visible while search and reset leave selection empty. Explicit selection restores highlighting.
+- **IMP-001.** Directed edges use filled source squares and target triangles. Cytoscape anchors them to the two connected nodes. Stroke and markers share a colour across focus states. Selected edges emphasize both endpoint nodes. Visual grouping stays dotted and omits repeated labels until selection. Mixed dependency walks are undirected. They and dotted grouping links use small filled circles at both bound endpoints. Zoom compensation and selection colouring apply to both circles.
+- **IMP-003.** Exact ID compares a complete identifier after trimming the query and folding case. Partial matching remains the default. The feature boundary stays outside the match count.
+- **IMP-004.** Adaptive layouts, advanced routing and obstacle avoidance, connector distribution, large graph visualization and further visual refinements remain future work.
+
+### Stabilization verification
+
+- 329/329 automated tests passed in 24 files, preserving the original 323. New cases cover exact identifier filtering, search focus, saved parent state, connector endpoints and undirected links. Chrome confirmed matching circular markers on dotted group links at three zoom levels. Moving a third display node across the link left only the two bound nodes highlighted.
+- Chrome reproduced 13 dimmed results and 30 dimmed links before the fix. With the fix, partial WF-002 returned 13 matches in full contrast and exact mode returned one. Parent restored the query, disabled incoming filter, selected workflow, zoom and pan. Checked endpoint colours and shapes at three zoom settings, selected endpoints and reset. The original developer packages remained local.
+- Production build and Git whitespace checks passed. All twelve protected files matched trusted lengths and SHA-256 in the working tree, index and released baseline. No release actions were taken.
+
+### Initial verification
+
+- 323/323 tests passed in 23 files. The original shell test covers the new fourteenth navigation link. Seven synthetic tests cover 95 declarations in one category, pagination, search, empty filters, cyclic traversal, direction, unresolved references, containment, revision-sensitive approval, perspectives and source preservation.
+- Production build and Git whitespace checks passed. All 12 protected artifacts matched the trusted release integrity table by SHA-256 and exact length in the working tree, index and released baseline. Developer packages and temporary downloads remain local.
+- Automated Chrome checks opened the original R4 MVP20 project from Project Workspace. The Explorer showed FEAT-001, 55 indexed declarations and 14 display groups. Checks exercised scope navigation, canvas controls, filters, search, inspector selection and containment endpoints.
+- Inspected WF-001, STEP-008, BR-003, DI-002, WF-002, EXT-001 and TEST-007. The observed workflow lists ten activities with zero explicit transitions. The target declares six nodes and six transitions. Inspection exposed a decision lookup using the parent field. The corrected lookup uses the indexed decision ID and exact revision. Chrome confirmed the approved target classification of BR-003, DI-002 and WF-002. Execution remains independent of declared verification.
+- Chrome saved a temporary package and reopened it in a fresh profile. Both exports retained active R4, four identical model revisions including verification states, unchanged planning, designs, review and specifications, and 17 identical artifact records. Independent decoding confirmed canonical Base64, lengths and SHA-256. The original file remained byte-identical.
+
+Coverage is limited to the loaded feature and available indexed structure. Grouping and calculated paths cannot establish architectural or runtime behaviour. The [design](VISUAL_SYSTEM_EXPLORER_DESIGN.md) describes traversal limits. The [manual guide](MVP_21_MANUAL_ACCEPTANCE.md) covers the five developer acceptance groups.
+
 ## MVP 20 · Implementation Specification
 
 Studio v0.20.0 starts at the released v0.19.0 tag on `20-Implementation-Specification`. Developer acceptance passed all five functional groups. Stabilization remains uncommitted for developer confirmation.

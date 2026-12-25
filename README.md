@@ -2,7 +2,7 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.20.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+JFramework Studio v0.21.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
 
 ## Prerequisites
 
@@ -16,6 +16,20 @@ npm start
 ```
 
 Open [the local app](http://localhost:4200). The development server reloads when application files change.
+
+## Explore the working model
+
+MVP 21 passed all five developer acceptance groups. The developer also accepted search focus, exact ID matching and relationship connectors, including circular endpoints on undirected and grouping links. Advanced routing, adaptive layouts, connector distribution and further visual refinements remain future work.
+
+Open a project and select **Visual System Explorer** in Project Workspace. Check the working revision and scope, then choose a category or search by ID, name or description. Select a card to inspect it. Choose **Explore** to change scope. Zoom changes the drawing scale. Parent and breadcrumbs return to earlier scopes.
+
+Search matches parts of IDs, names, descriptions, categories and paths. Check **Exact ID** to match a complete declaration ID, ignoring case and surrounding spaces. The scope stays visible for context. Searching or resetting clears the highlight. Select a node or link to focus it, then use Parent to recover the earlier search, filters, selection and viewport.
+
+On directed links, the filled square marks the source and the arrowhead points to the target. Dotted visual groups and undirected paths have a small circle at each endpoint. Select a group link to reveal its label.
+
+Use perspectives to narrow the feature, then switch individual categories and relationship types. Inside an element, follow incoming and outgoing references or enable indirect paths. Select a link to inspect its endpoints, origin and resolution. Category groups are visual aids. Verification links describe coverage and cannot establish execution. The Explorer is read-only and its view state stays in memory.
+
+See the [design](VISUAL_SYSTEM_EXPLORER_DESIGN.md) and [five manual acceptance groups](MVP_21_MANUAL_ACCEPTANCE.md).
 
 ## Save and resume a project
 

@@ -1,0 +1,459 @@
+<div class="explorer" [class.expanded]="expanded()" (keydown.escape)="expanded.set(false)">
+  <header>
+    <div>
+      <a routerLink="/projects">← Project Workspace</a>
+      <h1>Visual System Explorer</h1>
+    </div>
+    @if (project(); as current) {
+      <div class="identity">
+        <b>{{ current.metadata.name }}</b> · Working R{{ models.activeId() }}
+        <small>{{ current.metadata.id }}</small>
+      </div>
+    }
+  </header>
+  @if (graph(); as p) {
+    @let slice = scope();@let frame = state();@let f = lens();@let focus = slice.focus;
+    <div class="headline">
+      <span
+        ><b>{{ p.top.id }}</b> · {{ p.top.name }}</span
+      >
+      <span
+        >{{ summary()?.elements }} indexed · {{ summary()?.resolved }} resolved ·
+        {{ p.categories.length }} groups</span
+      >
+      <span class="badge">Read only</span>
+    </div>
+    <nav class="crumbs" aria-label="Explorer scopes">
+      <button (click)="root()">System overview</button>
+      @for (step of stack(); track $index) {
+        @if ($index || stack().length === 1) {
+          <span>›</span
+          ><button
+            [class.active]="$last"
+            [attr.aria-current]="$last ? 'page' : null"
+            (click)="back($index)"
+          >
+            {{ vertex(step.scope).id }}
+          </button>
+        } @else {
+          <button (click)="back(0)">{{ p.top.id }}</button>
+        }
+      }
+    </nav>
+    <div class="work">
+      <aside aria-label="Scope and filters">
+        <label
+          >Perspective<select #view (change)="perspective(options[view.selectedIndex]!)">
+            @for (v of options; track v) {
+              <option [selected]="v === f.view">{{ v }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Search declarations<input
+            #search
+            type="search"
+            placeholder="Identifier, name or description"
+            [value]="f.query"
+            (input)="setLens({ query: search.value })"
+        /></label>
+        <label class="choice"
+          ><input
+            #exact
+            type="checkbox"
+            [checked]="f.exactId"
+            (change)="setLens({ exactId: exact.checked })"
+          />
+          Exact ID</label
+        >
+        <small aria-live="polite">{{ scopeCount() }} matches across the feature</small>
+        @if (f.query && frame.scope !== p.root) {
+          <button (click)="searchFeature()">Search whole feature</button>
+        }
+        <div class="tools">
+          <button (click)="all()">Show all</button><button (click)="reset()">Reset filters</button>
+        </div>
+        <details open>
+          <summary>Traversal</summary>
+          <label class="choice"
+            ><input
+              type="checkbox"
+              [checked]="f.incoming"
+              (change)="setLens({ incoming: !f.incoming })"
+            />
+            Incoming</label
+          >
+          <label class="choice"
+            ><input
+              type="checkbox"
+              [checked]="f.outgoing"
+              (change)="setLens({ outgoing: !f.outgoing })"
+            />
+            Outgoing</label
+          >
+          <label class="choice"
+            ><input
+              type="checkbox"
+              [checked]="f.direct"
+              (change)="setLens({ direct: !f.direct })"
+            />
+            Direct</label
+          >
+          <label class="choice"
+            ><input
+              type="checkbox"
+              [checked]="f.indirect"
+              (change)="setLens({ indirect: !f.indirect })"
+            />
+            Indirect · up to 3 hops</label
+          >
+          <label class="choice"
+            ><input
+              type="checkbox"
+              [checked]="f.verification"
+              (change)="setLens({ verification: !f.verification })"
+            />
+            Verification context</label
+          >
+          <small
+            >Direction and depth apply inside an element. The current boundary stays pinned.</small
+          >
+        </details>
+        <details open>
+          <summary>Declarations · {{ f.origins.length }} / {{ authorities.length }}</summary>
+          @for (origin of authorities; track origin) {
+            <label class="choice"
+              ><input
+                type="checkbox"
+                [checked]="f.origins.includes(origin)"
+                (change)="toggle('origins', origin)"
+              />{{ origin }}</label
+            >
+          }
+        </details>
+        <details>
+          <summary>Node categories · {{ f.categories.length }} / {{ p.categories.length }}</summary>
+          @for (category of p.categories; track category) {
+            <label class="choice"
+              ><input
+                type="checkbox"
+                [checked]="f.categories.includes(category)"
+                (change)="toggle('categories', category)"
+              />{{ category }} · {{ p.groups.get(category)?.length }}</label
+            >
+          }
+        </details>
+        <details>
+          <summary>Relationships · {{ f.relations.length }} / {{ kinds.length }}</summary>
+          @for (kind of kinds; track kind) {
+            <label class="choice"
+              ><input
+                type="checkbox"
+                [checked]="f.relations.includes(kind)"
+                (change)="toggle('relations', kind)"
+              />{{ kind }}</label
+            >
+          }
+        </details>
+        <details>
+          <summary>Index coverage</summary>
+          <p>
+            {{ p.dependencies.withoutSource }} references without an indexed owner ·
+            {{ p.dependencies.incompatibleSources }} cross-context bindings omitted ·
+            {{ p.omitted }} workflow links without unique endpoints.
+          </p>
+          @for (issue of p.diagnostics; track $index) {
+            <a
+              routerLink="/model-explorer"
+              [queryParams]="{ node: issue.offset, revision: models.revision() }"
+              >{{ issue.sourcePath }} · {{ issue.resolution }}</a
+            >
+          }
+          @for (n of alerts(); track n.key) {
+            <button (click)="drill(n.key)">{{ n.id }} · {{ n.diagnostic }}</button>
+          }
+          @for (entry of store.index()?.diagnostics; track $index) {
+            <p>{{ entry | json }}</p>
+          }
+        </details>
+      </aside>
+      <section class="canvas" aria-label="Component Explorer">
+        <div class="toolbar">
+          <div>
+            <small
+              >{{ slice.contextual ? 'Component Explorer' : 'Visual grouping' }} ·
+              {{ f.view }}</small
+            >
+            <h2>{{ focus.id }} · {{ title(focus) }}</h2>
+          </div>
+          <div class="tools">
+            <button [disabled]="stack().length < 2" (click)="back(stack().length - 2)">
+              ↑ Parent
+            </button>
+            <button aria-label="Zoom out" (click)="board.zoom(0.8)">−</button>
+            <span>{{ (board.zoomLevel() * 100).toFixed(0) }}%</span>
+            <button aria-label="Zoom in" (click)="board.zoom(1.25)">+</button>
+            <button (click)="board.fit()">Fit to view</button
+            ><button (click)="board.layout()">Auto layout</button>
+            <button (click)="reset(); board.layout()">Reset view</button>
+            <button (click)="expanded.set(!expanded())">
+              {{ expanded() ? 'Exit expanded' : 'Expand canvas' }}
+            </button>
+          </div>
+        </div>
+        <studio-system-canvas
+          #board
+          [graph]="slice"
+          [selection]="frame.selection"
+          [initial]="frame.camera"
+          (pick)="pick($event)"
+          (camera)="camera($event)"
+        />
+        <div class="legend">
+          <span class="solid">Declared</span><span class="dashed">Derived</span
+          ><span class="dotted">Visual group</span><span>■ From → To</span
+          ><span>● Undirected ●</span><span class="into">Incoming</span
+          ><span class="from">Outgoing</span>
+        </div>
+        <p class="meta" role="status">
+          {{ slice.nodes.length }} nodes · {{ slice.links.length }} links ·
+          {{ frame.selection ? 1 : 0 }} selected · {{ slice.hidden }} filtered ·
+          {{ slice.remaining }} nodes off page · {{ slice.hiddenLinks }} links outside view
+        </p>
+        @if (slice.limited) {
+          <p class="note">
+            Traversal stopped at the dependency boundary: 3 hops, 80 nodes or 160 links. Refocus to
+            inspect another neighbourhood.
+          </p>
+        }
+        @if (slice.overflow) {
+          <p class="note">Link limit reached. Filter by relationship to inspect omitted links.</p>
+        }
+        @if (!slice.shown.length) {
+          <p class="note">
+            No neighbours match this boundary. Try Show all, clear the search or return to the
+            parent.
+          </p>
+        }
+        @if (slice.pages > 1) {
+          <div class="tools">
+            <button [disabled]="!slice.start" (click)="page(-1)">Previous</button>Page
+            {{ state().page + 1 }} of {{ slice.pages
+            }}<button
+              [disabled]="slice.start + slice.shown.length === slice.rows.length"
+              (click)="page(1)"
+            >
+              Next
+            </button>
+          </div>
+        }
+        <details open class="catalog">
+          <summary>Visible nodes · {{ slice.nodes.length }}</summary>
+          <div class="cards">
+            @for (v of slice.nodes; track v.key) {
+              <button
+                [class.selected]="v.key === frame.selection"
+                (click)="pick(v.key)"
+                [attr.aria-pressed]="v.key === frame.selection"
+              >
+                <b>{{ v.id }}</b> <span>{{ v.name || v.category }}</span><small>{{
+                  v.group ? 'View only' : v.authority
+                }}</small>
+              </button>
+            }
+          </div>
+        </details>
+        <details class="paths">
+          <summary>Visible relationships · {{ slice.links.length }}</summary>
+          @for (edge of slice.links; track edge.key) {
+            <button
+              class="row"
+              [class.selected]="frame.selection === edge.key"
+              (click)="pick(edge.key)"
+            >
+              {{ vertex(edge.source).id }} {{ directed(edge) ? '→' : '—' }}
+              {{ vertex(edge.target).id }} · {{ edge.type }} ·
+              {{ edge.label }}
+            </button>
+          }
+        </details>
+      </section>
+      <section class="inspector" aria-label="Declaration and relationship inspector">
+        <small class="cap">{{
+          frame.selection ? 'Inspector' : 'Scope · select a node or link to highlight'
+        }}</small>
+        @if (selected(); as v) {
+          <h2>{{ v.id }}</h2>
+          @if (v.name) {
+            <h3>{{ v.name }}</h3>
+          }
+          <p>{{ v.description }}</p>
+          @if (v.key === p.root) {
+            <h3>Model boundary</h3>
+            @for (area of p.coverage.areas; track $index) {
+              <p class="area">{{ area }}</p>
+            }
+            <p>
+              {{ p.groups.get('Architecture component')?.length ?? 0 }} declared architecture
+              components. Display groups organise declarations only.
+            </p>
+            <small>Excluded · {{ p.coverage.excluded.join(' · ') || 'None declared' }}</small>
+            @for (note of p.coverage.limitations; track $index) {
+              <p>{{ note }}</p>
+            }
+            <p class="note">
+              Only the open feature is indexed. Coverage does not establish a complete application
+              or runtime topology.
+            </p>
+          } @else if (v.group) {
+            <button class="primary" (click)="drill(v.key)">Explore {{ v.id }}</button>
+          } @else {
+            <p class="eyebrow">{{ v.category }} · {{ v.authority }}</p>
+            <p>{{ readable(v.classification) }} {{ readable(v.status) }}</p>
+            @if (v.element; as element) {
+              <small>{{ element.context }} · {{ v.path }}</small>
+              @if (element.revision) {
+                <small>Declared revision {{ element.revision }}</small>
+              }
+              @if (v.key !== focus.key) {
+                <button class="primary" (click)="drill(v.key)">Explore {{ v.id }}</button>
+              }
+              @if (workflow(); as flow) {
+                <p>{{ p.workflowFacts.get(flow.key)?.join(' · ') }}</p>
+                <a
+                  routerLink="/workflow-designer"
+                  [queryParams]="{ revision: models.revision(), node: flow.node?.offset }"
+                  >Workflow Designer · {{ flow.id }}</a
+                >
+              }
+              @if (v.category === 'Verification test') {
+                <p class="note">
+                  Related verification is not proof of execution. Declared state ·
+                  {{ v.status || 'Unknown' }}
+                </p>
+              }
+              @if (evidence().length) {
+                <small>Evidence pointers · {{ evidence().length }}</small>
+                <studio-model-evidence-links
+                  [model]="models.model()!"
+                  [node]="element.node"
+                  [path]="element.path"
+                />
+              }
+              @for (row of trace(); track row.row.key) {
+                <button class="row" (click)="drill(row.row.key)">
+                  {{ row.row.id }} · {{ row.qualification }}
+                </button>
+              }
+              @for (r of additional(); track $index) {
+                <small
+                  >{{ r.property }} · {{ r.kind }} · {{ r.resolution }} · {{ r.sourcePath }}</small
+                >
+              }
+              @for (link of plans(); track $index) {
+                <div class="plan">
+                  <small
+                    >Planning context · {{ link.item?.operation || 'Plan selection' }} ·
+                    {{ link.business.status }}</small
+                  >
+                  <a routerLink="/business-requests" [queryParams]="link.params">{{
+                    link.business.title
+                  }}</a>
+                  @if (link.item) {
+                    <a routerLink="/solution-designer" [queryParams]="link.params"
+                      >Solution Designer · {{ link.designs }}</a
+                    >
+                  }
+                  <a routerLink="/implementation-specification" [queryParams]="link.params"
+                    >Implementation Specification</a
+                  >
+                </div>
+              }
+              <h3>Connected declarations · {{ connected().length }}</h3>
+              @if (connected().length > connectionLimit()) {
+                <button (click)="connectionLimit.set(connectionLimit() + 30)">
+                  Show 30 more relationships
+                </button>
+              }
+              <small>Complete local index · faded links are outside this canvas.</small>
+              @for (link of connected().slice(0, connectionLimit()); track link.key) {
+                <button
+                  class="row"
+                  [class.off]="!attached(link.key)"
+                  (click)="attached(link.key) ? pick(link.key) : drill(opposite(link, v.key).key)"
+                >
+                  {{ direction(link, v.key) }} · {{ link.type }} · {{ link.label }}<br />{{
+                    opposite(link, v.key).id
+                  }}
+                </button>
+              } @empty {
+                <p>No structural or recognized semantic connections.</p>
+              }
+              <details>
+                <summary>Original declaration</summary>
+                <pre>{{ declaration() }}</pre>
+              </details>
+            } @else {
+              <p class="note">Unresolved boundary · {{ v.status }}. No target guessed.</p>
+              <code>{{ v.path }}</code>
+            }
+          }
+        } @else if (edge(); as e) {
+          <h2>{{ e.type }}</h2>
+          <strong>{{ e.label }}</strong>
+          <p>{{ e.detail }}</p>
+          <p>Resolution · {{ e.status }}</p>
+          <code>{{ e.path }}</code>
+          <p>{{ directed(e) ? 'From' : 'Endpoint A' }}</p>
+          <button class="row" (click)="drill(e.source)">
+            {{ vertex(e.source).id }} · {{ vertex(e.source).category }}
+          </button>
+          <p>{{ directed(e) ? 'To' : 'Endpoint B' }}</p>
+          <button class="row" (click)="drill(e.target)">
+            {{ vertex(e.target).id }} · {{ vertex(e.target).category }}
+          </button>
+          @if (e.reference; as ref) {
+            <p>Declared identifier · {{ ref.identifier }} · {{ ref.property }}</p>
+            @if (ref.scope?.revision) {
+              <p>Required revision · {{ ref.scope?.revision }}</p>
+            }
+            @for (candidate of ref.candidates; track candidate.identityOffset) {
+              <small>Candidate: {{ candidate.path }}</small>
+            }
+            <a routerLink="/model-explorer" [queryParams]="context()">Inspect original reference</a>
+          }
+          @if (e.declaration; as row) {
+            <a
+              routerLink="/model-explorer"
+              [queryParams]="{ revision: models.revision(), node: row.node.offset }"
+              >Inspect transition · {{ row.identifier }}</a
+            >
+          }
+          @for (step of e.via; track $index) {
+            <code>{{ step }}</code>
+          }
+        }
+        @if (selected()?.element || edge()?.reference) {
+          <nav aria-label="Inspection tools">
+            @for (link of links; track $index) {
+              <a [routerLink]="link[1]" [queryParams]="context()">{{ link[0] }}</a>
+            }
+          </nav>
+        }
+        @if (selected()?.node && selected()?.element === undefined && selected()?.key === p.root) {
+          <a routerLink="/feature-designer">Open Feature Designer</a>
+          <details>
+            <summary>Scope declaration</summary>
+            <pre>{{ declaration() }}</pre>
+          </details>
+        }
+      </section>
+    </div>
+  } @else {
+    <section class="empty">
+      <h2>Open a model to explore its structure</h2>
+      <a routerLink="/projects">Project Workspace</a> ·
+      <a routerLink="/model-explorer">Model Explorer</a>
+    </section>
+  }
+</div>

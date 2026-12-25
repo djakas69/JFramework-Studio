@@ -12,8 +12,14 @@ import { feature as history } from '../features/history/history.route';
 
 import { feature as businessRequests } from '../features/business-requests/business-requests.route';
 
+const visualSystem = {
+  path: 'visual-system-explorer',
+  label: 'Visual System Explorer',
+  icon: '◫',
+} as const;
 const features = [
   projects,
+  visualSystem,
   businessRequests,
   featureDesigner,
   workflowDesigner,
@@ -30,6 +36,7 @@ const features = [
 export const plannedFeatures = features.filter(
   (feature) =>
     feature !== projects &&
+    feature !== visualSystem &&
     feature !== businessRequests &&
     feature !== featureDesigner &&
     feature !== workflowDesigner &&
