@@ -118,6 +118,12 @@ export async function decide(
   else requireCondition(!e.review);
   return immutable(action !== 'authorize' ? { ...e, review: sign } : { ...e, authorization: sign });
 }
+// Reuse the MVP 20 release gate for an agent document. Never create an export event for a preview.
+export async function authorizedDocument(ctx: Context, history: History, e: Edition) {
+  requireCondition(history.includes(e) && e.content.projectId === ctx.projectId);
+  await validateCurrent(ctx, history, e);
+  return documentFor(e, 'authorized', false);
+}
 function documentFor(e: Edition, purpose: Purpose, stale: boolean) {
   requireCondition(purpose === 'draft' || purpose === 'authorized');
   if (purpose === 'authorized') {
@@ -211,7 +217,7 @@ async function validateRecord(e: Edition, projectId: string, version: number) {
       Array.isArray(content.designs) &&
       Array.isArray(s.elements) &&
       Array.isArray(s.items) &&
-      (s.items.length || s.elements.length) &&
+      (s.items.length || s.elements.length || !!s.visual) &&
       [
         s.assessment,
         s.notes,
@@ -221,7 +227,8 @@ async function validateRecord(e: Edition, projectId: string, version: number) {
         ...s.elements,
         ...s.items,
       ].every((v) => typeof v === 'string') &&
-      Object.keys(s).length === 7 &&
+      Object.keys(s).length === (s.visual ? 8 : 7) &&
+      !!s.visual === !!content.visual &&
       content.findings.every(
         (f) =>
           ['Satisfied', 'Advisory', 'Blocking', 'Unknown'].includes(f.state) &&

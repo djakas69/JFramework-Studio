@@ -14,6 +14,11 @@ import { feature as businessRequests } from './features/business-requests/busine
 
 export const routes: Routes = [
   {
+    path: 'design-handoff',
+    title: 'Design Handoff',
+    loadComponent: () => import('./features/visual-system/handoff').then((m) => m.DesignHandoff),
+  },
+  {
     path: 'visual-system-explorer',
     title: 'Visual System Explorer',
     loadComponent: () =>

@@ -1,5 +1,9 @@
 # JFramework Studio architecture
 
+## MVP 23 · Design Handoff
+
+The [handoff workspace](DESIGN_HANDOFF.md) projects saved Designer versions through the existing visual index and impact analysis. Specification preparation accepts a visual origin and calls the existing review and authorization gates. Project persistence owns the optional request history. The read-only Explorer supplies navigation.
+
 ## Frontend structure
 
 The application uses Angular 22, TypeScript 6, standalone components, Angular Router and SCSS. TypeScript strict mode and Angular strict template checking apply throughout the application.

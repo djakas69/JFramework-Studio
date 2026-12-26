@@ -203,7 +203,7 @@ export function removeComponent(c: Content, id: string, cascade = false) {
 }
 
 // A placeholder identifies missing information. Only a developer can resolve it.
-function unanswered(text: string) {
+export function unanswered(text: string) {
   return (
     !text.trim() || /^(unknown|unresolved|tbd|tbc|undecided|pending|\?)[.!]?$/i.test(text.trim())
   );

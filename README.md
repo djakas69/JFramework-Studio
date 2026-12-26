@@ -2,7 +2,15 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.22.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+JFramework Studio v0.23.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+
+## Design-to-Implementation Handoff
+
+Open Visual System Explorer → Design Mode → Design Handoff on a saved proposal. Preview clarification JSON for unresolved designs. For implementation, approve the exact design and use Implementation Specification to prepare, review and explicitly authorize its scope. Inspect the JSON before exporting and save the project to carry its history to another browser. Studio does not send the file to an agent.
+
+Developer acceptance is complete for all five original MVP 23 groups and both IMP-001 checks. The developer independently verified the format 0.2 JSON against R4 and confirmed the same context in the expanded live declarations. New 0.2 previews and JSON include scoped findings, workflow descriptions, declared order and separate exception context. Check the filter notice and any [redacted] lines before sharing. Open a saved 0.1 entry for its original bytes or prepare a fresh request for the expanded context.
+
+[Architecture and request format](DESIGN_HANDOFF.md) · [Five acceptance groups](MVP_23_MANUAL_ACCEPTANCE.md)
 
 ## Prerequisites
 

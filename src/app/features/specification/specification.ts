@@ -1,3 +1,5 @@
+import { visualScope } from '../../core/specification/visual-input';
+import { designStatus, latest as lastEdition } from '../../core/visual-system/design';
 import { Component, computed, inject, signal, resource } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { JsonPipe } from '@angular/common';
@@ -40,6 +42,7 @@ export class SpecificationDesigner {
           model,
           planning: project.planning,
           designs: project.designs,
+          visualDesigns: project.visualDesigns,
         }
       : undefined;
   });
@@ -51,6 +54,22 @@ export class SpecificationDesigner {
   readonly key = signal('');
   readonly record = computed(() => this.history().find((e) => e.sha256 === this.key()));
   readonly scope = signal<Scope>(this.initialScope());
+  readonly designStatus = designStatus;
+  readonly lastEdition = lastEdition;
+  readonly origins = computed(() => this.context()?.visualDesigns ?? []);
+  readonly origin = computed(() => this.origins().find((d) => d.id === this.scope().visual?.id));
+  useDesign(id: string) {
+    this.inspect('');
+    if (!id) {
+      this.scope.set(emptyScope());
+      return;
+    }
+    const d = this.origins().find((x) => x.id === id);
+    if (!d) return;
+    const saved = [...this.history()].reverse().find((e) => e.content.scope.visual?.id === id);
+    if (saved?.content.scope.visual?.version === lastEdition(d).version) this.inspect(saved.sha256);
+    else this.scope.set(visualScope(d, lastEdition(d)));
+  }
   private initialScope(): Scope {
     const request = this.requests().find(
       (b) =>
@@ -160,6 +179,10 @@ export class SpecificationDesigner {
     ['Reference Explorer', '/dependencies'],
   ];
   constructor() {
+    if (this.query.get('visual') && this.query.get('project') === this.context()?.projectId) {
+      this.useDesign(this.query.get('visual')!);
+      return;
+    }
     const latestForItem = [...this.history()]
       .reverse()
       .find(

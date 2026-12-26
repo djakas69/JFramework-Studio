@@ -22,6 +22,17 @@
 .bar > div {
   flex: 1;
 }
+.handoff {
+  padding: 8px 11px;
+  border: 1px solid #03686b;
+  border-radius: 6px;
+  color: #075961;
+  font-weight: 650;
+  text-decoration: none;
+}
+.handoff:hover {
+  background: #e2f5f4;
+}
 .bar label {
   width: min(325px, 100%);
 }

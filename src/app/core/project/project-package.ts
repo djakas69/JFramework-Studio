@@ -23,6 +23,12 @@ import { ProjectArtifactReader, ProjectArtifactWriter } from './project-artifact
 
 import { validatePlanning, type Planning } from '../planning/change-plan';
 
+import {
+  restoreRequests,
+  saveRequests,
+  verifyDesignSpecifications,
+  type Handoffs,
+} from '../specification/handoff';
 import { persist, restore, type History } from '../specification/records';
 import { readPortfolio, savePortfolio } from '../visual-system/design-storage';
 import type { Portfolio } from '../visual-system/design';
@@ -40,6 +46,7 @@ export interface ProjectMetadata {
 }
 
 export interface ProjectSnapshot {
+  readonly handoffs?: Handoffs;
   readonly visualDesigns?: Portfolio;
   readonly specifications?: History;
   readonly planning?: Planning;
@@ -351,6 +358,7 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
       ...(Object.hasOwn(data, 'implementationSpecifications')
         ? ['implementationSpecifications']
         : []),
+      ...(Object.hasOwn(data, 'designHandoffs') ? ['designHandoffs'] : []),
       ...(Object.hasOwn(data, 'visualDesigns') ? ['visualDesigns'] : []),
       ...(Object.hasOwn(data, 'solutionDesigns') ? ['solutionDesigns'] : []),
     )
@@ -386,6 +394,18 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
   const visualDesigns = Object.hasOwn(data, 'visualDesigns')
     ? await readPortfolio(data['visualDesigns'], table, project['id'], model, planning)
     : undefined;
+  const context = {
+    projectId: project['id'],
+    model,
+    planning,
+    designs,
+    visualDesigns,
+    specifications: specifications ?? [],
+  };
+  await verifyDesignSpecifications(context);
+  const handoffs = Object.hasOwn(data, 'designHandoffs')
+    ? await restoreRequests(data['designHandoffs'], table, context)
+    : undefined;
   table.checkAllReferenced();
   if (!hasPlanning && model.history.some((row) => row.adoption?.reconciliation.evolution?.planning))
     throw new Error('Missing planning records for adopted change.');
@@ -394,6 +414,7 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
     ...(planning ? { planning } : {}),
     ...(designs ? { designs } : {}),
     ...(visualDesigns ? { visualDesigns } : {}),
+    ...(handoffs ? { handoffs } : {}),
     project: Object.freeze({
       id: project['id'],
       name: project['name'],
@@ -416,6 +437,7 @@ export async function writeProjectPackage(
   designs?: readonly import('../solution-design/design').Design[],
   specifications?: History,
   visualDesigns?: Portfolio,
+  handoffs?: Handoffs,
 ): Promise<ProjectDownload> {
   const table = new ProjectArtifactWriter();
   const revisions = [];
@@ -451,6 +473,7 @@ export async function writeProjectPackage(
       ? { implementationSpecifications: await persist(specifications, table) }
       : {}),
     ...(visualDesigns?.length ? { visualDesigns: await savePortfolio(visualDesigns, table) } : {}),
+    ...(handoffs?.length ? { designHandoffs: await saveRequests(handoffs, table) } : {}),
     artifacts: table.entries(),
     ...(planning ? { planning } : {}),
   };

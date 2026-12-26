@@ -251,6 +251,25 @@ export class VisualSystemExplorer {
   );
   readonly designing = signal(false);
   readonly designer = viewChild(ComponentDesigner);
+  constructor() {
+    const id = this.query.get('visual');
+    if (
+      id &&
+      this.query.get('project') === this.project()?.metadata.id &&
+      this.featureDesigns().some((d) => d.id === id)
+    ) {
+      this.designing.set(true);
+      this.resumeDesign(id);
+    }
+  }
+  private async resumeDesign(id: string) {
+    await Promise.resolve();
+    const editor = this.designer();
+    if (editor) {
+      await editor.begin();
+      editor.load(id, true);
+    }
+  }
   enterDesign() {
     this.designing.set(true);
     this.expanded.set(false);

@@ -1,5 +1,9 @@
 # JFramework project package 0.1
 
+### MVP 23 optional designHandoffs
+
+Omit the section when empty. Visual specifications carry scope.visual and content.visual with exact saved version and review references. Existing independent specification envelopes retain their encoding. Restore validates the portfolio and specification sources before handoff records and final artifact reachability. See [request and export-history digest contracts](DESIGN_HANDOFF.md).
+
 A project is a UTF-8 JSON object with package type `jframework-project` and format version `0.1`. Its suggested filename is `<ProjectName>.jframework-project.json` with punctuation and whitespace made safe for a local filename. Studio's application version is recorded separately.
 
 | Field | Contents |

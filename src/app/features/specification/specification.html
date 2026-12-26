@@ -17,61 +17,106 @@
       <section>
         <h2>Implementation scope</h2>
         <small>{{ store.feature()?.id }} · Working R{{ ctx.model.active }}</small>
-        <label
-          >Origin<select #source (change)="setRequest(source.value)">
-            <option value="" [selected]="!scope().requestId">
-              Selected model declarations only
-            </option>
-            @for (b of requests(); track b.id) {
-              <option [value]="b.id" [selected]="scope().requestId === b.id">{{ b.title }}</option>
-            }
-          </select></label
-        >
-        @if (business(); as b) {
-          <p>{{ b.plan?.objective || b.description }}</p>
-          @let count = b.plan?.items?.length ?? 0;
-          <div class="scope-tools">
-            <strong aria-live="polite">{{ scope().items.length }} of {{ count }} selected</strong>
-            <button
-              type="button"
-              [disabled]="scope().items.length === count"
-              (click)="selectItems(true)"
+        @if (origins().length) {
+          <label
+            >Visual design input<select
+              #designSelect
+              [value]="scope().visual?.id ?? ''"
+              (change)="useDesign(designSelect.value)"
             >
-              Select all
-            </button>
-            <button type="button" [disabled]="!scope().items.length" (click)="selectItems(false)">
-              Deselect all
-            </button>
-          </div>
-          @for (item of b.plan?.items; track item.id) {
-            <label class="tick plan-item">
-              <input
-                type="checkbox"
-                [checked]="scope().items.includes(item.id)"
-                (change)="toggle('items', item.id)"
-              /><span
-                >{{ item.operation }}<small>{{ item.proposal }}</small></span
-              ></label
-            >
-          }
-          @for (dep of dependencies(); track dep.id) {
-            <small>Prerequisite · {{ dep.operation }}</small>
-          }
+              <option value="">Normal specification scope</option>
+              @for (d of origins(); track d.id) {
+                <option [value]="d.id" [selected]="d.id === scope().visual?.id">
+                  R{{ d.revision }} · {{ lastEdition(d).content.objective }} · v{{
+                    lastEdition(d).version
+                  }}
+                </option>
+              }
+            </select></label
+          >
         }
-        <details>
-          <summary>Model boundary · {{ scope().elements.length }} selected</summary>
-          <div class="scroll">
-            @for (e of available(); track e.identityOffset) {
-              <label class="tick"
-                ><input
+        @if (origin(); as d) {
+          <p>
+            Saved design · {{ d.id }} · v{{ scope().visual?.version }} ·
+            {{ designStatus(lastEdition(d)) }}
+          </p>
+          <p>{{ d.versions[(scope().visual?.version ?? 1) - 1]?.content?.objective }}</p>
+          <p>
+            Proposal references · {{ scope().elements.join(', ') }} ·
+            {{ scope().requestId || 'Independent scope' }}
+          </p>
+          <a
+            routerLink="/design-handoff"
+            [queryParams]="{
+              project: ctx.projectId,
+              design: d.id,
+              version: scope().visual?.version,
+            }"
+            >Design Handoff</a
+          >
+          <p>
+            Preparation requires the current, approved version. Technical decisions, exclusions and
+            verification are prefilled from its content. Assess missing boundaries here.
+          </p>
+        } @else {
+          <label
+            >Origin<select #source (change)="setRequest(source.value)">
+              <option value="" [selected]="!scope().requestId">
+                Selected model declarations only
+              </option>
+              @for (b of requests(); track b.id) {
+                <option [value]="b.id" [selected]="scope().requestId === b.id">
+                  {{ b.title }}
+                </option>
+              }
+            </select></label
+          >
+          @if (business(); as b) {
+            <p>{{ b.plan?.objective || b.description }}</p>
+            @let count = b.plan?.items?.length ?? 0;
+            <div class="scope-tools">
+              <strong aria-live="polite">{{ scope().items.length }} of {{ count }} selected</strong>
+              <button
+                type="button"
+                [disabled]="scope().items.length === count"
+                (click)="selectItems(true)"
+              >
+                Select all
+              </button>
+              <button type="button" [disabled]="!scope().items.length" (click)="selectItems(false)">
+                Deselect all
+              </button>
+            </div>
+            @for (item of b.plan?.items; track item.id) {
+              <label class="tick plan-item">
+                <input
                   type="checkbox"
-                  [checked]="scope().elements.includes(e.identifier)"
-                  (change)="toggle('elements', e.identifier)"
-                />{{ e.identifier }} · {{ e.name || e.category }}</label
+                  [checked]="scope().items.includes(item.id)"
+                  (change)="toggle('items', item.id)"
+                /><span
+                  >{{ item.operation }}<small>{{ item.proposal }}</small></span
+                ></label
               >
             }
-          </div>
-        </details>
+            @for (dep of dependencies(); track dep.id) {
+              <small>Prerequisite · {{ dep.operation }}</small>
+            }
+          }
+          <details>
+            <summary>Model boundary · {{ scope().elements.length }} selected</summary>
+            <div class="scroll">
+              @for (e of available(); track e.identityOffset) {
+                <label class="tick"
+                  ><input
+                    type="checkbox"
+                    [checked]="scope().elements.includes(e.identifier)"
+                    (change)="toggle('elements', e.identifier)"
+                  />{{ e.identifier }} · {{ e.name || e.category }}</label
+                >
+              }
+            </div>
+          </details>
+        }
         <label
           >Explicit exclusions<textarea
             #ex
@@ -104,7 +149,9 @@
         </label>
         <button
           class="primary"
-          [disabled]="blocked() || (!scope().items.length && !scope().elements.length)"
+          [disabled]="
+            blocked() || (!scope().visual && !scope().items.length && !scope().elements.length)
+          "
           (click)="generate()"
         >
           {{ record() ? 'Regenerate version' : 'Prepare draft' }}
@@ -133,6 +180,26 @@
           >
           <h2>{{ label() }}</h2>
           <p>{{ spec.objective }}</p>
+          @if (spec.visual; as visual) {
+            <h3>Visual input · proposal only</h3>
+            <p>
+              {{ visual.binding.designId }} · v{{ visual.binding.version }} ·
+              {{ visual.designReview.status }}
+            </p>
+            <code>{{ visual.binding.contentDigest }}</code>
+            <p>
+              Approval of a proposal cannot change an approved target or the authority of an
+              existing decision. Return to Design Handoff after authorization.
+            </p>
+            <details open>
+              <summary>Reviewed responsibilities and integration scope</summary>
+              <pre>{{ visual.proposal.content | json }}</pre>
+            </details>
+            <details>
+              <summary>Review binding and provenance</summary>
+              <pre>{{ visual | json }}</pre>
+            </details>
+          }
           @if (spec.proposals; as work) {
             <h3>{{ work.business.title }}</h3>
             <p>{{ work.business.rationale }}</p>
@@ -169,7 +236,10 @@
             ><code>{{ spec.planningSha256 }} · Planning</code
             ><code>{{ e.sha256 }} · Specification</code>
             <code>{{ spec.binding.scopeSha256 }} · Boundary</code>
-            <p>Specification uses the versioned content envelope. Planning uses the original planning projection. Neither digest is the file checksum.</p>
+            <p>
+              Specification uses the versioned content envelope. Planning uses the original planning
+              projection. Neither digest is the file checksum.
+            </p>
             <pre>{{ spec.proposals | json }}</pre>
           </details>
         </section>
@@ -191,10 +261,16 @@
             >
               <summary>{{ group.state }} · {{ group.area }} ({{ group.rows.length }})</summary>
               @if (group.area === 'Verification basis') {
-                <p>Source scenarios remain evidence of their declared basis. They cannot establish a target requirement. Check the original basis under Functional verification.</p>
+                <p>
+                  Source scenarios remain evidence of their declared basis. They cannot establish a
+                  target requirement. Check the original basis under Functional verification.
+                </p>
               }
               @if (group.area === 'Workflow') {
-                <p>Check whether the workflow selected in the model or originating plan declares the required target transitions.</p>
+                <p>
+                  Check whether the workflow selected in the model or originating plan declares the
+                  required target transitions.
+                </p>
               }
               @if (group.area === 'Declared constraint') {
                 <p>

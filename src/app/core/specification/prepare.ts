@@ -10,6 +10,8 @@ import {
 import type { ModelSessionSnapshot } from '../model/model-revision';
 import { choices, origin, response, type Design } from '../solution-design/design';
 import { digest, planningScope } from '../solution-design/context';
+import { unanswered, type Portfolio } from '../visual-system/design';
+import { designInput, lookup, verifyScope, protect, type Origin } from './visual-input';
 import { filterSpecification as safe } from './filter';
 
 export interface Context {
@@ -17,8 +19,10 @@ export interface Context {
   model: ModelSessionSnapshot;
   planning?: Planning;
   designs?: readonly Design[];
+  visualDesigns?: Portfolio;
 }
 export interface Scope {
+  visual?: Origin;
   requestId: string;
   items: string[];
   elements: string[];
@@ -51,7 +55,7 @@ export function selectedContext(context: Context, scope: Scope) {
   if (
     (scope.requestId && (!business || !plan || !items.length)) ||
     items.length !== scope.items.length ||
-    (!items.length && !scope.elements.length)
+    (!items.length && !scope.elements.length && !scope.visual)
   )
     throw Error('Select at least one valid plan item or model declaration.');
   const dependencies = [
@@ -126,6 +130,15 @@ export async function prepare(context: Context, scope: Scope) {
     scope.elements.some((id) => !phrase(id))
   )
     throw Error('Invalid scope.');
+  const visual = scope.visual ? await designInput(context, scope.visual) : undefined;
+  if (scope.visual && visual) {
+    const { d, v } = lookup(context.visualDesigns, scope.visual);
+    verifyScope(scope, d, v);
+    if (!visual.approved)
+      throw Error(
+        'Requires approval of this exact complete saved design, with no withheld constraints.',
+      );
+  }
   const revision = current(context),
     model = revision.model,
     feature = featureOf(model);
@@ -241,7 +254,7 @@ export async function prepare(context: Context, scope: Scope) {
 
   check(
     'Scope',
-    !!items.length || !!explicit.length,
+    !!items.length || !!explicit.length || !!visual,
     'Explicit item or declaration boundary',
     plan?.id ?? featureId,
   );
@@ -851,6 +864,65 @@ export async function prepare(context: Context, scope: Scope) {
       featureId,
     );
 
+  if (visual) {
+    const c = visual.proposal.content;
+    check(
+      'Design binding',
+      visual.approved,
+      'Exact saved design approval matches this feature, revision and content digest.',
+      visual.binding.designId,
+    );
+    check(
+      'Verification',
+      !unanswered(scope.criteria) && !unanswered(c.verification),
+      'Resolve proposal verification requirements before review.',
+      visual.binding.designId,
+    );
+    check(
+      'Design decisions',
+      !unanswered(scope.assessment) &&
+        !unanswered(scope.exclusions) &&
+        !unanswered(c.decisions) &&
+        !visual.validation.questions.length,
+      'Resolve technical decisions on this exact design.',
+      visual.binding.designId,
+    );
+    const candidates = [...c.components, ...c.relationships];
+    for (const n of candidates)
+      requirements.push({
+        id: 'PROPOSED-' + n.id,
+        category: 'Visual design proposal',
+        statement: 'purpose' in n ? n.purpose : n.meaning,
+        authority: 'Approved design only · no semantic adoption',
+        source: n.id,
+        governingDecision: null,
+        related: 'references' in n ? n.references : [n.from, n.to],
+        verification: [],
+        dependencies: [],
+        review: visual.designReview.status,
+      });
+    const data = [
+      scope,
+      requirements,
+      declarations,
+      verification,
+      findings,
+      corrections,
+      designsUsed,
+      planning,
+      technology,
+    ];
+    if (
+      JSON.stringify(protect(data)) !== JSON.stringify(data) ||
+      JSON.stringify(data).includes('[redacted]')
+    )
+      check(
+        'Export boundary',
+        false,
+        'Resolve all withheld scoped inputs before review.',
+        featureId,
+      );
+  }
   const ready = findings.every((f) => f.state === 'Satisfied' || f.state === 'Advisory');
   return {
     projectId: context.projectId,
@@ -861,7 +933,12 @@ export async function prepare(context: Context, scope: Scope) {
     planningSha256: await digest(JSON.stringify(planning)),
     binding,
     scope,
-    objective: plan?.objective || business?.description || featureScope['objective'],
+    ...(visual ? { visual } : {}),
+    objective:
+      visual?.proposal.content.objective ||
+      plan?.objective ||
+      business?.description ||
+      featureScope['objective'],
     technology,
     proposals:
       business && plan

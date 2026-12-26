@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, computed, inject, input, output, signal, linkedSignal } from '@angular/core';
 
 import { planningContext } from '../business-requests/planning-context';
@@ -40,7 +41,7 @@ import { SystemCanvas } from './system-canvas';
 
 @Component({
   selector: 'studio-component-designer',
-  imports: [SystemCanvas],
+  imports: [RouterLink, SystemCanvas],
   templateUrl: './designer.html',
   styleUrl: './designer.scss',
 })
