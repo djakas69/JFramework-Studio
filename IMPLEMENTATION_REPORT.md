@@ -1,5 +1,48 @@
 # JFramework Studio implementation report
 
+## MVP 24 · Implementation Review
+
+### Final developer acceptance · v0.24.0
+
+The developer accepted MVP 24 and closed IMP-001 after all three stabilization scenarios passed.
+
+| Scenario | Developer result |
+|---|---|
+| S1 · Failed result | Passed. Missing mandatory coverage and evidence blocked acceptance. |
+| S2 · Successful result | Passed. The developer accepted the complete submission and successfully recorded the decision. |
+| S3 · Historical compatibility | Passed. Original decisions remained available as history without granting current acceptance. |
+
+### IMP-001 · Acceptance guard · closed
+
+Developer testing passed the other MVP 24 capabilities and reproduced the failed-report acceptance defect. The original form checked currency and the overall sign-off checked unanimous item choices, supersession and authorization. The comparison gaps never participated in the decision. A developer could select every approval on the failed report despite the 11 visible gaps.
+
+The requirement comparison now distinguishes mandatory blockers from advisories. The same eligibility function drives the item and overall choices, submission lock, recorded acceptance label and domain check. Before writing any acceptance, including an accepted item under another outcome, the service validates the exact submission, current attempt and live handoff, then evaluates the draft. Failure leaves the existing immutable history and project state untouched. Non-acceptance decisions stay available. The [focused checks](MVP_24_MANUAL_ACCEPTANCE.md) describe the policy. Approval is limited to the reported submission. Evidence references remain unverified.
+
+- Chrome · Original current authorized v1 synthetic pagination project. Failed result IR-cc47c931-8812-4995-8ad4-a3f79cf6b1e0 showed 11 comparison gaps. Both item acceptances and the overall acceptance were disabled. Forced selections could not record acceptance. Changes requested was recorded. Successful IR-0eba4dfa-170b-467b-8a2c-b22034647506 unlocked overall acceptance only after both items were accepted. An open finding blocked recording. Clearing it restored eligibility. Saving a separate copy and reopening restored the two distinct reviews.
+- Compatibility · Chrome opened the developer's two-attempt MVP24 snapshot on unsigned specification v2. Both historical approvals were inspectable with current acceptance locked. The untouched original history, result bytes, specifications, approvals and handoff artifacts matched the saved copy. Restore validates historical records under their existing structural contract. The new eligibility policy applies to live decisions and current labels. No format, digest, semantic revision or scenario execution changes.
+- Verification · 399/399 tests across 26 files, including all 394 prior cases and five new focused regressions. Production build, whitespace and all 12 protected artifact checks passed. The old assertion accepting unsupported implementation claims now expects rejection. Other approval-dependent fixtures use complete synthetic reports with resolved findings so stale inputs, duplicate attempts, history integrity, CRLF bytes and identity checks continue testing their original paths. The original rendered test now exercises the disabled options and direct recording guard as well. No test was removed or skipped.
+
+
+Studio **v0.24.0** · `24-Implementation-Review`. The clean local main and origin/main matched at merge e9714c456130a145947bb76545894812c490fc9e. The v0.23.0 release commit was an ancestor with the same tree. All 378 baseline tests and 12 protected artifact checks passed before branch creation. The [acceptance guide](MVP_24_MANUAL_ACCEPTANCE.md) records the final developer results.
+
+### Result and review boundaries
+
+Implementation Review opens from Design Handoff or an individual stored request. Its [provider-independent contract](IMPLEMENTATION_RESULT_FORMAT.md) includes a bound download template, agent instructions and a [fictional example](implementation-result.example.json). Import verifies the stored request, specification signoffs, exact identities, revision, version and digests before replacing workspace state. Record ordering preserves independent attempts. Approval checks the active authorization again at the moment of recording. No new authorization mechanism was introduced.
+
+Comparison reuses the saved declaration, authorized requirements, scenarios and visual context. It highlights missing coverage and evidence, unmapped files, unknown components, open decisions and explicit deviations. Every reported scenario is shown alongside the original expectation and execution state. An accepted review is limited to the exact report digest and recorded boundaries. No new model, execution event, generated source, deployment grant or provider integration is produced. Review history is local, with byte preservation and atomic [project validation](PROJECT_PACKAGE_FORMAT.md).
+
+### Verification before IMP-001 stabilization
+
+- 394/394 automated tests passed in 26 files. The 16 new tests include rendered upload and review, clarification rejection, all binding fields, coverage gaps, sensitive text, exact byte restoration, historical authority, 0.1 compatibility, stale inputs, duplicate attempts, version-specific decisions and atomic rejection. Production build and Git whitespace checks passed. All twelve protected artifacts matched their trusted lengths and SHA-256 values in the working tree, index, release and origin/main.
+- Real R4 · Chrome opened the developer's v23 project and followed the external logging proposal to its clarification-only handoff. Import was disabled and no acceptance control was present. A separate save preserved the 19 original artifacts, four revisions, the planning request for the dedicated audit database and the clarification review. No implementation submission was added to this project.
+- Synthetic pagination · An isolated copy of the approved design was used to generate a separate specification with its own local fixture review, explicit authorization and authorized request. Chrome downloaded a bound template. Incorrect hashes and sensitive content were rejected. A synthetic complete submission was explicitly reviewed. Partial, scope-deviation, subsequent and failed cases were exercised. An independent profile restored the four saved attempts. Earlier acceptance stayed on the first attempt, which was historical. Both scenario execution statuses remained proposedNotExecuted.
+- Historical project · The supplied final pagination project retained v1 review and authorization and unsigned v2. A mismatched report failed. A report bound to its own original v1 request restored as historical with current acceptance disabled. Existing editions, authority and handoff bytes matched on reopen.
+- Independent package checks compared every existing artifact and every non-snapshot project section against the inputs. The current fixture grew from 4 to 8 artifacts and the historical fixture from 6 to 7, solely from imported report bytes. Original file bytes, byte counts, canonical Base64, SHA-256, ordered review history and event references were checked separately. Browser downloads and developer exports remain local and untracked.
+
+### Limits
+
+Reported file and test mappings are declarations. Static mapping gaps cannot establish actual source compliance or authenticate the reporter. Evidence references remain inert. The sensitive-text policy rejects recognized patterns and requires prior manual sanitization. Review identity is developer-entered and hashes detect inconsistency without establishing authorship. Functional execution and assessment of deployed behaviour are outside this review.
+
 ## MVP 23 · Design-to-Implementation Handoff
 
 Studio v0.23.0 on `23-Design-to-Implementation-Handoff` started at clean v0.22.0 (c658d1288ef5e3b0a78112afb280ca02f6471e8e), matching origin/main. All 360 baseline tests passed. All [five original groups](MVP_23_MANUAL_ACCEPTANCE.md) passed developer verification. Independent inspection confirmed package integrity, exact requests, version-bound authorization and stale implementation export protection. Both IMP-001 checks passed final developer acceptance. The independent R4 comparison verified the semantic context of all 12 observed declarations in format 0.2. The developer confirmed the same context in the live Original declarations and evidence rows.

@@ -1,0 +1,416 @@
+@if (workspace(); as ctx) {
+  <header>
+    <div>
+      <a routerLink="/design-handoff" [queryParams]="back">← Design Handoff</a>
+      <h1>Implementation Review</h1>
+    </div>
+    <button class="primary" (click)="save()" [disabled]="locked()">Save Project</button>
+  </header>
+  @if (projects.message(); as feedback) {
+    <p role="status">{{ feedback.text }}</p>
+  }
+  <div class="columns">
+    <aside>
+      <h2>Saved requests</h2>
+      @for (h of requests(); track h.sha256) {
+        <button
+          class="entry"
+          [class.chosen]="request() === h"
+          [disabled]="locked()"
+          (click)="select(h.sha256, true)"
+        >
+          {{ h.body.purpose === implementation ? 'Implementation' : 'Clarification' }} ·
+          {{ h.body.context.binding.feature }} · R{{ h.body.context.binding.revision }}
+          <small>{{ h.body.requestId }}</small>
+          @if (h.body.specification; as spec) {
+            <small>{{ spec.id }} · v{{ spec.version }}</small>
+          }
+        </button>
+      } @empty {
+        <p>Save an authorized implementation request in Design Handoff first.</p>
+      }
+      <h2>Attempts · {{ attempts().length }}</h2>
+      @for (a of attempts(); track a.sha256) {
+        <button
+          class="entry"
+          [class.chosen]="row() === a"
+          [disabled]="locked()"
+          (click)="select(a.sha256)"
+        >
+          {{ a.report.resultId }} · Reported {{ a.report.status }}
+          <small
+            >{{ a.report.created }} · Recorded:
+            {{ a.reviews.at(-1)?.decision ?? 'Unreviewed' }}</small
+          >
+        </button>
+      }
+    </aside>
+    <div>
+      @if (request(); as h) {
+        @let b = h.body.context.binding;
+        <section>
+          <small
+            >{{ b.project }} · {{ b.feature }} · R{{ b.revision }} · {{ b.designId }} v{{
+              b.version
+            }}</small
+          >
+          <h2>{{ h.body.context.proposal.content.objective }}</h2>
+          <p [class.warn]="!valid()">{{ state.value() ?? 'Checking original authorization…' }}</p>
+          @if (h.body.specification; as s) {
+            <p>{{ s.id }} · v{{ s.version }} · {{ s.requirements.length }} requirements</p>
+            <details>
+              <summary>Original authorized request and digests</summary>
+              <code>{{ h.sha256 }}</code>
+              <pre>{{ h.body | json }}</pre>
+            </details>
+            <p>
+              Only submit sanitized JSON. Replace private values with [withheld]. Local imports
+              retain the original bytes. Evidence references are plain text.
+            </p>
+            <button (click)="download(h)" [disabled]="locked() || !valid()">
+              Download response template
+            </button>
+            <details>
+              <summary>Instructions for the reporting agent</summary>
+              <p>
+                Return one JSON file for the selected authorized request. Keep the entire binding
+                from the template, use a unique result ID and update the UTC creation time. Report
+                every requirement, file, test and scenario with evidence IDs. Keep omissions
+                explicit and list deviations, assumptions and unresolved decisions. Never include
+                secrets, raw output, private paths or executable content.
+              </p>
+            </details>
+            @if (!valid()) {
+              <p>
+                Historical submissions can be inspected. Current acceptance requires the exact
+                active authorization.
+              </p>
+            }
+          } @else {
+            <p>
+              This clarification request cannot authorize implementation. Result import and review
+              acceptance are unavailable.
+            </p>
+          }
+          <label
+            >Import implementation result JSON
+            <input
+              type="file"
+              accept=".json,application/json"
+              #file
+              [disabled]="locked() || !h.body.specification"
+              (change)="read(file)"
+          /></label>
+          @if (notice()) {
+            <p role="status">{{ notice() }}</p>
+          }
+        </section>
+        @if (row(); as a) {
+          @let r = a.report;
+          @let s = a.request.body.specification!;
+          @let c = scope()!;
+          @let gate = guard();
+          <section>
+            <small
+              >{{ historical() ? 'Historical attempt' : 'Latest attempt for this request' }} ·
+              {{ r.created }}</small
+            >
+            @if (accepted()) {
+              <strong>Current review accepted · report scope only</strong>
+            }
+            <h2>{{ r.resultId }} · Reported {{ r.status }}</h2>
+            <p>{{ r.summary }}</p>
+            @if (r.agent) {
+              <p>Reported by {{ r.agent.name }} {{ r.agent.provider }}</p>
+            }
+            <p>Verified binding and byte integrity · {{ a.bytes.length }} bytes</p>
+            <code>{{ a.sha256 }}</code>
+            <p>Recorded review · {{ latest()?.decision ?? 'Unreviewed' }}</p>
+            @if (latest()?.decision === 'Review accepted' && !accepted()) {
+              <p class="warn">
+                Preserved historical acceptance · invalid for current use. See acceptance blockers
+                below.
+              </p>
+            }
+            @if (!current()) {
+              <p class="warn">Historical only · current acceptance locked</p>
+            }
+            <p>
+              All changes, tests and outcomes below are self-reported. Studio has not inspected a
+              repository diff or run these scenarios.
+            </p>
+            <details>
+              <summary>Result binding and exact authorization</summary>
+              <pre>{{ r.binding | json }} {{ a.request.body.authorization | json }}</pre>
+            </details>
+          </section>
+          <section>
+            <h2>Scope comparison</h2>
+            <p>{{ s.objective }}</p>
+            <details>
+              <summary>Authorized declarations and trace links</summary>
+              <pre
+                >{{ s.declarations | json }}
+{{ s.relationships | json }}
+{{ s.planningLinks | json }}</pre>
+            </details>
+            <h3>Proposed acceptance criteria</h3>
+            <p>{{ s.acceptance.text }}</p>
+            <h3>Explicit exclusions</h3>
+            <p>{{ s.exclusions }}</p>
+            <h3>Potential scope and evidence gaps · {{ c.risks.length }}</h3>
+            <ul>
+              @for (risk of c.risks; track $index) {
+                <li class="warn">{{ risk }}</li>
+              } @empty {
+                <li>
+                  No declared mapping gaps detected. Inspect the reported changes against
+                  exclusions.
+                </li>
+              }
+            </ul>
+            <details>
+              <summary>Approved design · components, contracts and relationships</summary>
+              <pre>{{ a.request.body.context.proposal.content | json }}</pre>
+            </details>
+            <details>
+              <summary>Applicable rules, developer decisions and constraints</summary>
+              <pre
+                >{{ a.request.body.context.applicableContext | json }}
+{{ s.decisions }}
+{{ s.constraints | json }}
+{{ s.technology | json }}
+{{ s.boundary | json }}</pre>
+            </details>
+            <h3>Assumptions, open questions and required decisions</h3>
+            @for (t of r.assumptions; track $index) {
+              <p>Assumption · {{ t }}</p>
+            }
+            @for (t of r.questions; track $index) {
+              <p>Question · {{ t }}</p>
+            }
+            @for (t of r.decisions; track $index) {
+              <p>Decision required · {{ t }}</p>
+            }
+            @if (!r.assumptions.length && !r.questions.length && !r.decisions.length) {
+              <p>None reported.</p>
+            }
+            @for (d of r.deviations; track d.id) {
+              <p class="warn">
+                {{ d.id }} · {{ d.description }} · Requirements {{ d.requirements.join(', ') }} ·
+                Changes {{ d.changes.join(', ') }}
+              </p>
+            }
+          </section>
+          <section>
+            <h2>Requirement traceability</h2>
+            @for (q of c.requirements; track q.id; let i = $index) {
+              <article>
+                <small>{{ q.category }} · {{ q.authority }} · {{ q.source }}</small>
+                <h3>{{ q.id }} · {{ q.coverage?.status ?? 'Missing coverage' }}</h3>
+                <p>{{ q.statement }}</p>
+                @if (q.governingDecision) {
+                  <p>Governing decision · {{ q.governingDecision | json }}</p>
+                }
+                <p>{{ q.coverage?.detail }}</p>
+                <p>Direct evidence · {{ q.coverage?.evidence?.join(', ') || 'Missing' }}</p>
+                <p>
+                  Related scenarios ·
+                  @for (v of q.scenarios; track v.id) {
+                    <span> {{ v.id }} </span>
+                  }
+                </p>
+                @for (x of q.files; track x.id) {
+                  <p>
+                    {{ x.id }} · {{ x.file }} · {{ x.components.join(', ') }} · {{ x.description }}
+                  </p>
+                }
+                @for (t of q.tests; track t.id) {
+                  <p>{{ t.id }} · {{ t.description }}</p>
+                }
+                @for (d of q.deviations; track d.id) {
+                  <p class="warn">{{ d.description }}</p>
+                }
+                @if (items[i]; as item) {
+                  <label
+                    >Assessment for {{ q.id }}
+                    <select
+                      [value]="item.decision"
+                      (change)="item.decision = $any($event.target).value"
+                    >
+                      @for (option of choices; track option) {
+                        <option
+                          [value]="option"
+                          [disabled]="option === 'Review accepted' && !!gate.items[i]?.length"
+                        >
+                          {{ option }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                  <label
+                    >Open finding for {{ q.id
+                    }}<input
+                      [value]="item.finding"
+                      (input)="item.finding = $any($event.target).value"
+                  /></label>
+                  @if (gate.items[i]?.length) {
+                    <small class="warn"
+                      >Item acceptance locked · {{ gate.items[i]?.join(' · ') }}</small
+                    >
+                  }
+                }
+              </article>
+            }
+          </section>
+          <section>
+            <h2>Reported files and components</h2>
+            @for (x of r.changes; track x.id) {
+              <article>
+                <b>{{ x.id }} · {{ x.action }} · {{ x.file }}</b>
+                <p>{{ x.description }}</p>
+                <p>{{ x.repository }} {{ x.commit }}</p>
+                <p>
+                  Components · {{ x.components.join(', ') || 'Unmapped' }} · Requirements ·
+                  {{ x.requirements.join(', ') || 'Unmapped' }}
+                </p>
+                <small>Evidence · {{ x.evidence.join(', ') || 'Missing' }}</small>
+              </article>
+            } @empty {
+              <p>No changes reported.</p>
+            }
+          </section>
+          <section>
+            <h2>Verification evidence</h2>
+            @for (v of c.scenarios; track v.id) {
+              <article>
+                <h3>{{ v.id }} · {{ v.objective }}</h3>
+                <small
+                  >Model · {{ v.executionStatus }} · Reported ·
+                  {{ v.execution?.status ?? 'No report' }}</small
+                >
+                <p>
+                  Requirements · {{ v.requirements.join(', ') }} · Related tests
+                  @for (test of v.tests; track test.id) {
+                    <span> {{ test.id }} </span>
+                  } @empty {
+                    <span>Missing</span>
+                  }
+                </p>
+                <p>Expected · {{ v.expectedBehaviour }}</p>
+                <p>Reported actual · {{ v.execution?.actual ?? 'Unavailable' }}</p>
+                <p>Expected evidence · {{ v.evidence | json }}</p>
+                <p>References · {{ v.execution?.evidence?.join(', ') || 'Missing' }}</p>
+              </article>
+            } @empty {
+              <p>No scenarios in the authorized snapshot.</p>
+            }
+            <h3>Reported tests</h3>
+            @for (t of r.tests; track t.id) {
+              <p>
+                {{ t.id }} · {{ t.action }} · {{ t.description }} · {{ t.scenarios.join(', ') }} ·
+                {{ t.requirements.join(', ') }} · Evidence {{ t.evidence.join(', ') || 'missing' }}
+              </p>
+            } @empty {
+              <p>No tests reported.</p>
+            }
+            <h3>Evidence references</h3>
+            @for (e of r.evidence; track e.id) {
+              <p>{{ e.id }} · {{ e.reference }}</p>
+            } @empty {
+              <p>No supporting references.</p>
+            }
+          </section>
+          <section>
+            <h2>Developer review · {{ a.reviews.length }} records</h2>
+            <p>
+              Acceptance covers this submission and recorded scope only. It grants no additional
+              scope, semantic adoption, functional verification or deployment approval.
+            </p>
+            @for (e of a.reviews; track $index) {
+              <details>
+                <summary>{{ e.timestamp }} · {{ e.developer }} · {{ e.decision }}</summary>
+                <p>{{ e.rationale }}</p>
+                <pre>{{ e | json }}</pre>
+              </details>
+            }
+            <div aria-live="polite">
+              @if (gate.blockers.length) {
+                <div class="warn">
+                  <strong
+                    >Review acceptance unavailable · {{ gate.blockers.length }} blockers</strong
+                  >
+                  <ul>
+                    @for (reason of gate.blockers; track $index) {
+                      <li>{{ reason }}</li>
+                    }
+                  </ul>
+                  <p>
+                    For report gaps, request a corrected submission with a new result ID. You can
+                    still record clarification, changes or rejection.
+                  </p>
+                </div>
+              } @else {
+                <p>Required report checks satisfied. Evidence references are agent claims only.</p>
+              }
+              @if (c.advisories.length) {
+                <details>
+                  <summary>
+                    Advisories · {{ c.advisories.length }} · do not prevent acceptance
+                  </summary>
+                  <ul>
+                    @for (note of c.advisories; track $index) {
+                      <li>{{ note }}</li>
+                    }
+                  </ul>
+                </details>
+              }
+            </div>
+            <label
+              >Developer<input [value]="developer" (input)="developer = $any($event.target).value"
+            /></label>
+            <label
+              >Overall assessment<select
+                [value]="decision"
+                (change)="decision = $any($event.target).value"
+              >
+                @for (option of choices; track option) {
+                  <option
+                    [value]="option"
+                    [disabled]="option === 'Review accepted' && gate.blockers.length > 0"
+                  >
+                    {{ option }}
+                  </option>
+                }
+              </select></label
+            >
+            <label
+              >Review rationale and boundaries<textarea
+                [value]="rationale"
+                (input)="rationale = $any($event.target).value"
+              ></textarea>
+            </label>
+            <label
+              >Outstanding findings · remove resolved lines before accepting<textarea
+                [value]="findings"
+                (input)="findings = $any($event.target).value"
+              ></textarea>
+            </label>
+            <button
+              class="primary"
+              [disabled]="locked() || !developer.trim() || !rationale.trim() || gate.invalid"
+              (click)="update()"
+            >
+              Record review
+            </button>
+            @if (notice()) {
+              <p role="status">{{ notice() }}</p>
+            }
+          </section>
+        }
+      }
+    </div>
+  </div>
+} @else {
+  <a routerLink="/projects">Open the project that contains the original handoff.</a>
+}

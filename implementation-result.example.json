@@ -1,0 +1,109 @@
+{
+  "type": "jframework.implementation-result",
+  "formatVersion": "0.1",
+  "resultId": "IR-ILLUSTRATION-01",
+  "created": "2026-01-20T14:00:00.000Z",
+  "binding": {
+    "requestId": "HO-00000000-0000-4000-8000-000000000024",
+    "requestSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "projectId": "PRJ-024",
+    "featureId": "DEMO-020",
+    "revision": 1,
+    "modelSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "designId": "VD-024",
+    "designVersion": 1,
+    "designSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "specificationId": "SPEC-024",
+    "specificationVersion": 1,
+    "scopeSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+    "specificationSha256": "5555555555555555555555555555555555555555555555555555555555555555"
+  },
+  "summary": "Synthetic report: local Previous navigation availability follows the current page number.",
+  "status": "successful",
+  "coverage": [
+    {
+      "id": "REQ-BOUNDARY",
+      "status": "implemented",
+      "detail": "Disabled Previous only on the first page.",
+      "evidence": [
+        "EV-1"
+      ]
+    },
+    {
+      "id": "REQ-CONTROL",
+      "status": "implemented",
+      "detail": "Exposed the enabled state of Previous.",
+      "evidence": [
+        "EV-1"
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "id": "CH-1",
+      "action": "modified",
+      "file": "ui/Previous.ts",
+      "components": [
+        "CMP-024"
+      ],
+      "requirements": [
+        "REQ-BOUNDARY",
+        "REQ-CONTROL"
+      ],
+      "description": "Bound the local enabled state.",
+      "evidence": [
+        "EV-1"
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "id": "T-1",
+      "action": "added",
+      "description": "Boundary navigation cases.",
+      "scenarios": [
+        "CASE-020",
+        "CASE-021"
+      ],
+      "requirements": [
+        "REQ-BOUNDARY",
+        "REQ-CONTROL"
+      ],
+      "evidence": [
+        "EV-1"
+      ]
+    }
+  ],
+  "verification": [
+    {
+      "id": "CASE-020",
+      "status": "passed",
+      "actual": "Reported local state matched the expected page boundary.",
+      "evidence": [
+        "EV-1"
+      ]
+    },
+    {
+      "id": "CASE-021",
+      "status": "passed",
+      "actual": "Reported local state matched the expected page boundary.",
+      "evidence": [
+        "EV-1"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "EV-1",
+      "reference": "Synthetic pagination report, control states on pages one and two"
+    }
+  ],
+  "deviations": [],
+  "assumptions": [],
+  "questions": [],
+  "decisions": [],
+  "agent": {
+    "name": "Offline fixture",
+    "provider": "Example"
+  }
+}

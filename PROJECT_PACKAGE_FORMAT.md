@@ -1,5 +1,16 @@
 # JFramework project package 0.1
 
+## MVP 24 · Implementation results
+
+The optional `implementationResults` section is omitted when empty. Existing planning, revision, scenario, approval and request formats are unchanged. Handoffs 0.1 and 0.2 retain their existing purpose and byte contracts. Objects without this section open with empty attempt history.
+
+- `version` is the string `0.1`. The ordered, nonempty `records` array contains {resultSha256, requestSha256, reviews}. Its order defines local submission order. A later attempt for the same request makes earlier attempts historical. Agent clocks never choose precedence.
+- `resultSha256` addresses the exact accepted UTF-8 bytes in the existing Base64 table. Byte count and lowercase SHA-256 include original spaces, optional UTF-8 BOM, line endings and trailing whitespace. `requestSha256` must resolve to the original validated designHandoffs artifact. Studio reconstructs the report projection from its bytes rather than persisting a second semantic model.
+- `reviews` is an ordered array. Every event records developer, timestamp, decision, rationale, findings, items, resultSha256, requestSha256 and specificationSha256. Every item contains requirement, decision and finding in the exact authorized list order. Decisions are Clarification needed, Changes requested, Review accepted or Rejected. Full acceptance requires accepted item assessments. Every new attempt starts with an empty review list.
+- `historySha256` is lowercase SHA-256 over UTF-8 of `JSON.stringify(records, null, 2) + '\n'` in stored field order. The manifest itself and unrelated tables are outside this calculation. Verify each report independently by hashing the original byte array. A package digest checks local consistency. It cannot authenticate an agent or a typed developer identity.
+
+The reader validates the artifact table, saved design versions, specification records and handoff history, then resolves and reparses each report with the same [contract](IMPLEMENTATION_RESULT_FORMAT.md) used for file import. It checks every history digest and event binding before checking for orphan artifacts and replacing the open project. Missing references, malformed content, unknown members, repeated identities or broken bindings abort the entire load. Save validates through the same reader. Staleness is recomputed from the working revision, design and current specification. An older valid grant is retained for inspection only when superseded. No review writes to the revision or verification history.
+
 ### MVP 23 optional designHandoffs
 
 Omit the section when empty. Visual specifications carry scope.visual and content.visual with exact saved version and review references. Existing independent specification envelopes retain their encoding. Restore validates the portfolio and specification sources before handoff records and final artifact reachability. See [request and export-history digest contracts](DESIGN_HANDOFF.md).

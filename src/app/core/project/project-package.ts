@@ -1,3 +1,8 @@
+import {
+  type Attempts,
+  saveAttempts,
+  restoreAttempts,
+} from '../specification/implementation-review';
 import { version } from '../../../../package.json';
 import { importAdoptionReview } from '../ai-workspace/adoption/adoption-input';
 import {
@@ -46,6 +51,7 @@ export interface ProjectMetadata {
 }
 
 export interface ProjectSnapshot {
+  readonly attempts?: Attempts;
   readonly handoffs?: Handoffs;
   readonly visualDesigns?: Portfolio;
   readonly specifications?: History;
@@ -358,6 +364,7 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
       ...(Object.hasOwn(data, 'implementationSpecifications')
         ? ['implementationSpecifications']
         : []),
+      ...(Object.hasOwn(data, 'implementationResults') ? ['implementationResults'] : []),
       ...(Object.hasOwn(data, 'designHandoffs') ? ['designHandoffs'] : []),
       ...(Object.hasOwn(data, 'visualDesigns') ? ['visualDesigns'] : []),
       ...(Object.hasOwn(data, 'solutionDesigns') ? ['solutionDesigns'] : []),
@@ -406,6 +413,9 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
   const handoffs = Object.hasOwn(data, 'designHandoffs')
     ? await restoreRequests(data['designHandoffs'], table, context)
     : undefined;
+  const attempts = Object.hasOwn(data, 'implementationResults')
+    ? await restoreAttempts(data['implementationResults'], table, handoffs ?? [])
+    : undefined;
   table.checkAllReferenced();
   if (!hasPlanning && model.history.some((row) => row.adoption?.reconciliation.evolution?.planning))
     throw new Error('Missing planning records for adopted change.');
@@ -415,6 +425,7 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
     ...(designs ? { designs } : {}),
     ...(visualDesigns ? { visualDesigns } : {}),
     ...(handoffs ? { handoffs } : {}),
+    ...(attempts ? { attempts } : {}),
     project: Object.freeze({
       id: project['id'],
       name: project['name'],
@@ -438,6 +449,7 @@ export async function writeProjectPackage(
   specifications?: History,
   visualDesigns?: Portfolio,
   handoffs?: Handoffs,
+  attempts?: Attempts,
 ): Promise<ProjectDownload> {
   const table = new ProjectArtifactWriter();
   const revisions = [];
@@ -473,6 +485,7 @@ export async function writeProjectPackage(
       ? { implementationSpecifications: await persist(specifications, table) }
       : {}),
     ...(visualDesigns?.length ? { visualDesigns: await savePortfolio(visualDesigns, table) } : {}),
+    ...(attempts?.length ? { implementationResults: await saveAttempts(attempts, table) } : {}),
     ...(handoffs?.length ? { designHandoffs: await saveRequests(handoffs, table) } : {}),
     artifacts: table.entries(),
     ...(planning ? { planning } : {}),

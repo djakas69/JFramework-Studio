@@ -1,0 +1,144 @@
+:host {
+  display: block;
+  color: #19384e;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 6px 0 10px;
+}
+h1 {
+  font-size: 24px;
+}
+h2 {
+  font-size: 19px;
+}
+h3 {
+  font-size: 15px;
+  margin-top: 16px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(255px, 29%) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+section,
+aside {
+  background: white;
+  border: 1px solid #d5e0e8;
+  padding: 18px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+aside {
+  position: sticky;
+  top: 8px;
+  max-height: 88vh;
+  overflow: auto;
+}
+summary,
+a {
+  color: #00656c;
+  cursor: pointer;
+  font-weight: 600;
+}
+details,
+article {
+  border-top: 1px solid #dbe5ed;
+  padding: 12px 0;
+}
+pre,
+code {
+  display: block;
+  font: 12px/1.6 monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 360px;
+  overflow: auto;
+  background: #f0f5f9;
+  padding: 12px;
+}
+label,
+small {
+  display: block;
+  margin: 7px 0;
+}
+small {
+  color: #506275;
+}
+label {
+  font-weight: 600;
+}
+button,
+input,
+textarea,
+select {
+  box-sizing: border-box;
+  font: inherit;
+  background: white;
+  color: #174458;
+  border-radius: 6px;
+  border: 1px solid #adc6cd;
+  padding: 9px;
+  max-width: 100%;
+}
+textarea,
+select,
+input,
+.entry {
+  display: block;
+  width: 100%;
+  margin: 5px 0;
+  font-weight: 400;
+  text-align: left;
+}
+textarea {
+  min-height: 75px;
+}
+button {
+  font-weight: 600;
+  cursor: pointer;
+}
+.chosen,
+button:hover:enabled {
+  background: #e5f6f7;
+  border-color: #037871;
+}
+button.primary {
+  color: white;
+  background: #096c6c;
+}
+button:disabled,
+input:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.warn,
+[role='status'] {
+  background: #fff3dc;
+  border-left: 3px solid #ba7415;
+  padding: 8px;
+  margin: 6px 0;
+}
+@media (max-width: 850px) {
+  .columns {
+    display: block;
+  }
+  aside {
+    position: static;
+    max-height: 310px;
+  }
+}
