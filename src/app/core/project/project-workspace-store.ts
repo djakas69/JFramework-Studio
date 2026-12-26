@@ -21,6 +21,8 @@ interface OpenProject {
   readonly designs?: readonly import('../solution-design/design').Design[];
   readonly specifications?: ProjectSnapshot['specifications'];
   readonly visualDesigns?: ProjectSnapshot['visualDesigns'];
+  readonly handoffs?: ProjectSnapshot['handoffs'];
+  readonly savedHandoffs?: ProjectSnapshot['handoffs'];
   readonly savedVisualDesigns?: ProjectSnapshot['visualDesigns'];
   readonly savedSpecifications?: ProjectSnapshot['specifications'];
   readonly savedDesigns?: ProjectSnapshot['designs'];
@@ -74,7 +76,8 @@ export class ProjectWorkspaceStore {
     const project = this.project();
     return (
       !!project &&
-      (project.visualDesigns !== project.savedVisualDesigns ||
+      (project.handoffs !== project.savedHandoffs ||
+        project.visualDesigns !== project.savedVisualDesigns ||
         project.specifications !== project.savedSpecifications ||
         project.designs !== project.savedDesigns ||
         project.planning !== project.savedPlanning ||
@@ -83,6 +86,12 @@ export class ProjectWorkspaceStore {
     );
   });
 
+  updateHandoffs(handoffs: NonNullable<ProjectSnapshot['handoffs']>) {
+    const project = this.state();
+    if (!project || this.busy()) return false;
+    this.state.set({ ...project, handoffs });
+    return true;
+  }
   updateVisualDesigns(visualDesigns: NonNullable<ProjectSnapshot['visualDesigns']>) {
     const project = this.state();
     if (!project || this.busy()) return false;
@@ -210,6 +219,7 @@ export class ProjectWorkspaceStore {
         project.designs,
         project.specifications,
         project.visualDesigns,
+        project.handoffs,
       );
       if (
         this.project() !== project ||
@@ -262,6 +272,8 @@ export class ProjectWorkspaceStore {
       savedDesigns: saved.designs,
       visualDesigns: saved.visualDesigns,
       savedVisualDesigns: saved.visualDesigns,
+      handoffs: saved.handoffs,
+      savedHandoffs: saved.handoffs,
       specifications: saved.specifications,
       savedSpecifications: saved.specifications,
       savedModel: model,

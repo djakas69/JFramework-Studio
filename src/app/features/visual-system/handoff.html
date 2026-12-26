@@ -1,0 +1,294 @@
+<header>
+  <div>
+    <a routerLink="/visual-system-explorer" [queryParams]="returnTo()"
+      >← Visual Component Designer</a
+    >
+    <h1>Design Handoff</h1>
+  </div>
+  <button (click)="save()" [disabled]="!workspace() || locked()">Save Project</button>
+</header>
+@if (projects.message(); as feedback) {
+  <p role="status">{{ feedback.text }}</p>
+}
+@if (message()) {
+  <p role="status">{{ message() }}</p>
+}
+@if (!workspace()) {
+  <a routerLink="/projects">Open the originating project to inspect its requests.</a>
+} @else {
+  <div class="columns">
+    <section>
+      @if (problem()) {
+        <p class="warning">{{ problem() }}</p>
+      }
+      @if (state.isLoading()) {
+        <p>Checking saved version and scope…</p>
+      }
+      @if (state.hasValue()) {
+        @let view = state.value(); @let v = view.visual; @let b = v.binding;
+        @let c = v.proposal.content;
+        <small
+          >{{ projects.project()?.metadata?.name }} · {{ b.feature }} · R{{ b.revision }}</small
+        >
+        <h2>{{ c.objective }}</h2>
+        <code>{{ b.designId }} · v{{ b.version }}</code>
+        <p>
+          {{ v.designReview.status }} · {{ v.validation.errors.length }} errors ·
+          {{ v.validation.questions.length }} questions · {{ v.validation.gaps.length }} gaps
+        </p>
+        <details>
+          <summary>Revision, design digest and review</summary>
+          <p>Project {{ b.project }}</p>
+          <small>Model SHA-256</small><code>{{ b.digest }}</code
+          ><small>Saved content SHA-256</small><code>{{ b.contentDigest }}</code>
+          <pre>{{ v.designReview | json }}</pre>
+        </details>
+        <p>
+          {{ v.origin.request || 'Independent · no Business Request link' }} {{ v.origin.plan }}
+          {{ v.origin.item }}
+        </p>
+        <p class="warning">{{ v.filterNotice }}</p>
+        <h3>Clarification and research</h3>
+        <p>
+          This purpose prohibits implementation and changes. Recommendations require developer
+          review.
+        </p>
+        <button class="main" [disabled]="locked()" (click)="run(clarification)">
+          Prepare clarification JSON
+        </button>
+        <h3>Implementation</h3>
+        @if (!v.approved) {
+          <p class="warning">
+            Implementation blocked. Resolve questions and verification gaps, then save, review and
+            approve the exact design. Check withheld data.
+          </p>
+        } @else {
+          <a routerLink="/implementation-specification" [queryParams]="returnTo()"
+            >Open Implementation Specification →</a
+          >
+        }
+        @if (view.specification; as spec) {
+          <p>{{ spec.id }} · v{{ spec.version }} · {{ status(spec, !view.current) }}</p>
+          <code>{{ spec.sha256 }}</code>
+          @if (view.current && spec.content.ready && spec.authorization) {
+            <p>Authorized for this exact scope only.</p>
+          } @else {
+            <p>
+              Implementation authority unavailable. Resolve findings, review and explicitly
+              authorize the current specification in the specification workspace.
+            </p>
+          }
+        } @else {
+          <p>No implementation specification bound to this design.</p>
+        }
+        <button
+          [disabled]="
+            locked() || !v.approved || !view.current || !view.specification?.authorization
+          "
+          (click)="run(implementation)"
+        >
+          Prepare implementation JSON
+        </button>
+        <small
+          >Design approval cannot authorize adoption, implementation, functional execution or
+          deployment.</small
+        >
+      }
+      <h3>Saved requests · {{ library().length }}</h3>
+      @for (x of library(); track x.sha256) {
+        <button
+          class="history"
+          [class.chosen]="row() === x"
+          (click)="selected.set(x.sha256)"
+          [disabled]="busy()"
+        >
+          {{ x.body.purpose === implementation ? 'Implementation' : 'Clarification' }} · v{{
+            x.body.context.binding.version
+          }}
+          · {{ x.exports.length }} exports
+          <small>{{ x.body.created }} · {{ x.body.requestId }}</small>
+        </button>
+      }
+    </section>
+    <div>
+      @if (row(); as entry) {
+        <section class="preview">
+          <h2>Exact JSON preview</h2>
+          <p>{{ entry.body.purpose }} · {{ entry.body.requestId }}</p>
+          <code>SHA-256 · {{ entry.sha256 }}</code>
+          <p>{{ entry.body.instruction }}</p>
+          @if (!downloadable()) {
+            <p class="warning">
+              {{
+                validity.isLoading()
+                  ? 'Checking current inputs…'
+                  : 'Historical or unavailable · download locked. Inspect the saved snapshot below.'
+              }}
+            </p>
+          }
+          <pre tabindex="0" aria-label="Exact JSON request">{{ text() }}</pre>
+          <button class="main" [disabled]="!downloadable()" (click)="run()">
+            Export inspected JSON
+          </button>
+          @for (download of entry.exports; track $index) {
+            <small
+              >Download requested {{ download.timestamp }} · {{ download.requestSha256 }}</small
+            >
+          }
+        </section>
+      }
+      @if (state.hasValue()) {
+        @let v = state.value().visual;@let c = v.proposal.content; @let impact = v.structuralImpact;
+        <section>
+          <small>Saved proposal · no adoption</small>
+          <h2>Proposed responsibilities and associations</h2>
+          @for (n of c.components; track n.id) {
+            <article>
+              <b>{{ n.name }} · {{ n.kind }}</b>
+              <p>{{ n.purpose }}</p>
+              <small>{{ n.id }} · {{ n.references.join(' · ') }}</small>
+              <p>
+                Inputs · {{ n.inputs || 'Unknown' }}<br />Outputs · {{ n.outputs || 'Unknown' }}
+              </p>
+              <p>{{ n.constraints || 'Constraints unknown' }}</p>
+              <p>{{ n.rationale || 'Rationale unknown' }}</p>
+            </article>
+          }
+          @for (e of c.relationships; track e.id) {
+            <article>
+              <b
+                >{{ e.from }} {{ e.kind === 'Integration association' ? '—' : '→' }} {{ e.to }} ·
+                {{ e.kind }}</b
+              >
+              <p>{{ e.meaning }}</p>
+              <small>{{ e.rationale || 'Rationale unknown' }}</small>
+            </article>
+          }
+          <p>Exclusions · {{ v.exclusions }}</p>
+          <details>
+            <summary>Entire scoped proposal</summary>
+            <pre>{{ c | json }}</pre>
+          </details>
+          <h3>Open questions and assumptions</h3>
+          @for (q of v.unresolved; track $index) {
+            <p class="warning">{{ q }}</p>
+          }
+          @for (a of v.unconfirmedAssumptions; track a.id) {
+            <p>{{ a.id }} · {{ a.assumptions }}</p>
+          }
+          <p>Technical decisions · {{ c.decisions || 'Unconfirmed' }}</p>
+        </section>
+        <section>
+          <h2>Potential impact · {{ impact.declarations.length }} declarations</h2>
+          <p>
+            Explicit references · {{ v.explicitReferences.length }} ·
+            {{ v.explicitReferences.join(' · ') }}
+          </p>
+          <p>{{ impact.limits }} {{ impact.limited ? 'Boundary reached.' : '' }}</p>
+          <details>
+            <summary>Declared relationships · {{ impact.declared.length }}</summary>
+            @for (r of impact.declared; track $index) {
+              <p>
+                {{ r.from }} · {{ r.category }} · {{ r.property }} · {{ r.to }} · {{ r.resolution }}
+              </p>
+            }
+          </details>
+          <details>
+            <summary>Derived neighbours · {{ impact.derived.length }}</summary>
+            <pre>{{ impact.derived | json }}</pre>
+          </details>
+          <h3>Approved targets · original boundaries</h3>
+          <p>{{ v.applicableContext.restriction }}</p>
+          @for (rule of v.applicableContext.rules; track $index) {
+            <article>
+              <b>{{ rule.id }} · {{ rule.title }}</b>
+              <p>{{ rule.original['statement'] }}</p>
+              <p>
+                Target · {{ rule.original['scopeTarget'] }} · {{ rule.original['constraintScope'] }}
+              </p>
+            </article>
+          }
+          @for (fact of v.applicableContext.developerDecisions; track $index) {
+            <article>
+              <b>{{ fact.id }} · {{ fact.title }} · {{ fact.status }}</b>
+              <p>{{ fact.original['statement'] }}</p>
+              <small>{{ fact.original['scopeTarget'] }}</small>
+            </article>
+          }
+          <details>
+            <summary>Observed source facts · {{ v.observedSourceFacts.length }}</summary>
+            <pre>{{ v.observedSourceFacts | json }}</pre>
+          </details>
+          <details>
+            <summary>Approval scope · {{ v.approvedTargets.length }}</summary>
+            <pre>{{ v.approvedTargets | json }}</pre>
+          </details>
+          <details>
+            <summary>Other or unresolved declarations · {{ v.otherDeclarations.length }}</summary>
+            <pre>{{ v.otherDeclarations | json }}</pre>
+          </details>
+          <h3>Candidate verification · {{ v.verification.candidates.length }}</h3>
+          @for (item of v.verification.candidates; track $index) {
+            <article>
+              <b>{{ item.id }} · {{ item.status }}</b>
+              <p>{{ item.original['scenario'] }}</p>
+            </article>
+          }
+          <p>{{ v.verification.execution }}</p>
+          @for (q of v.verification.gaps; track $index) {
+            <p class="warning">{{ q }}</p>
+          }
+          <h3>Original declarations and evidence</h3>
+          <p>{{ v.evidence.availability }}</p>
+          @for (item of candidates(); track $index) {
+            @if (item.element; as element) {
+              <details>
+                <summary>
+                  {{ item.row.id }} · {{ item.row.category }} · {{ item.row.authority }}
+                </summary>
+                @if (item.description) {
+                  <p>{{ item.description }}</p>
+                }
+                @if (item.order.length) {
+                  <b>Declared workflow order</b>
+                  <ol>
+                    @for (step of item.order; track $index) {
+                      <li>{{ step ?? 'Unspecified identifier' }}</li>
+                    }
+                  </ol>
+                }
+                @if (item.handlers.length) {
+                  <b>Exception handling</b>
+                  @for (handler of item.handlers; track $index) {
+                    <p>
+                      <strong>{{ handler.id ?? 'Exception handler' }}</strong> ·
+                      {{ handler.description || 'No description supplied' }}
+                    </p>
+                  }
+                }
+                @if (item.remaining) {
+                  <pre>{{ item.remaining | json }}</pre>
+                }
+                <code>{{ item.row.path }}</code>
+                <a
+                  routerLink="/model-explorer"
+                  [queryParams]="{
+                    revision: store.models.revision(),
+                    element: element.identityOffset,
+                    node: element.node.offset,
+                  }"
+                  >Inspect declaration</a
+                >
+                <studio-model-evidence-links
+                  [model]="model()!"
+                  [node]="element.node"
+                  [path]="element.path"
+                />
+              </details>
+            }
+          }
+        </section>
+      }
+    </div>
+  </div>
+}

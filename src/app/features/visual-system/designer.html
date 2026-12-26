@@ -24,6 +24,16 @@
         }
       </select></label
     >
+    @if (d && !altered()) {
+      <a
+        class="handoff"
+        routerLink="/design-handoff"
+        [queryParams]="{ project: d.project, design: d.id, version: latest(d).version }"
+        >Design Handoff →</a
+      >
+    } @else {
+      <small>Save a draft to open Design Handoff.</small>
+    }
     <button (click)="load('')">New design</button>
     <button class="strong" [disabled]="stale() || projects.busy() || !altered()" (click)="save()">
       Save draft
@@ -161,7 +171,13 @@
           <summary>Diagram selection</summary>
           @for (v of diagram().nodes; track v.key) {
             @if (v.proposal || v.element) {
-              <button (click)="pick(v.key)">@if(v.proposal){ {{v.name||'Unnamed component'}} · {{v.category}} }@else{ {{v.id}} · {{v.name||v.category}} }</button>
+              <button (click)="pick(v.key)">
+                @if (v.proposal) {
+                  {{ v.name || 'Unnamed component' }} · {{ v.category }}
+                } @else {
+                  {{ v.id }} · {{ v.name || v.category }}
+                }
+              </button>
             }
           }
           @for (edge of diagram().links; track edge.key) {

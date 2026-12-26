@@ -1,5 +1,34 @@
 # JFramework Studio implementation report
 
+## MVP 23 · Design-to-Implementation Handoff
+
+Studio v0.23.0 on `23-Design-to-Implementation-Handoff` started at clean v0.22.0 (c658d1288ef5e3b0a78112afb280ca02f6471e8e), matching origin/main. All 360 baseline tests passed. All [five original groups](MVP_23_MANUAL_ACCEPTANCE.md) passed developer verification. Independent inspection confirmed package integrity, exact requests, version-bound authorization and stale implementation export protection. Both IMP-001 checks passed final developer acceptance. The independent R4 comparison verified the semantic context of all 12 observed declarations in format 0.2. The developer confirmed the same context in the live Original declarations and evidence rows.
+
+### IMP-001 · Semantic context stabilization
+
+The original shared allowlist missed description and workflow-specific properties. The panel and both handoff purposes now use the same scoped 0.2 projection. It uses existing declaration categories and the workflow diagram projection to separate list order, exception handling and explicit transitions. The original 0.1 projection still validates historical requests and the signed specification input. Original stored bytes, authorization digests and export events are retained. The field filter marks withheld text and blocks an incomplete implementation handoff. Free text still needs human inspection.
+
+Chrome opened the developer's R4 MVP23 export, generated a new clarification and compared the finding and ten descriptions with the bound model. WF-001 preserves STEP-001 through STEP-009 in order and STEP-010 separately as exception handling. All 12 observed declarations now have context. The TF-003 persistence and transmission uncertainty remains explicit. The new JSON matched the preview. Its SHA-256 was `9f04f3f1867cdb079a2e9c102801760da9facba366a13b551b6a954b17156eb4`.
+
+The saved copy retained R4, four revisions, all 19 original artifacts byte for byte including the request and design, original review and download history, all planning records and seven proposedNotExecuted scenarios. The independent database request remained separate. The clarification review stayed in force with implementation disabled, 17 impact declarations and three verification candidates. The new request was the twentieth artifact.
+
+On the developer's final synthetic project Chrome confirmed historical implementation download was locked and clarification export succeeded. Package comparison retained approved design v1, reviewed and authorized specification v1, unsigned v2 and both previous requests and event histories. Both saved projects reopened with mixed-version history.
+
+The expanded rows now render the scoped descriptions, declared workflow order and exception context alongside the existing inspection and evidence links. Chrome confirmed the finding, nine steps and separate exception handler against R4 without preparing a preview. This display change preserved the JSON contract and digest algorithms.
+
+Final suite passed 378/378 across 26 files, including all 373 previous tests and five regressions for ordered observations, declared topology, sensitive text, mixed history and expanded declaration rows. Git diff whitespace checks passed. Production build passed. All twelve protected artifacts matched trusted byte counts and SHA-256 in the working tree, index and release baseline.
+
+Designer now opens a saved-version projection with separate clarification and implementation previews, evidence inspection, scoped authority and portable export history. Linked and independent proposals feed the existing specification workflow. [Request and persistence contracts](DESIGN_HANDOFF.md) explain the integrity checks, filtering and historical limitations.
+
+### Original MVP 23 automated and browser checks
+
+- 373/373 tests across 26 files, including 13 handoff tests. Production build passed. Twelve protected files matched trusted byte sizes and SHA-256 from the v0.14.0 report in the working tree, index and v0.22.0 baseline.
+- Chrome exported the real R4 clarification request and reproduced its exact bytes after fresh-profile restoration. SHA-256 `77215224a4a6289d7274b3a849e89fb91dc31d828db9395231b05914ab57b490`. Two references, 17 impact declarations, 16 declared relationships, zero computed neighbours, three questions, two verification gaps and three candidate scenarios. The independent v1 proposal remained returned for clarification. Existing logging constraints grant no external integration authority. Planning remained unchanged.
+- Independent package comparison confirmed all four original revisions, all 18 original Base64 artifacts and their sizes and hashes, the original design reviews, solution and specification records. The additional artifact is the clarification request. All seven verification scenarios retained their original unexecuted status.
+- In an isolated synthetic pagination project Chrome created and approved a local Previous availability proposal, generated a specification, recorded review and explicitly authorized that edition. The implementation JSON matched on fresh-profile export (SHA-256 `c0d9d66a28b611fcf2638ec7a6253850064ae54298eae41125f2b6225475a887`). Regeneration preserved the original preview and blocked both reuse and download. These are local workflow checks. No implementation or functional execution is asserted.
+
+Developer files and generated requests remain local. No release operations performed.
+
 ## MVP 22 · Visual Component Designer
 
 Studio v0.22.0 started on `22-Visual-Component-Designer` from the clean release tag `v0.21.0` at `7c7c9db081956f90b1d8878ddb420d49d6b8ee78`. HEAD, the tag and version files agreed before work began. All twelve protected repository artifacts passed at baseline. MVP 22 received final developer acceptance. All five original manual acceptance groups and both stabilization scenarios (S1 and S2) passed.

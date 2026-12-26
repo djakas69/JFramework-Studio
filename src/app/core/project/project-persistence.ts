@@ -19,6 +19,7 @@ export interface ProjectPersistence {
     designs?: readonly import('../solution-design/design').Design[],
     specifications?: import('../specification/records').History,
     visualDesigns?: ProjectSnapshot['visualDesigns'],
+    handoffs?: ProjectSnapshot['handoffs'],
   ): Promise<ProjectDownload>;
 }
 
