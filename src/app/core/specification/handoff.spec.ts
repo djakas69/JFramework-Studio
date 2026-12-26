@@ -1,7 +1,19 @@
+import {
+  eligibility,
+  assess,
+  authority,
+  compare,
+  importResult,
+  superseded,
+  template,
+  type Attempts,
+  type Decision,
+} from './implementation-review';
 import { afterEach, beforeEach, it, expect, vi } from 'vitest';
 import { webcrypto, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { TestBed } from '@angular/core/testing';
+import { ImplementationReview } from '../../features/visual-system/implementation-review';
 import { DesignHandoff } from '../../features/visual-system/handoff';
 import { PlanningStore } from '../planning/planning-store';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -501,3 +513,587 @@ async function createRequestAfterApproval() {
   await authorize();
   return createRequest(ctx, key(), implementation);
 }
+
+// Exercise the return path using the same real design and specification setup as the handoff.
+const encoded = (input: unknown) => new TextEncoder().encode(JSON.stringify(input));
+const assessment = (h: Handoff, decision: Decision = 'Review accepted') => ({
+  developer: 'Synthetic reviewer',
+  decision,
+  rationale: 'Review limited to the reported navigation scope.',
+  findings: [] as string[],
+  items: h.body.specification!.requirements.map((r) => ({
+    requirement: r.id,
+    decision,
+    finding: '',
+  })),
+});
+function complete(h: Handoff) {
+  const r = template(h);
+  const evidence = ['E1'],
+    requirements = r.coverage.map((c) => c.id),
+    scenarios = r.verification.map((v) => v.id);
+  return {
+    ...r,
+    status: 'successful',
+    summary: 'Synthetic pagination report only.',
+    evidence: [{ id: 'E1', reference: 'Simulated boundary states.' }],
+    coverage: r.coverage.map((c) => ({ ...c, status: 'implemented', evidence })),
+    changes: [
+      {
+        id: 'C1',
+        action: 'modified',
+        file: 'ui/control.ts',
+        components: h.body.context.proposal.content.components.map((c) => c.id),
+        requirements,
+        description: 'Local navigation state.',
+        evidence,
+      },
+    ],
+    tests: [
+      {
+        id: 'T1',
+        action: 'added',
+        description: 'Boundary states.',
+        scenarios,
+        requirements,
+        evidence,
+      },
+    ],
+    verification: r.verification.map((v) => ({
+      ...v,
+      status: 'passed',
+      actual: 'Simulated expected boundary.',
+      evidence,
+    })),
+  };
+}
+
+const portable = (h: Handoff, rows: Attempts) =>
+  writeProjectPackage(
+    saved.project,
+    saved.model,
+    ctx.planning,
+    ctx.designs,
+    ctx.specifications,
+    ctx.visualDesigns,
+    [h],
+    rows,
+  );
+
+it('blocks even a forged set of accepted assessments for a failed report without modifying history', async () => {
+  const h = await createRequestAfterApproval(),
+    r = template(h),
+    rows = await importResult([], h, encoded(r)),
+    a = rows[0]!;
+  const prior = json(rows),
+    vote = assessment(h),
+    matrix = compare(h, a.report);
+  expect(matrix.blockers.join()).toContain('failed');
+  expect(eligibility(matrix, true, vote).items.every((xs) => xs.length)).toBe(true);
+  await expect(assess(ctx, rows, a, vote)).rejects.toThrow(/failed/);
+  await expect(assess(ctx, rows, a, { ...vote, decision: 'Rejected' })).rejects.toThrow();
+  expect(json(rows)).toBe(prior);
+  let previous = rows;
+  for (const d of ['Clarification needed', 'Changes requested', 'Rejected'] as const)
+    previous = await assess(ctx, previous, previous[0]!, assessment(h, d));
+  expect(previous[0]!.reviews).toHaveLength(3);
+  expect(json(rows)).toBe(prior);
+});
+
+it('checks mandatory report inputs independently instead of trusting a successful status', async () => {
+  const h = await createRequestAfterApproval(),
+    r = complete(h);
+  const edits: Record<string, unknown>[] = [
+    { status: 'partial' },
+    { status: 'failed' },
+    { coverage: [] },
+    { changes: [] },
+    { tests: [] },
+    { verification: [] },
+    { coverage: r.coverage.map((c) => ({ ...c, status: 'partial' })) },
+    { coverage: r.coverage.map((c) => ({ ...c, evidence: [] })) },
+    { changes: [{ ...r.changes[0], components: ['OUTSIDE'] }] },
+    { changes: [{ ...r.changes[0], requirements: [] }] },
+    { changes: [{ ...r.changes[0], evidence: [] }] },
+    { tests: [{ ...r.tests[0], evidence: [] }] },
+    { tests: [{ ...r.tests[0], requirements: [], scenarios: [] }] },
+    { verification: r.verification.map((v) => ({ ...v, status: 'notRun' })) },
+    { verification: r.verification.map((v) => ({ ...v, evidence: [] })) },
+    {
+      deviations: [
+        { id: 'D1', description: 'Additional service.', requirements: [], changes: ['C1'] },
+      ],
+    },
+  ];
+  for (const change of edits) {
+    const rows = await importResult([], h, encoded({ ...r, ...change }));
+    await expect(assess(ctx, rows, rows[0]!, assessment(h))).rejects.toThrow();
+    expect(rows[0]!.reviews).toHaveLength(0);
+  }
+});
+
+it('checks the affected requirement independently and refuses outstanding developer findings', async () => {
+  const h = await createRequestAfterApproval(),
+    r = complete(h);
+  const rows = await importResult([], h, encoded({ ...r, coverage: r.coverage.slice(1) })),
+    a = rows[0]!,
+    vote = assessment(h);
+  const gate = eligibility(compare(h, a.report), true, vote);
+  expect(gate.items[0]?.length).toBeGreaterThan(0);
+  expect(gate.items[1]).toEqual([]);
+  const mixed = assessment(h, 'Changes requested');
+  mixed.items[0]!.decision = 'Review accepted';
+  await expect(assess(ctx, rows, a, mixed)).rejects.toThrow();
+  mixed.items[0]!.decision = 'Changes requested';
+  mixed.items[1]!.decision = 'Review accepted';
+  expect((await assess(ctx, rows, a, mixed))[0]!.reviews).toHaveLength(1);
+  const good = await importResult([], h, encoded(r));
+  await expect(
+    assess(ctx, good, good[0]!, { ...vote, findings: ['Open boundary issue'] }),
+  ).rejects.toThrow();
+  vote.items[0]!.finding = 'Unresolved gap';
+  await expect(assess(ctx, good, good[0]!, vote)).rejects.toThrow();
+});
+
+it('allows a complete, current review with advisory-only information and preserves original evidence claims', async () => {
+  const h = await createRequestAfterApproval(),
+    r = complete(h);
+  const rows = await importResult(
+    [],
+    h,
+    encoded({
+      ...r,
+      evidence: [...r.evidence, { id: 'NOTE', reference: 'Optional background.' }],
+      questions: ['Use a shorter title later?'],
+    }),
+  );
+  const a = rows[0]!,
+    matrix = compare(h, a.report);
+  expect(matrix.blockers).toEqual([]);
+  expect(matrix.advisories).toHaveLength(2);
+  const approved = await assess(ctx, rows, a, assessment(h));
+  expect(approved[0]!.reviews[0]!.decision).toBe('Review accepted');
+  expect(approved[0]!.bytes).toBe(a.bytes);
+});
+
+it('restores a pre-guard failed acceptance verbatim without making it eligible', async () => {
+  const h = await createRequestAfterApproval(),
+    rows = await importResult([], h, encoded(template(h))),
+    a = rows[0]!;
+  const record = {
+    ...assessment(h),
+    timestamp: new Date().toISOString(),
+    resultSha256: a.sha256,
+    requestSha256: h.sha256,
+    specificationSha256: a.report.binding.specificationSha256,
+  };
+  const original = [{ ...a, reviews: [record] }];
+  const out = await readProjectPackage((await portable(h, original)).blob);
+  const restored = out.attempts![0]!;
+  expect(restored.reviews).toEqual(original[0]!.reviews);
+  expect(Buffer.from(restored.bytes)).toEqual(Buffer.from(a.bytes));
+  expect(eligibility(compare(h, restored.report), true, record).invalid).toBe(true);
+  await expect(assess(ctx, out.attempts!, restored, assessment(h))).rejects.toThrow();
+});
+
+it('compares isolated reported coverage without changing adopted content or execution', async () => {
+  const h = await createRequestAfterApproval(),
+    report = template(h),
+    before = current(ctx).model.text,
+    snapshot = json(h);
+  report.status = 'successful';
+  report.coverage.forEach((c) => (c.status = 'implemented'));
+  const bytes = encoded(report),
+    rows = await importResult([], h, bytes),
+    a = rows[0]!;
+  expect(a.sha256).toBe(hash(Buffer.from(bytes)));
+  expect(compare(h, a.report).requirements.every((x) => x.coverage?.status === 'implemented')).toBe(
+    true,
+  );
+  expect(compare(h, a.report).risks.length).toBeGreaterThan(0);
+  expect(a.reviews.length).toBe(0);
+  await expect(assess(ctx, rows, a, assessment(h))).rejects.toThrow();
+  expect(a.reviews).toHaveLength(0);
+  expect(current(ctx).model.text).toBe(before);
+  expect(json(h)).toBe(snapshot);
+});
+
+it('flags missing coverage, unknown components, orphan files and evidence gaps for a partial submission', async () => {
+  const h = await createRequestAfterApproval(),
+    r = template(h);
+  const input = {
+    ...r,
+    status: 'partial',
+    coverage: r.coverage.slice(1),
+    verification: [],
+    changes: [
+      {
+        id: 'CH-1',
+        action: 'modified',
+        file: 'ui/control.ts',
+        components: ['OUTSIDE'],
+        requirements: [],
+        description: 'Unrelated change.',
+        evidence: [],
+      },
+    ],
+    deviations: [
+      { id: 'D-1', description: 'Boundary expanded.', requirements: [], changes: ['CH-1'] },
+    ],
+  };
+  const rows = await importResult([], h, encoded(input));
+  const matrix = compare(h, rows[0]!.report);
+  expect(matrix.requirements[0]!.coverage).toBeUndefined();
+  expect(matrix.scenarios.every((s) => !s.execution)).toBe(true);
+  expect(matrix.risks.join()).toContain('OUTSIDE');
+  expect(matrix.risks.join()).toContain('Boundary expanded.');
+});
+
+it('rejects clarification-only reports and absent original authorization', async () => {
+  const h = await createRequestAfterApproval(),
+    r = template(h),
+    other = await createRequest(ctx, key(), clarification);
+  await expect(importResult([], other, encoded(r))).rejects.toThrow();
+  await expect(importResult([], { ...h, sha256: 'f'.repeat(64) }, encoded(r))).rejects.toThrow();
+  await expect(
+    importResult([], { ...h, body: { ...h.body, authorization: null } }, encoded(r)),
+  ).rejects.toThrow();
+  expect(await authority(ctx, other)).toContain('Invalid');
+});
+it('requires exact equality for every version, identity and digest', async () => {
+  const h = await createRequestAfterApproval(),
+    r = template(h);
+  for (const [k, v] of Object.entries(r.binding)) {
+    const value = typeof v === 'string' ? v + 'x' : v + 1;
+    await expect(
+      importResult([], h, encoded({ ...r, binding: { ...r.binding, [k]: value } })),
+    ).rejects.toThrow();
+  }
+});
+it('fails closed on unknown references, duplicates, malformed bytes and undeclared properties', async () => {
+  const h = await createRequestAfterApproval(),
+    r = template(h);
+  for (const patch of [
+    { type: 'other' },
+    { formatVersion: '0.3' },
+    { summary: null },
+    { rawCode: 'withheld' },
+    { coverage: undefined },
+    { status: 'verified' },
+    { coverage: [r.coverage[0], r.coverage[0]] },
+    { coverage: [{ ...r.coverage[0], id: 'UNKNOWN' }] },
+    { verification: [{ ...r.verification[0], id: 'unknown' }] },
+    { coverage: [{ ...r.coverage[0], evidence: ['absent'] }] },
+  ]) {
+    await expect(importResult([], h, encoded({ ...r, ...patch }))).rejects.toThrow();
+  }
+  for (const bytes of [
+    new Uint8Array([255]),
+    new Uint8Array(2000001),
+    new TextEncoder().encode('{"type":"bad",' + JSON.stringify(r).slice(1)),
+  ])
+    await expect(importResult([], h, bytes)).rejects.toThrow();
+});
+it('withholds sensitive and executable text at ingress including nested notes and review fields', async () => {
+  const h = await createRequestAfterApproval(),
+    r = template(h);
+  for (const v of [
+    'password=synthetic',
+    'Authorization: Bearer abcdef123',
+    'https://private.internal/path',
+    '<script>blocked</script>',
+    'javascript:alert(1)',
+    'runtime value: synthetic',
+  ]) {
+    await expect(importResult([], h, encoded({ ...r, assumptions: [v] }))).rejects.toThrow();
+  }
+  const rows = await importResult([], h, encoded(complete(h)));
+  await expect(
+    assess(ctx, rows, rows[0]!, { ...assessment(h), rationale: 'password=synthetic' }),
+  ).rejects.toThrow();
+});
+it('keeps acceptance on its exact attempt and locks historical resubmission', async () => {
+  const h = await createRequestAfterApproval(),
+    r = complete(h),
+    initial = await importResult([], h, encoded(r));
+  const signed = await assess(ctx, initial, initial[0]!, assessment(h));
+  await expect(importResult(signed, h, encoded(r))).rejects.toThrow();
+  const rows = await importResult(signed, h, encoded(template(h)));
+  expect(superseded(rows, rows[0]!)).toBe(true);
+  expect(rows[1]!.reviews).toEqual([]);
+  await expect(assess(ctx, rows, rows[0]!, assessment(h))).rejects.toThrow();
+  expect(rows[0]!.reviews[0]!.resultSha256).toBe(rows[0]!.sha256);
+});
+it('rejects current acceptance after specification regeneration, base or design change', async () => {
+  const e = await authorize(),
+    h = await createRequest(ctx, key(), implementation),
+    rows = await importResult([], h, encoded(complete(h)));
+  expect(await authority(ctx, h)).toContain('Current');
+  const c = structuredClone(latest(design).content);
+  c.objective = 'Another design';
+  const replacement = revise(design, design, c, findings(design));
+  for (const env of [
+    { ...ctx, model: { ...ctx.model, active: null } },
+    { ...ctx, visualDesigns: [replacement] },
+    { ...ctx, specifications: [{ ...e, authorization: undefined }] },
+  ]) {
+    await expect(assess(env, rows, rows[0]!, assessment(h))).rejects.toThrow();
+  }
+  await generate(e);
+  await expect(assess(ctx, rows, rows[0]!, assessment(h))).rejects.toThrow();
+  const restored = await readProjectPackage((await portable(h, rows)).blob);
+  expect(restored.specifications![1]?.authorization).toBeUndefined();
+  expect(restored.attempts![0]!.reviews).toEqual([]);
+});
+it('requires developer identity, review scope and complete version-bound item assessments', async () => {
+  const h = await createRequestAfterApproval(),
+    rows = await importResult([], h, encoded(complete(h)));
+  for (const patch of [
+    { developer: ' ' },
+    { rationale: '' },
+    { items: [] },
+    { items: assessment(h, 'Rejected').items },
+  ]) {
+    await expect(assess(ctx, rows, rows[0]!, { ...assessment(h), ...patch })).rejects.toThrow();
+  }
+});
+it('round trips original CRLF bytes, ordered decisions and digests without reserializing the agent report', async () => {
+  const h = await createRequestAfterApproval(),
+    bytes = new TextEncoder().encode(
+      JSON.stringify(complete(h), null, 2).replaceAll('\n', '\r\n') + '\r\n',
+    );
+  let rows = await importResult([], h, bytes);
+  for (const action of [
+    'Clarification needed',
+    'Changes requested',
+    'Rejected',
+    'Review accepted',
+  ] as const)
+    rows = await assess(ctx, rows, rows[0]!, assessment(h, action));
+  const file = await portable(h, rows),
+    out = await readProjectPackage(file.blob);
+  expect(out.attempts![0]!.reviews).toEqual(rows[0]!.reviews);
+  expect(Buffer.from(out.attempts![0]!.bytes)).toEqual(Buffer.from(bytes));
+  expect(out.handoffs![0]!.body).toEqual(h.body);
+  expect(out.model.history[0]!.model.text).toBe(saved.model.history[0]!.model.text);
+  expect(out.specifications).toEqual(ctx.specifications);
+});
+it('rejects a damaged result, invalid artifact reference or substituted review before workspace replacement', async () => {
+  const h = await createRequestAfterApproval(),
+    initial = await importResult([], h, encoded(complete(h))),
+    rows = await assess(ctx, initial, initial[0]!, assessment(h));
+  const file = await portable(h, rows),
+    text = await file.blob.text();
+  TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  const workspace = TestBed.inject(ProjectWorkspaceStore);
+  expect(await workspace.open(new File([file.blob], file.filename), () => true)).toBe(true);
+  const project = workspace.project();
+  for (const kind of ['bytes', 'link', 'event', 'history', 'missing']) {
+    const p = JSON.parse(text),
+      m = p.implementationResults,
+      record = m.records[0];
+    if (kind === 'bytes')
+      p.artifacts.find((x: { sha256: string }) => x.sha256 === record.resultSha256).base64 = 'AA==';
+    if (kind === 'link') record.requestSha256 = 'a'.repeat(64);
+    if (kind === 'event') record.reviews[0].specificationSha256 = '0'.repeat(64);
+    if (kind === 'history') record.reviews[0].rationale = 'tampered';
+    if (kind === 'missing') delete p.implementationResults;
+    if (kind === 'event' || kind === 'link') m.historySha256 = hash(json(m.records));
+    expect(await workspace.open(new File([JSON.stringify(p)], 'broken.json'), () => true)).toBe(
+      false,
+    );
+    expect(workspace.project()).toBe(project);
+  }
+});
+it('renders authorized requirement gaps, rejects an invalid file atomically and persists a scoped assessment through the workspace', async () => {
+  const h = await createRequestAfterApproval(),
+    file = await save([h]);
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          snapshot: {
+            queryParamMap: convertToParamMap({
+              project: ctx.projectId,
+              request: h.sha256,
+              design: design.id,
+              version: 1,
+            }),
+          },
+        },
+      },
+    ],
+  });
+  const store = TestBed.inject(ProjectWorkspaceStore);
+  expect(await store.open(new File([file.blob], file.filename), () => true)).toBe(true);
+  const fixture = TestBed.createComponent(ImplementationReview),
+    component = fixture.componentInstance;
+  const root: HTMLElement = fixture.nativeElement;
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const submit = async (input: unknown) => {
+    const f = new File([encoded(input)], 'result.json', { type: 'application/json' });
+    const upload = root.querySelector('input[type=file]') as HTMLInputElement;
+    Object.defineProperty(upload, 'files', { value: [f], configurable: true });
+    upload.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(component.busy()).toBe(false));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  const before = store.project(),
+    r = template(h);
+  await submit({ ...r, formatVersion: 'bad' });
+  expect(store.project()).toBe(before);
+  await submit({ ...r, status: 'partial', coverage: [] });
+  expect(root.textContent).toContain('Missing coverage');
+  expect(root.textContent).toContain('Review acceptance unavailable');
+  const accepts = () =>
+    Array.from(root.querySelectorAll<HTMLOptionElement>('select option[value="Review accepted"]'));
+  expect(accepts().length).toBe(h.body.specification!.requirements.length + 1);
+  expect(accepts().every((o) => o.disabled)).toBe(true);
+  expect(root.textContent).toContain(h.body.specification!.requirements[0]!.statement);
+  expect(root.textContent).toContain(h.body.specification!.verification[0]!.expectedBehaviour);
+  expect(store.project()?.attempts).toHaveLength(1);
+  const setField = (selector: string, value: string) => {
+    const t = root.querySelector(selector) as HTMLInputElement;
+    t.value = value;
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  setField('section:last-of-type input', 'Local fixture developer');
+  setField('textarea', 'Please account for missing requirements.');
+  fixture.detectChanges();
+  const button = Array.from(root.querySelectorAll('button')).find(
+    (t) => t.textContent.trim() === 'Record review',
+  )!;
+  expect(button.disabled).toBe(false);
+  button.click();
+  await vi.waitFor(() => expect(store.project()?.attempts?.[0]?.reviews).toHaveLength(1));
+  expect(store.project()?.attempts?.[0]?.reviews[0]!.decision).toBe('Clarification needed');
+  expect(store.dirty()).toBe(true);
+  await submit(template(h));
+  expect(accepts().every((o) => o.disabled)).toBe(true);
+  component.items = assessment(h).items;
+  component.decision = 'Review accepted';
+  component.developer = 'Synthetic reviewer';
+  component.rationale = 'Negative control';
+  fixture.detectChanges();
+  expect(button.disabled).toBe(true);
+  const unchanged = store.project();
+  await component.update();
+  expect(store.project()).toBe(unchanged);
+  component.reset();
+  await submit(complete(h));
+  expect(accepts().at(-1)?.disabled).toBe(true);
+  expect(
+    accepts()
+      .slice(0, -1)
+      .every((o) => !o.disabled),
+  ).toBe(true);
+  for (const select of Array.from(root.querySelectorAll<HTMLSelectElement>('article select'))) {
+    select.value = 'Review accepted';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  fixture.detectChanges();
+  expect(component.guard().blockers).toEqual([]);
+  expect(accepts().at(-1)?.disabled).toBe(false);
+  const assessmentFinding = root.querySelector('article input') as HTMLInputElement;
+  assessmentFinding.value = 'Unresolved boundary mapping';
+  assessmentFinding.dispatchEvent(new Event('input', { bubbles: true }));
+  fixture.detectChanges();
+  expect(accepts()[0]?.disabled).toBe(true);
+  expect(accepts().at(-1)?.disabled).toBe(true);
+  assessmentFinding.value = '';
+  assessmentFinding.dispatchEvent(new Event('input', { bubbles: true }));
+  fixture.detectChanges();
+  expect(accepts().at(-1)?.disabled).toBe(false);
+  const outstanding = root.querySelectorAll('textarea')[1]!;
+  outstanding.value = 'Pending developer assessment';
+  outstanding.dispatchEvent(new Event('input', { bubbles: true }));
+  fixture.detectChanges();
+  expect(accepts().at(-1)?.disabled).toBe(true);
+  component.reset();
+  expect(component.latest()).toBeUndefined();
+  expect(component.items.every((x) => x.finding === '')).toBe(true);
+});
+
+it('treats a failed submission as an unverified outcome and retains every original scenario status', async () => {
+  const h = await createRequestAfterApproval(),
+    initial = json(h.body.specification!.verification),
+    r = template(h);
+  const input = {
+    ...r,
+    summary: 'Implementation halted at the page boundary.',
+    agent: { name: 'Synthetic fixture' },
+    questions: ['Retry locally?'],
+    decisions: ['Confirm page count.'],
+  };
+  const [attempt] = await importResult([], h, encoded(input));
+  expect(attempt!.report.status).toBe('failed');
+  expect(compare(h, attempt!.report).risks.join()).toContain('Retry locally?');
+  expect(json(h.body.specification!.verification)).toBe(initial);
+});
+it('accepts a legacy 0.1 implementation binding without altering the handoff or existing exports', async () => {
+  const h = await createRequestAfterApproval();
+  const body = { ...h.body, formatVersion: '0.1', context: await designInput(ctx, key()) };
+  const legacy = { body, sha256: hash(json(body)), exports: [] };
+  const savedRequest = await downloadRequest(ctx, [legacy], legacy, json(body));
+  const ctxRows = await importResult([], savedRequest.history[0]!, encoded(template(legacy)));
+  const file = await portable(savedRequest.history[0]!, ctxRows);
+  const restored = await readProjectPackage(file.blob);
+  expect(restored.handoffs).toEqual(savedRequest.history);
+  expect(restored.attempts![0]!.request.body.formatVersion).toBe('0.1');
+  expect(await authority(ctx, restored.attempts![0]!.request)).toContain('Current');
+});
+
+it('treats a list of claims without verification and scope evidence as a review gap', async () => {
+  const h = await createRequestAfterApproval(),
+    r = template(h);
+  const input = {
+    ...r,
+    agent: { name: 'Example', provider: 'Offline' },
+    evidence: [{ id: 'P1', reference: 'Page states' }],
+    changes: [
+      {
+        id: 'C1',
+        action: 'modified',
+        file: 'ui/control.ts',
+        components: [r.coverage.at(-1)!.id],
+        requirements: r.coverage.map((x) => x.id),
+        description: 'Changed selection.',
+        evidence: [],
+        repository: 'demo',
+        commit: 'abcdeff',
+      },
+    ],
+    tests: [
+      {
+        id: 'T1',
+        action: 'modified',
+        description: 'Boundary check.',
+        scenarios: [],
+        requirements: [],
+        evidence: [],
+      },
+    ],
+  };
+  const [row] = await importResult([], h, encoded(input));
+  const matrix = compare(h, row!.report);
+  for (const id of ['P1', 'C1', 'T1']) expect(matrix.risks.join()).toContain(id);
+  expect(row!.report.changes[0]!.commit).toBe('abcdeff');
+});
+
+it('refuses fabricated review authority after the authorization itself is invalidated', async () => {
+  const h = await createRequestAfterApproval(),
+    r = template(h),
+    rows = await importResult([], h, encoded(r));
+  const next = {
+    ...ctx,
+    specifications: ctx.specifications.map((v) => ({ ...v, authorization: undefined })),
+  };
+  expect(await authority(next, h)).toContain('Stale');
+  await expect(assess(next, rows, rows[0]!, assessment(h))).rejects.toThrow();
+  expect(rows[0]!.reviews).toEqual([]);
+});

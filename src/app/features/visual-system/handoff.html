@@ -94,6 +94,12 @@
           deployment.</small
         >
       }
+      <a
+        routerLink="/implementation-review"
+        [queryParams]="{ project: workspace()?.projectId, design: id, version: key.version }"
+        >Implementation Review · {{ projects.project()?.attempts?.length ?? 0 }} project results
+        →</a
+      >
       <h3>Saved requests · {{ library().length }}</h3>
       @for (x of library(); track x.sha256) {
         <button
@@ -113,6 +119,16 @@
     <div>
       @if (row(); as entry) {
         <section class="preview">
+          <a
+            routerLink="/implementation-review"
+            [queryParams]="{
+              project: workspace()?.projectId,
+              design: id,
+              version: key.version,
+              request: entry.sha256,
+            }"
+            >Implementation Review · Inspect this request →</a
+          >
           <h2>Exact JSON preview</h2>
           <p>{{ entry.body.purpose }} · {{ entry.body.requestId }}</p>
           <code>SHA-256 · {{ entry.sha256 }}</code>

@@ -20,6 +20,7 @@ export interface ProjectPersistence {
     specifications?: import('../specification/records').History,
     visualDesigns?: ProjectSnapshot['visualDesigns'],
     handoffs?: ProjectSnapshot['handoffs'],
+    attempts?: ProjectSnapshot['attempts'],
   ): Promise<ProjectDownload>;
 }
 

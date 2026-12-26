@@ -22,6 +22,8 @@ interface OpenProject {
   readonly specifications?: ProjectSnapshot['specifications'];
   readonly visualDesigns?: ProjectSnapshot['visualDesigns'];
   readonly handoffs?: ProjectSnapshot['handoffs'];
+  readonly attempts?: ProjectSnapshot['attempts'];
+  readonly savedAttempts?: ProjectSnapshot['attempts'];
   readonly savedHandoffs?: ProjectSnapshot['handoffs'];
   readonly savedVisualDesigns?: ProjectSnapshot['visualDesigns'];
   readonly savedSpecifications?: ProjectSnapshot['specifications'];
@@ -76,7 +78,8 @@ export class ProjectWorkspaceStore {
     const project = this.project();
     return (
       !!project &&
-      (project.handoffs !== project.savedHandoffs ||
+      (project.attempts !== project.savedAttempts ||
+        project.handoffs !== project.savedHandoffs ||
         project.visualDesigns !== project.savedVisualDesigns ||
         project.specifications !== project.savedSpecifications ||
         project.designs !== project.savedDesigns ||
@@ -86,6 +89,12 @@ export class ProjectWorkspaceStore {
     );
   });
 
+  updateAttempts(attempts: NonNullable<ProjectSnapshot['attempts']>) {
+    const project = this.state();
+    if (!project || this.busy()) return false;
+    this.state.set({ ...project, attempts });
+    return true;
+  }
   updateHandoffs(handoffs: NonNullable<ProjectSnapshot['handoffs']>) {
     const project = this.state();
     if (!project || this.busy()) return false;
@@ -220,6 +229,7 @@ export class ProjectWorkspaceStore {
         project.specifications,
         project.visualDesigns,
         project.handoffs,
+        project.attempts,
       );
       if (
         this.project() !== project ||
@@ -274,6 +284,8 @@ export class ProjectWorkspaceStore {
       savedVisualDesigns: saved.visualDesigns,
       handoffs: saved.handoffs,
       savedHandoffs: saved.handoffs,
+      attempts: saved.attempts,
+      savedAttempts: saved.attempts,
       specifications: saved.specifications,
       savedSpecifications: saved.specifications,
       savedModel: model,

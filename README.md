@@ -2,7 +2,17 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.23.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+JFramework Studio v0.24.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+
+## Implementation Review
+
+Developer acceptance for MVP 24 is complete. All three [stabilization checks](MVP_24_MANUAL_ACCEPTANCE.md) passed and IMP-001 is closed. Studio blocks acceptance when mandatory checks fail, records an eligible developer decision for the exact submission, and preserves earlier decisions as history.
+
+Open **Design Handoff → Implementation Review** on a saved request. For a current authorized implementation, download the bound response template and provide it alongside the unchanged handoff. Import a sanitized copy of the agent's result, compare every requirement and expected scenario with the reported changes and evidence, then record a developer assessment. **Save Project** carries the original report bytes, attempts and review history to another browser.
+
+A successful report is an agent claim. Review acceptance covers the selected result and recorded scope. Only the original implementation specification can authorize work. The workspace never executes evidence or updates scenario execution, adoption or deployment state.
+
+[Result contract and agent instructions](IMPLEMENTATION_RESULT_FORMAT.md) · [Fictional JSON example](implementation-result.example.json) · [Five acceptance groups](MVP_24_MANUAL_ACCEPTANCE.md)
 
 ## Design-to-Implementation Handoff
 
