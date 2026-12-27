@@ -1,5 +1,47 @@
 # JFramework Studio implementation report
 
+## MVP 25 · Implementation Feedback & Controlled Model Evolution
+
+Studio v0.25.0 on 25-Implementation-Feedback-and-Controlled-Model-Evolution. Developer acceptance passed. IMP-002 closed. The released v0.24.0 baseline matched origin/main and clean local main. The accepted feature commit was an ancestor with an identical tree. IMP-001 was closed. Baseline checks passed with 399 tests, a production build and 12 protected artifacts.
+
+Implementation Review links to the bound result or a read-only eligibility explanation. Feedback rechecks the original authorization and developer acceptance, exports a scoped read-only comparison request and imports a separate local analysis. Studio reuses evidence locators, semantic inspection, protected context comparison, revision guards and portable artifact storage. A separate review and explicit replacement are required. The candidate can change only feedback-owned technical observations. Ineligible attempts and previous records remain inspectable. See [contract and limitations](IMPLEMENTATION_FEEDBACK.md) and [manual scenarios](MVP_25_MANUAL_ACCEPTANCE.md).
+
+### IMP-002 · Developer Review Outcome Mismatch · closed after developer regression
+
+Both component initialization and record selection initialized the second outcome, Request changes. The select received its value before Angular created the repeated options. The browser displayed the first option, Accept observation, without firing change. The untouched form therefore passed the second outcome to the workspace. The workspace cloned the vote, the domain validated it and the package preserved it faithfully.
+
+Options now select their initial value when rendered. Eligible candidates start at Accept observation and blocked candidates at Request changes with acceptance disabled. Selecting a record clears the previous choice. The button guards and submission read the displayed select value. Unknown values stop submission. The original domain checks, review digests, persistence and history remain intact. Historical Request changes records cannot reveal the developer’s intended choice and retain their original meaning.
+
+A rendered regression failed before the fix because the untouched form allowed submission before acknowledgement. Four new rendered cases cover the untouched default and each explicit outcome, exact decision round trips, acknowledgement gating and preservation of R1. Existing negative cases reject blocked evidence and missing checks. Final verification passed 411/411 tests across 26 files, production build, Git whitespace checks and all 12 protected byte-count and SHA-256 checks.
+
+Chrome opened the local test B imp001-saved.json, generated a fresh synthetic request and imported matching simulated OBS-020 evidence. The browser read the default selection without changing or focusing it, completed both acknowledgements and recorded Accept observation. Controlled adoption became available. Saving and reopening preserved the decision and the single R1 revision. Chrome also reopened the prior Request changes project with its recorded outcome intact. See [focused developer steps](MVP_25_MANUAL_ACCEPTANCE.md#imp-002).
+
+### Final acceptance and verification sources
+
+**Developer observations** · All four main scenarios passed.
+
+- A passed on the real WpfAlbasBook R4 clarification-only handoff. Feedback authority was unavailable.
+- B passed. Failed results remained ineligible and historical or superseded submissions had no current authority.
+- C passed. The developer selected the accepted current result, exported a synthetic request and verified its exact binding and SHA-256.
+- D passed. Local TXT and bound JSON produced OBS-020 as a confirmed addition with one structural difference. R1 stayed active. An additional response bound to another request was rejected.
+- IMP-002 passed after two reproductions of the original defect. Leaving Outcome untouched recorded Accept observation in the decision and history. Studio showed Ready for controlled adoption at R1.
+- Explicit authorization created R2 with parent R1 and activated R2. History showed Adopted R2, retained the review and adoption authorization and marked R1 authority historical. Functional execution and deployment remained unauthorized.
+
+**Agent checks** · Chrome reopened the prior Request changes record unchanged. The developer could not independently repeat this historical check because the original fixture was unavailable. Chrome also exercised an untouched Outcome, contradictory evidence and synthetic adoption. Independent package comparisons verified the single R1 → R2 child, identical R1, all original artifacts and identical model content outside technical findings, including rules, developer decisions and scenario statuses. The request, source and response hashes linked through review to the adopted candidate. Reopening reconstructed the reconciliation. All 11 synthetic and 19 real artifact payloads passed Base64, size and digest checks. The real project retained its four revisions and seven original verification statuses.
+
+The automated suite rejected repeated adoption, failed and superseded attempts, stale specifications and reviews, contradictions, unsupported findings, incorrect request hashes, missing evidence and altered review provenance. All 411 tests passed in 26 files. The production build, whitespace check and 12 protected artifact byte counts and SHA-256 digests passed. No mandatory check remains open.
+
+MVP 25 completes the first development stage of JFramework Studio. The controlled development lifecycle connects Source Analysis → Semantic Model → Visual System Explorer → Visual Component Designer → Implementation Specification → Design Handoff → Implementation Review → Implementation Feedback → Controlled Model Evolution.
+
+Studio keeps agent-reported evidence separate from independently verified evidence. It does not execute target application tests. Adoption covers only explicitly authorized, evidence-bound technical findings supported by the current contract. Full automatic source-model synchronization remains unavailable. Roslyn integration and real-world development validation belong to the next stage.
+
+### Initial engineering verification
+
+- 407/407 automated tests in 26 files, including eight new cases. Production build and Git whitespace checks passed. All 12 protected files matched trusted byte counts and SHA-256 in the working tree, index, release and origin/main.
+- Chrome opened the real R4 clarification handoff without feedback authority. The saved copy reopened at R4 with all four revisions, all 19 original artifacts and the separate audit request preserved. Seven scenarios retained proposedNotExecuted status.
+- Chrome blocked failed and superseded attempts. The eligible synthetic pagination case exported the inspected request, imported simulated member evidence and exposed a contradiction on a separate run. Explicit review followed by adoption produced R2. The saved copy retained R1 and all seven previous artifacts. All 11 payloads passed byte count, Base64 and SHA-256 checks. Reopening showed the adopted revision and decision.
+- These checks exercise Studio with local data. No target application was modified or functionally tested. The developer must evaluate the meaning of source observations and the reliability of the external analysis. Advanced source parsing and execution remain outside this workflow.
+
 ## MVP 24 · Implementation Review
 
 ### Final developer acceptance · v0.24.0

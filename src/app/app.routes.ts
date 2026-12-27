@@ -14,6 +14,12 @@ import { feature as businessRequests } from './features/business-requests/busine
 
 export const routes: Routes = [
   {
+    path: 'implementation-feedback',
+    title: 'Implementation Feedback',
+    loadComponent: () =>
+      import('./features/visual-system/feedback').then((m) => m.ImplementationFeedback),
+  },
+  {
     path: 'implementation-review',
     title: 'Implementation Review',
     loadComponent: () =>

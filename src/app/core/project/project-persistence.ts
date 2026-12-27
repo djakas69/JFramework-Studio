@@ -21,6 +21,7 @@ export interface ProjectPersistence {
     visualDesigns?: ProjectSnapshot['visualDesigns'],
     handoffs?: ProjectSnapshot['handoffs'],
     attempts?: ProjectSnapshot['attempts'],
+    implementationFeedback?: ProjectSnapshot['implementationFeedback'],
   ): Promise<ProjectDownload>;
 }
 

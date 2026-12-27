@@ -1,4 +1,18 @@
 import {
+  prepareFeedback,
+  requestArtifact,
+  assertCurrent,
+  attachAnalysis,
+  reconciliation,
+  reviewFeedback,
+  adoption,
+  decisions25,
+  type FeedbackContext,
+  type Feedback,
+} from './feedback';
+import { sha256 } from '../sha256';
+import { ModelStore } from '../model/model-store';
+import {
   eligibility,
   assess,
   authority,
@@ -13,6 +27,7 @@ import { afterEach, beforeEach, it, expect, vi } from 'vitest';
 import { webcrypto, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { TestBed } from '@angular/core/testing';
+import { ImplementationFeedback } from '../../features/visual-system/feedback';
 import { ImplementationReview } from '../../features/visual-system/implementation-review';
 import { DesignHandoff } from '../../features/visual-system/handoff';
 import { PlanningStore } from '../planning/planning-store';
@@ -1097,3 +1112,320 @@ it('refuses fabricated review authority after the authorization itself is invali
   await expect(assess(next, rows, rows[0]!, assessment(h))).rejects.toThrow();
   expect(rows[0]!.reviews).toEqual([]);
 });
+
+async function feedbackSetup() {
+  const h = await createRequestAfterApproval(),
+    attempts = await importResult([], h, encoded(complete(h)));
+  const rows = await assess(ctx, attempts, attempts[0]!, assessment(h));
+  const env: FeedbackContext = { ...ctx, attempts: rows, feedback: [] },
+    a = rows[0]!;
+  const f = await prepareFeedback(env, a, 'synthetic');
+  return { h, a, f, env: { ...env, feedback: [f] } };
+}
+const syntheticSource = new TextEncoder().encode(
+  [
+    'Solution: [SIMULATED] pagination',
+    'Projects:',
+    'Project: Synthetic',
+    '  Namespace: Local',
+    '    Class: Boundary',
+    '      Property: ui/control.ts | The local boundary state uses the page number.',
+  ].join('\n'),
+);
+async function analysisFixture(f: Feedback, a: Attempts[number]) {
+  const response = {
+    type: 'jframework.post-implementation-analysis',
+    formatVersion: '0.1',
+    requestSha256: f.requestSha256,
+    sourceSha256: await sha256(syntheticSource),
+    observations: [
+      {
+        id: 'OBS-020',
+        action: 'add',
+        change: 'C1',
+        component: a.request.body.context.proposal.content.components[0]!.id,
+        file: 'ui/control.ts',
+        references: ['RULE-020'],
+        line: 6,
+        statement: 'The local boundary state uses the page number.',
+        assessment: 'confirmed',
+      },
+    ],
+    limitations: [],
+  };
+  return { response, bytes: encoded(response) };
+}
+const reviewer25 = {
+  developer: 'Synthetic reviewer',
+  rationale: 'Compared local state only with the rule and both proposed scenarios.',
+  checked: ['OBS-020'],
+  acknowledged: true,
+  decision: decisions25[0],
+};
+it('binds a read-only request to a current eligible review without adopting claims', async () => {
+  const { env, f, a } = await feedbackSetup();
+  const packet = await requestArtifact(a, f);
+  expect(hash(packet.text)).toBe(f.requestSha256);
+  expect(packet.request.binding.resultSha256).toBe(a.sha256);
+  expect(packet.request.binding.reviewSha256).toBe(hash(json(a.reviews[0]!)));
+  expect(env.model.history.length).toBe(1);
+  expect(packet.text).not.toContain('SOURCE BEGIN');
+});
+it('inspects independent simulated post-analysis without modifying a baseline rule', async () => {
+  const { env, f, a } = await feedbackSetup();
+  const r = await attachAnalysis(f, (await analysisFixture(f, a)).bytes, syntheticSource);
+  const m = await reconciliation(env, r);
+  expect(m.blocked).toEqual([]);
+  expect(m.trace).toEqual(['OBS-020']);
+  expect(env.model.history.length).toBe(1);
+});
+
+async function prepared25() {
+  const { env, f, a } = await feedbackSetup();
+  const r = await attachAnalysis(f, (await analysisFixture(f, a)).bytes, syntheticSource);
+  const reviewed = await reviewFeedback({ ...env, feedback: [r] }, r, reviewer25);
+  return { r, reviewed, env: { ...env, feedback: [reviewed] }, a };
+}
+it('requires a separate controlled adoption, reloads the full chain and blocks duplicates and history tampering', async () => {
+  const { env, reviewed, a } = await prepared25();
+  const prev = current(ctx).model.text;
+  const decision = () =>
+    adoption(
+      env,
+      reviewed,
+      'Synthetic developer',
+      'Recorded simulated availability only.',
+      true,
+      true,
+      true,
+    );
+  await expect(
+    adoption(env, reviewed, 'Developer', 'Review still required.', true, true, false),
+  ).rejects.toThrow();
+  const result = await decision();
+  const models = new ModelStore();
+  models.restoreSession(ctx.model);
+  expect(models.commitRevision(models.revision(), result.model, result.change)).toBe(true);
+  const session = models.session(),
+    record = { ...reviewed, adoption: result.record },
+    next = { ...env, model: session, feedback: [record] };
+  await expect(
+    adoption(next, record, 'Developer', 'No duplicate allowed.', true, true, true),
+  ).rejects.toThrow();
+  expect(session.history).toHaveLength(2);
+  expect(session.history[0]!.model.text).toBe(prev);
+  const { technicalFindings, ...after } = JSON.parse(session.history[1]!.model.text);
+  expect(after).toEqual(JSON.parse(prev));
+  expect(technicalFindings[0]!.origin).toBe(record.id);
+  const portable = await writeProjectPackage(
+    saved.project,
+    session,
+    ctx.planning,
+    ctx.designs,
+    ctx.specifications,
+    ctx.visualDesigns,
+    [a.request],
+    env.attempts,
+    [record],
+  );
+  const restored = await readProjectPackage(portable.blob);
+  expect(restored.model.active).toBe(2);
+  expect(restored.implementationFeedback?.[0]?.adoption).toEqual(result.record);
+  const raw = JSON.parse(await portable.blob.text());
+  raw.implementationFeedback.records[0].adoption.reviewSha256 = 'f'.repeat(64);
+  raw.implementationFeedback.historySha256 = hash(json(raw.implementationFeedback.records));
+  await expect(readProjectPackage(new Blob([JSON.stringify(raw)]))).rejects.toThrow();
+});
+it('refuses unsuccessful, unassessed, non-accepted and superseded attempts', async () => {
+  const { a, env, f } = await feedbackSetup();
+  const failed = (await importResult([], a.request, encoded(template(a.request))))[0]!;
+  for (const row of [
+    failed,
+    { ...a, reviews: [] },
+    { ...a, reviews: [{ ...a.reviews[0]!, decision: 'Rejected' as const }] },
+  ]) {
+    await expect(prepareFeedback({ ...env, attempts: [row] }, row, 'synthetic')).rejects.toThrow();
+  }
+  await expect(assertCurrent({ ...env, attempts: [a, failed] }, a, f)).rejects.toThrow();
+  await expect(
+    assertCurrent(
+      { ...env, attempts: [{ ...a, bytes: encoded({}) }] },
+      { ...a, bytes: encoded({}) },
+    ),
+  ).rejects.toThrow();
+  await expect(
+    assertCurrent({ ...env, model: { ...ctx.model, active: null } }, a, f),
+  ).rejects.toThrow();
+});
+it('guards contradictions, unexpected edits, missing proof, unknown scope and protected decision removal', async () => {
+  const { env, f, a } = await feedbackSetup(),
+    { response } = await analysisFixture(f, a);
+  for (const patch of [
+    { assessment: 'contradiction' },
+    { assessment: 'unexpected' },
+    { assessment: 'missing' },
+    { assessment: 'unconfirmed' },
+    { action: 'remove', id: 'DEC-020' },
+    { component: 'FOREIGN' },
+    { references: ['DEC-020'] },
+    { line: 90 },
+    { file: 'outside.ts' },
+    { action: 'add', id: 'RULE-020' },
+  ]) {
+    const candidate = await attachAnalysis(
+      f,
+      encoded({ ...response, observations: [{ ...response.observations[0], ...patch }] }),
+      syntheticSource,
+    );
+    expect((await reconciliation(env, candidate)).blocked.length).toBeGreaterThan(0);
+    await expect(
+      reviewFeedback({ ...env, feedback: [candidate] }, candidate, reviewer25),
+    ).rejects.toThrow();
+  }
+  expect(env.model.history.length).toBe(1);
+});
+it('requires a fresh exact analysis, evidence file, per-observation review and authorization at every step', async () => {
+  const { env, f, a } = await feedbackSetup(),
+    { response, bytes } = await analysisFixture(f, a);
+  await expect(attachAnalysis(f, bytes)).rejects.toThrow();
+  await expect(attachAnalysis(f, bytes, encoded({}))).rejects.toThrow();
+  await expect(
+    attachAnalysis(f, encoded({ ...response, requestSha256: 'c'.repeat(64) }), syntheticSource),
+  ).rejects.toThrow();
+  const r = await attachAnalysis(f, bytes, syntheticSource);
+  await expect(
+    reviewFeedback({ ...env, feedback: [r] }, r, { ...reviewer25, checked: [] }),
+  ).rejects.toThrow();
+  const replacement = await prepareFeedback(env, a, 'synthetic');
+  await expect(assertCurrent({ ...env, feedback: [r, replacement] }, a, r)).rejects.toThrow();
+});
+it('keeps acceptance as history after a new specification and a new developer assessment', async () => {
+  const { env, reviewed, a } = await prepared25();
+  const rows = await assess(ctx, env.attempts, a, assessment(a.request, 'Changes requested'));
+  await expect(assertCurrent({ ...env, attempts: rows }, rows[0]!, reviewed)).rejects.toThrow();
+  await generate(ctx.specifications[0]);
+  const stale = { ...env, specifications: ctx.specifications };
+  await expect(
+    adoption(stale, reviewed, 'Developer', 'Stale review.', true, true, true),
+  ).rejects.toThrow();
+  const reopened = await readProjectPackage(
+    (
+      await writeProjectPackage(
+        saved.project,
+        ctx.model,
+        ctx.planning,
+        ctx.designs,
+        ctx.specifications,
+        ctx.visualDesigns,
+        [a.request],
+        env.attempts,
+        [reviewed],
+      )
+    ).blob,
+  );
+  expect(reopened.implementationFeedback?.[0]?.review).toEqual(reviewed.review);
+  await expect(
+    assertCurrent(
+      { ...stale, feedback: reopened.implementationFeedback! },
+      a,
+      reopened.implementationFeedback![0],
+    ),
+  ).rejects.toThrow();
+});
+it('keeps unavailable source explicit and requires analysis before any candidate', async () => {
+  const { env, a } = await feedbackSetup(),
+    u = await prepareFeedback(env, a, 'unavailable');
+  const response = {
+    type: 'jframework.post-implementation-analysis',
+    formatVersion: '0.1',
+    requestSha256: u.requestSha256,
+    sourceSha256: '',
+    observations: [],
+    limitations: ['Missing source.'],
+  };
+  const blocked = await attachAnalysis(u, encoded(response));
+  expect((await reconciliation(env, blocked)).blocked.length).toBeGreaterThan(0);
+  await expect(
+    reviewFeedback({ ...env, feedback: [blocked] }, blocked, reviewer25),
+  ).rejects.toThrow();
+});
+
+it.each([null, ...decisions25])(
+  'records the rendered Outcome (%s) and restores it without adoption',
+  async (choice) => {
+    const { h, a, env, f } = await feedbackSetup();
+    const candidate = await attachAnalysis(f, (await analysisFixture(f, a)).bytes, syntheticSource);
+    const pack = (records: FeedbackContext['feedback']) =>
+      writeProjectPackage(
+        saved.project,
+        ctx.model,
+        ctx.planning,
+        ctx.designs,
+        ctx.specifications,
+        ctx.visualDesigns,
+        [h],
+        env.attempts,
+        records,
+      );
+    const file = await pack([candidate]);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: convertToParamMap({
+                project: ctx.projectId,
+                request: h.sha256,
+                result: a.sha256,
+              }),
+            },
+          },
+        },
+      ],
+    });
+    const store = TestBed.inject(ProjectWorkspaceStore);
+    expect(await store.open(new File([file.blob], file.filename), () => true)).toBe(true);
+    const fixture = TestBed.createComponent(ImplementationFeedback);
+    const root: HTMLElement = fixture.nativeElement;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const button = (label: string) =>
+      Array.from(root.querySelectorAll('button')).find((b) => b.textContent.trim() === label);
+    const submit = button('Record reconciliation review')!;
+    const section = submit.closest('section')!;
+    const outcome = section.querySelector('select')!;
+    const expected = choice ?? 'Accept observation';
+    expect(outcome.selectedOptions[0]!.textContent.trim()).toBe('Accept observation');
+    for (const field of section.querySelectorAll('input:not([type=checkbox]),textarea')) {
+      const control = field as HTMLInputElement;
+      control.value = control.tagName === 'TEXTAREA' ? reviewer25.rationale : reviewer25.developer;
+      control.dispatchEvent(new Event('input'));
+    }
+    if (choice) {
+      outcome.value = choice;
+      outcome.dispatchEvent(new Event('change'));
+    }
+    expect(outcome.selectedOptions[0]!.textContent.trim()).toBe(expected);
+    fixture.detectChanges();
+    if (expected === decisions25[0]) expect(submit.disabled).toBe(true);
+    section.querySelectorAll<HTMLInputElement>('input[type=checkbox]').forEach((x) => x.click());
+    fixture.detectChanges();
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    await vi.waitFor(() => expect(fixture.componentInstance.busy()).toBe(false));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const records = store.project()!.implementationFeedback!;
+    expect(records[0]!.review?.decision).toBe(expected);
+    expect(root.textContent).toContain(expected);
+    expect(!!button('Adopt reviewed candidate')).toBe(expected === decisions25[0]);
+    expect(store.models.session().history).toHaveLength(1);
+    const reopened = await readProjectPackage((await pack(records)).blob);
+    expect(reopened.implementationFeedback?.[0]?.review).toEqual(records[0]!.review);
+    expect(reopened.model.active).toBe(1);
+  },
+);

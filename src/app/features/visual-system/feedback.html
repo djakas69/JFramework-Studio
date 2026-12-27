@@ -1,0 +1,478 @@
+@if (workspace(); as ctx) {
+  <header>
+    <div>
+      <a routerLink="/implementation-review" [queryParams]="back">← Implementation Review</a>
+      <h1>Implementation Feedback</h1>
+    </div>
+    <button class="primary" [disabled]="locked()" (click)="save()">Save Project</button>
+  </header>
+  <nav>
+    <a routerLink="/analysis">Analysis</a
+    ><a routerLink="/analysis/evidence-package">Evidence Package</a>
+    <a routerLink="/model-explorer">Model Explorer</a>
+    <a routerLink="/verification">Functional Verification</a>
+    <a routerLink="/history">Revision history</a>
+  </nav>
+  @if (projects.message(); as note) {
+    <p role="status">{{ note.text }}</p>
+  }
+  @if (messages()) {
+    <p role="status">{{ messages() }}</p>
+  }
+  @if (row(); as a) {
+    @let h = a.request.body;
+    @let b = h.context.binding;
+    @let s = h.specification!;
+    @let r = a.report;
+    @let record = this.record();
+    <div class="flow">
+      <aside>
+        <section>
+          <small
+            >{{ project()?.metadata?.name }} · {{ b.feature }} · {{ h.context.featureName }}</small
+          >
+          <h2>{{ h.context.proposal.content.objective }}</h2>
+          <p>Bound R{{ b.revision }} · working R{{ ctx.model.active }}</p>
+          <code>{{ b.digest }}</code> <b>Reviewed visual design</b>
+          <p>{{ b.designId }} · v{{ b.version }}</p>
+          <code>{{ b.contentDigest }}</code> <b>Implementation specification</b>
+          <p>{{ s.id }} · v{{ s.version }}</p>
+          <code>{{ s.sha256 }}</code> <b>Authorized handoff</b>
+          <p>{{ h.requestId }}</p>
+          <code>{{ a.request.sha256 }}</code> <b>Reported result</b>
+          <p>{{ r.resultId }} · {{ r.status }}</p>
+          <code>{{ a.sha256 }}</code>
+          <details>
+            <summary>Exact design and implementation signoffs</summary>
+            <pre
+              >{{ h.context.designReview | json }}
+{{ s.review | json }}
+{{ h.authorization | json }}</pre>
+          </details>
+          <h3>Recorded developer decision</h3>
+          @if (a.reviews.at(-1); as last) {
+            <p>{{ last.decision }} · {{ last.developer }} · {{ last.timestamp }}</p>
+            <p>{{ last.rationale }}</p>
+          } @else {
+            <p>Unreviewed</p>
+          }
+          <details>
+            <summary>All developer assessments · {{ a.reviews.length }}</summary>
+            <pre>{{ a.reviews | json }}</pre>
+          </details>
+        </section>
+        <section>
+          <h2>Feedback history</h2>
+          @for (f of records(); track f.id) {
+            <button
+              class="record"
+              [class.chosen]="record === f"
+              (click)="select(f.id)"
+              [disabled]="locked()"
+            >
+              {{ f.id
+              }}<small
+                >{{ f.kind }} · {{ f.created }} ·
+                {{
+                  f.adoption
+                    ? 'Adopted R' + f.adoption.revision
+                    : (f.review?.decision ?? (f.analysis ? 'Compared' : 'Prepared'))
+                }}</small
+              >
+            </button>
+          } @empty {
+            <p>No analysis requests for this attempt.</p>
+          }
+        </section>
+      </aside>
+      <div>
+        @if (state.isLoading()) {
+          <p>Checking package, authority and active inputs…</p>
+        }
+        @if (state.error()) {
+          <p class="warn">
+            Cannot verify feedback. Inspect the bound artifacts and reopen the saved project.
+          </p>
+        }
+        @if (state.hasValue()) {
+          @let v = state.value();
+          <section>
+            <small>1 · Implementation report</small>
+            <div class="stage">{{ v.stage }}</div>
+            @if (v.blockers.length) {
+              <strong>Historical or ineligible · no current authority</strong>
+              @for (block of v.blockers; track $index) {
+                <p class="warn">{{ block }}</p>
+              }
+            } @else {
+              <strong>Current developer acceptance · report scope only</strong>
+            }
+            <details>
+              <summary>Traceability and review digest</summary>
+              <pre
+                >{{ v.binding | json }}
+{{ v.packet?.request?.binding | json }}</pre>
+            </details>
+            <p>
+              Reported success and developer review do not establish source behaviour, execution,
+              deployment permission or adoption.
+            </p>
+            <details open>
+              <summary>Agent claims · {{ r.status }}</summary>
+              <p>{{ r.summary }}</p>
+              @for (q of r.coverage; track q.id) {
+                <p>{{ q.id }} · {{ q.status }} · {{ q.detail }}</p>
+              }
+              @for (f of r.changes; track f.id) {
+                <p>{{ f.file }} · {{ f.components.join(', ') }} · {{ f.description }}</p>
+              }
+              <h3>Reported outcomes and evidence labels</h3>
+              @for (t of r.verification; track t.id) {
+                <p>
+                  {{ t.id }} · Agent {{ t.status }} · {{ t.actual }} · {{ t.evidence.join(', ') }}
+                </p>
+              }
+              @for (x of r.evidence; track x.id) {
+                <p>{{ x.id }} · {{ x.reference }}</p>
+              }
+              <p>Evidence references are unverified claims. Studio has not run any scenarios.</p>
+              <pre>{{
+                {
+                  deviations: r.deviations,
+                  assumptions: r.assumptions,
+                  questions: r.questions,
+                  decisions: r.decisions,
+                } | json
+              }}</pre>
+            </details>
+            <details>
+              <summary>Authorized requirements, design and explicit exclusions</summary>
+              <pre
+                >{{ s.requirements | json }}
+{{ h.context.proposal.content | json }}
+{{ s.exclusions }}
+{{ s.constraints | json }}
+{{ s.technology | json }}</pre>
+            </details>
+            <details>
+              <summary>Approved targets, governing decisions and original facts</summary>
+              <pre
+                >{{ h.context.applicableContext | json }}
+{{ h.context.approvedTargets | json }}
+{{ h.context.observedSourceFacts | json }}
+{{ s.decisions }}</pre>
+            </details>
+            <details>
+              <summary>Original scenarios · execution states stay unchanged</summary>
+              <pre>{{ s.verification | json }}</pre>
+            </details>
+          </section>
+          <section>
+            <h2>2 · Post-implementation source analysis</h2>
+            <p>
+              Read-only comparison against separately supplied local evidence. No provider calls,
+              repository changes or test execution.
+            </p>
+            @if (
+              !v.blockers.length &&
+              (!record || record.review || record.analysis || record.kind === 'unavailable')
+            ) {
+              <label
+                >Post-change source availability
+                <select [value]="kind" (change)="kind = $any($event.target).value">
+                  <option value="unavailable">Unavailable · claims remain unsupported</option>
+                  <option value="observed">Available · sanitized analysis from local source</option>
+                  <option value="synthetic">Synthetic fixture · simulated observations only</option>
+                </select></label
+              >
+              <button
+                class="primary"
+                [disabled]="locked()"
+                (click)="run({ stage: 'request', kind })"
+              >
+                {{
+                  record
+                    ? 'Start a new analysis · supersede this operation'
+                    : 'Prepare analysis request'
+                }}
+              </button>
+            }
+            @if (record; as f) {
+              <p>Request {{ f.id }} · {{ f.kind }}</p>
+              @if (f.kind === 'synthetic') {
+                <p class="warn">
+                  SIMULATED · synthetic observations only. No application was changed or tested.
+                </p>
+              }
+              @if (f.kind === 'unavailable') {
+                <p class="warn">Source unavailable. Claims are unconfirmed. Adoption is blocked.</p>
+              }
+              <code>{{ f.requestSha256 }}</code>
+              <details>
+                <summary>Inspect exact request and response contract</summary>
+                <pre>{{ v.packet?.text }}</pre>
+              </details>
+              @if (!v.blockers.length && !f.analysis) {
+                <label
+                  ><input
+                    type="checkbox"
+                    [checked]="previewAck"
+                    (change)="previewAck = $any($event.target).checked"
+                  />
+                  I inspected the exact request and confirmed its read-only scope and safe
+                  content.</label
+                >
+                <button [disabled]="!previewAck || locked()" (click)="download(f)">
+                  Download analysis request
+                </button>
+                @if (f.kind !== 'unavailable') {
+                  <p>
+                    Use a sanitized, bounded analyzer report. Keep only relevant declarations,
+                    relative paths and observations. No private source blocks, secrets, environment
+                    or runtime values. Project saves retain the exact approved inputs.
+                  </p>
+                  <label
+                    >Local analysis TXT · Studio Analysis<input
+                      type="file"
+                      accept=".txt"
+                      #local
+                      [disabled]="locked()"
+                      (change)="source(local)"
+                  /></label>
+                  @if (doc(); as d) {
+                    <p>{{ d.format }} · {{ d.lineStarts.length }} lines</p>
+                    <code>{{ d.sha256 }}</code>
+                  } @else {
+                    <p class="warn">
+                      No local source analysis. Do not infer observations from the returned report.
+                    </p>
+                  }
+                }
+                <label
+                  >Import post-implementation analysis JSON
+                  <input
+                    type="file"
+                    accept=".json"
+                    #post
+                    [disabled]="locked() || (f.kind !== 'unavailable' && !doc())"
+                    (change)="analyze(post, f)"
+                /></label>
+              }
+              @if (f.analysis; as data) {
+                <h3>Analysis available · SHA-256</h3>
+                <code>{{ data.sha256 }}</code> <small>Source report</small
+                ><code>{{ data.response.sourceSha256 || 'Unavailable' }}</code>
+                <details>
+                  <summary>Exact parsed observations and limitations</summary>
+                  <pre>{{ data.response | json }}</pre>
+                </details>
+              }
+            }
+          </section>
+          @if (record; as f) {
+            @if (v.matrix; as m) {
+              <section>
+                <h2>3 · Model reconciliation</h2>
+                <p>
+                  Working baseline R{{ b.revision }} to isolated candidate ·
+                  {{ m.comparison.changes.length }} structural differences
+                </p>
+                <p>
+                  Only evidence-bound implementation findings may change. Decisions, business rules,
+                  exclusions and verification declarations remain protected. Compare every statement
+                  with its approved target.
+                </p>
+                @for (problem of m.blocked; track $index) {
+                  <p class="warn">{{ problem }}</p>
+                }
+                @for (x of m.changes; track x.observation.id) {
+                  @let o = x.observation;
+                  <article>
+                    <small>{{ o.id }} · {{ o.change }} · {{ o.file }} · line {{ o.line }}</small>
+                    <h3>{{ o.action }} · {{ o.assessment }} · {{ o.component }}</h3>
+                    <p>Governing references · {{ o.references.join(', ') }}</p>
+                    <p>Scoped observation · {{ o.statement }}</p>
+                    <p>Local report · {{ x.basis || 'No evidence located' }}</p>
+                    <details>
+                      <summary>Before and proposed after · location and digest</summary>
+                      <pre
+                        >{{ x.before ?? null | json }}
+{{ x.after | json }}
+{{ x.citation | json }}</pre>
+                    </details>
+                    @for (problem of x.failures; track $index) {
+                      <small>{{ problem }}</small>
+                    }
+                  </article>
+                }
+                <details>
+                  <summary>Unchanged identities · {{ m.unchanged.length }}</summary>
+                  <p>{{ m.unchanged.join(' · ') }}</p>
+                </details>
+                <details>
+                  <summary>Candidate digest and changed model paths</summary>
+                  <code>{{ m.candidateSha256 }}</code>
+                  @for (change of m.comparison.changes; track $index) {
+                    <p>{{ change.kind }} · {{ change.before }} → {{ change.after }}</p>
+                  }
+                </details>
+              </section>
+              <section>
+                <h2>4 · Developer review</h2>
+                @if (f.review; as review) {
+                  <p>{{ review.decision }} · {{ review.developer }} · {{ review.timestamp }}</p>
+                  <p>{{ review.rationale }}</p>
+                  <pre>{{ review | json }}</pre>
+                } @else if (!v.blockers.length) {
+                  <label
+                    >Reviewer<input
+                      [value]="reviewer"
+                      (input)="reviewer = $any($event.target).value"
+                  /></label>
+                  <label
+                    >Review rationale<textarea
+                      [value]="rationale"
+                      (input)="rationale = $any($event.target).value"
+                    ></textarea>
+                  </label>
+                  @for (id of m.trace; track id) {
+                    <label
+                      ><input
+                        type="checkbox"
+                        [checked]="checked.has(id)"
+                        (change)="mark(id, $any($event.target).checked)"
+                      />
+                      Checked {{ id }} against its source line, approved rules, developer decisions
+                      and exclusions</label
+                    >
+                  }
+                  <label
+                    >Outcome<select #outcome (change)="decision = $any(outcome.value)">
+                      @for (opt of choices; track opt) {
+                        <option
+                          [value]="opt"
+                          [selected]="opt === (decision ?? choices[m.blocked.length ? 1 : 0])"
+                          [disabled]="$index === 0 && !!m.blocked.length"
+                        >
+                          {{ opt }}
+                        </option>
+                      }
+                    </select></label
+                  >
+                  <label
+                    ><input
+                      type="checkbox"
+                      [checked]="reviewAck"
+                      (change)="reviewAck = $any($event.target).checked"
+                    />
+                    I reviewed unresolved issues and confirm compatibility with all protected
+                    declarations and boundaries.</label
+                  >
+                  <button
+                    [disabled]="
+                      locked() ||
+                      !reviewer.trim() ||
+                      !rationale.trim() ||
+                      (outcome.value === choices[0] &&
+                        (!reviewAck || checked.size !== m.trace.length || !!m.blocked.length))
+                    "
+                    (click)="review(f, outcome.value)"
+                  >
+                    Record reconciliation review
+                  </button>
+                }
+              </section>
+              @if (f.adoption; as detail) {
+                <section>
+                  <h2>5 · Revision R{{ detail.revision }} adopted from R{{ detail.parent }}</h2>
+                  <p>{{ detail.developer }} · {{ detail.reason }}</p>
+                  <pre>{{ detail | json }}</pre>
+                  <a routerLink="/history">Inspect revision history</a>
+                </section>
+              } @else if (
+                f.review?.decision === choices[0] && !v.blockers.length && !m.blocked.length
+              ) {
+                <section>
+                  <h2>5 · Controlled adoption</h2>
+                  <p>
+                    Replace bound R{{ b.revision }} with the inspected candidate as a single child
+                    revision. The prior snapshot and issue history remain available.
+                  </p>
+                  <label
+                    >Authorizing developer<input
+                      [value]="adopter"
+                      (input)="adopter = $any($event.target).value"
+                  /></label>
+                  <label
+                    >Adoption rationale<textarea
+                      [value]="reason"
+                      (input)="reason = $any($event.target).value"
+                    ></textarea>
+                  </label>
+                  <label
+                    ><input
+                      type="checkbox"
+                      [checked]="replace"
+                      (change)="replace = $any($event.target).checked"
+                    />
+                    I authorize replacement of this exact working revision.</label
+                  >
+                  <label
+                    ><input
+                      type="checkbox"
+                      [checked]="ack"
+                      (change)="ack = $any($event.target).checked"
+                    />
+                    I acknowledge reported verification remains independent of execution and
+                    deployment.</label
+                  >
+                  <label
+                    ><input
+                      type="checkbox"
+                      [checked]="approve"
+                      (change)="approve = $any($event.target).checked"
+                    />
+                    I explicitly authorize adoption of the reviewed observation set only.</label
+                  >
+                  <button
+                    class="primary"
+                    [disabled]="
+                      locked() || !adopter.trim() || !reason.trim() || !replace || !ack || !approve
+                    "
+                    (click)="commit(f)"
+                  >
+                    Adopt reviewed candidate
+                  </button>
+                </section>
+              }
+            }
+          }
+        } @else {
+          <p role="status">Inspecting saved identities…</p>
+        }
+      </div>
+    </div>
+  } @else if (request()?.body; as h) {
+    <h2>Implementation Feedback</h2>
+    <p>
+      {{ project()?.metadata?.name }} · {{ h.context.binding.feature }} · R{{
+        h.context.binding.revision
+      }}
+      · {{ h.context.designReview.status }}
+    </p>
+    <p>{{ h.requestId }} · {{ h.purpose }}</p>
+    <code>{{ request()?.sha256 }}</code>
+    <p>
+      Current acceptance unavailable. Resolve open scope questions and obtain explicit authority in
+      the original workflow.
+    </p>
+    <p class="warn">
+      No submitted implementation report is bound to this selection. Clarification and research
+      never establish implementation authority.
+    </p>
+    <a routerLink="/implementation-review" [queryParams]="back()">Implementation Review</a>
+    <a routerLink="/design-handoff" [queryParams]="back()">Design Handoff</a>
+  }
+} @else {
+  <a routerLink="/projects">Open the project containing the original report.</a>
+}
