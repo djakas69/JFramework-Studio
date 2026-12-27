@@ -2,9 +2,17 @@
 
 **Understand. Model. Transform. Evolve.**
 
-JFramework Studio v0.24.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+JFramework Studio v0.25.0 is an Angular application for a language-independent, model-driven approach to software development, modernization and complexity management. It includes business request analysis and semantic change planning, visual workflow design, semantic feature inspection and controlled requirement evolution, portable project persistence, model inspection and revision history, analysis evidence and packaging, reference and dependency inspection, change impact analysis, AI request preparation, isolated model review, and developer intent.
+
+## Stage one complete
+
+MVP 25 completes the first development stage of JFramework Studio. The controlled development lifecycle connects Source Analysis → Semantic Model → Visual System Explorer → Visual Component Designer → Implementation Specification → Design Handoff → Implementation Review → Implementation Feedback → Controlled Model Evolution.
+
+Studio keeps agent-reported evidence separate from independently verified evidence. It does not execute target application tests. Adoption covers only explicitly authorized, evidence-bound technical findings supported by the current contract. Full automatic source-model synchronization remains unavailable. Roslyn integration and real-world development validation belong to the next stage.
 
 ## Implementation Review
+
+**MVP 25 · Implementation Feedback & Controlled Model Evolution** passed developer acceptance, including IMP-002 and explicit adoption. Open Implementation Review, select the exact accepted result and follow Implementation Feedback. Compare the report with a separate local analysis, review the proposed findings and explicitly authorize a single revision. Report acceptance does not verify application behavior. See the [walkthrough](MVP_25_MANUAL_ACCEPTANCE.md) and [analysis and persistence contract](IMPLEMENTATION_FEEDBACK.md).
 
 Developer acceptance for MVP 24 is complete. All three [stabilization checks](MVP_24_MANUAL_ACCEPTANCE.md) passed and IMP-001 is closed. Studio blocks acceptance when mandatory checks fail, records an eligible developer decision for the exact submission, and preserves earlier decisions as history.
 

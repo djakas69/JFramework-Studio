@@ -1,3 +1,11 @@
+import {
+  type FeedbackContext,
+  type Feedback,
+  type FeedbackAction,
+  advance,
+} from '../specification/feedback';
+
+import { sameAdoptionBase } from '../model/model-adoption';
 import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AdoptionStore } from '../ai-workspace/adoption/adoption-store';
 import { AiWorkspaceStore } from '../ai-workspace/ai-workspace-store';
@@ -23,6 +31,8 @@ interface OpenProject {
   readonly visualDesigns?: ProjectSnapshot['visualDesigns'];
   readonly handoffs?: ProjectSnapshot['handoffs'];
   readonly attempts?: ProjectSnapshot['attempts'];
+  readonly implementationFeedback?: ProjectSnapshot['implementationFeedback'];
+  readonly savedFeedback?: ProjectSnapshot['implementationFeedback'];
   readonly savedAttempts?: ProjectSnapshot['attempts'];
   readonly savedHandoffs?: ProjectSnapshot['handoffs'];
   readonly savedVisualDesigns?: ProjectSnapshot['visualDesigns'];
@@ -78,7 +88,8 @@ export class ProjectWorkspaceStore {
     const project = this.project();
     return (
       !!project &&
-      (project.attempts !== project.savedAttempts ||
+      (project.implementationFeedback !== project.savedFeedback ||
+        project.attempts !== project.savedAttempts ||
         project.handoffs !== project.savedHandoffs ||
         project.visualDesigns !== project.savedVisualDesigns ||
         project.specifications !== project.savedSpecifications ||
@@ -89,6 +100,42 @@ export class ProjectWorkspaceStore {
     );
   });
 
+  async advanceFeedback(id: string, input: FeedbackAction) {
+    const p = this.project(),
+      base = this.models.adoptionBase(),
+      model = this.models.session();
+    if (!p || this.busy() || base.reading) throw Error('Open a stable project before continuing.');
+    const ctx: FeedbackContext = {
+      projectId: p.metadata.id,
+      model,
+      planning: p.planning,
+      designs: p.designs,
+      visualDesigns: p.visualDesigns,
+      specifications: p.specifications ?? [],
+      attempts: p.attempts ?? [],
+      feedback: p.implementationFeedback ?? [],
+    };
+    const a = ctx.attempts.find((a) => a.sha256 === id);
+    if (!a) throw Error('The saved submission is no longer available.');
+    const previous = ctx.feedback.filter((r) => r.resultSha256 === id).at(-1);
+    const value = await advance(ctx, a, previous, structuredClone(input));
+    if (this.busy() || this.project() !== p || !sameAdoptionBase(base, this.models.adoptionBase()))
+      throw Error('Workspace or revision changed. Inspect the active inputs again.');
+    const next: Feedback = 'record' in value ? { ...previous!, adoption: value.record } : value;
+    if ('record' in value) {
+      if (!previous || !this.models.commitRevision(base.epoch, value.model, value.change))
+        throw Error('Adoption refused. Inspect the active model again.');
+    }
+    const rows = [...ctx.feedback.filter((r) => r.id !== next.id), next];
+    this.updateFeedback(rows);
+    return next;
+  }
+  private updateFeedback(rows: NonNullable<ProjectSnapshot['implementationFeedback']>) {
+    const p = this.state();
+    if (!p || this.busy()) return false;
+    this.state.set({ ...p, implementationFeedback: rows });
+    return true;
+  }
   updateAttempts(attempts: NonNullable<ProjectSnapshot['attempts']>) {
     const project = this.state();
     if (!project || this.busy()) return false;
@@ -230,6 +277,7 @@ export class ProjectWorkspaceStore {
         project.visualDesigns,
         project.handoffs,
         project.attempts,
+        project.implementationFeedback,
       );
       if (
         this.project() !== project ||
@@ -286,6 +334,8 @@ export class ProjectWorkspaceStore {
       savedHandoffs: saved.handoffs,
       attempts: saved.attempts,
       savedAttempts: saved.attempts,
+      implementationFeedback: saved.implementationFeedback,
+      savedFeedback: saved.implementationFeedback,
       specifications: saved.specifications,
       savedSpecifications: saved.specifications,
       savedModel: model,

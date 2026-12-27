@@ -1,3 +1,4 @@
+import type { CandidateInspection } from '../candidate-review/candidate-inspection';
 import { declaredEvidence } from '../../analysis/baseline-evidence';
 import {
   candidatePointer,
@@ -46,69 +47,8 @@ export function validateProtectedContext(
 ): ReviewFinding[] {
   const original = request.intent.context.candidate;
   const reconciled = response.candidate;
-  const findings: ReviewFinding[] = [];
+  const findings = checkProtectedModels(original, reconciled, comparison);
   const block = (message: string) => findings.push({ severity: 'error', message });
-  for (const path of protectedPaths) {
-    if (
-      comparison.reorderedArrays.some((location) => pointerContains(path, location)) ||
-      comparison.changes.some((change) =>
-        [change.before, change.after].some(
-          (value) =>
-            value !== null && (pointerContains(path, value) || pointerContains(value, path)),
-        ),
-      )
-    )
-      block(`Protected original context changed at ${path}.`);
-  }
-  for (const { node } of original.rowsByOffset.values()) {
-    if (node.type !== 'object') continue;
-    const historical = [...entries(node)].some(
-      (item) => item.key === 'classification' && capturesSource(item.node.value),
-    );
-    if (!historical) continue;
-    const path = candidatePointer(original.rowsByOffset.get(node.offset)!);
-    const next = comparison.correspondence.get(node.offset);
-    const target = next === undefined ? undefined : reconciled.rowsByOffset.get(next);
-    if (
-      !target ||
-      comparison.changes.some(
-        (change) =>
-          (change.before !== null && pointerContains(path, change.before)) ||
-          (change.after !== null && pointerContains(candidatePointer(target), change.after)),
-      )
-    ) {
-      block(`Observed or interpretive source context changed at ${path || '(root)'}.`);
-    }
-  }
-  const oldOffsets = new Set(comparison.correspondence.values());
-  for (const row of reconciled.rowsByOffset.values()) {
-    if (
-      row.node.type === 'object' &&
-      !oldOffsets.has(row.node.offset) &&
-      [...entries(row.node)].some(
-        (item) => item.key === 'classification' && capturesSource(item.node.value),
-      )
-    )
-      block(
-        `New source or historical assertion at ${candidatePointer(row)} requires a separate evidence workflow.`,
-      );
-  }
-
-  for (const locator of declaredEvidence(original.model.root, '$')) {
-    const next = comparison.correspondence.get(locator.offset);
-    const before = original.rowsByOffset.get(locator.offset);
-    const after = next === undefined ? undefined : reconciled.rowsByOffset.get(next);
-    if (
-      !before ||
-      !after ||
-      comparison.changes.some(
-        (change) =>
-          (change.before !== null && pointerContains(candidatePointer(before), change.before)) ||
-          (change.after !== null && pointerContains(candidatePointer(after), change.after)),
-      )
-    )
-      block(`Original model evidence link changed at ${locator.path}.`);
-  }
   const protectedTraceTargets = new Set<number>();
   for (const trace of request.intent.context.traces) {
     if (trace.modelLocation === null || !trace.target) continue;
@@ -206,6 +146,77 @@ export function validateProtectedContext(
       )
     )
       block('Candidate contains a scope proposal without matching explicit approval.');
+  }
+  return findings;
+}
+
+export function checkProtectedModels(
+  original: CandidateInspection,
+  reconciled: CandidateInspection,
+  comparison: ModelComparison,
+) {
+  const findings: ReviewFinding[] = [];
+  const block = (message: string) => findings.push({ severity: 'error', message });
+  for (const path of protectedPaths) {
+    if (
+      comparison.reorderedArrays.some((location) => pointerContains(path, location)) ||
+      comparison.changes.some((change) =>
+        [change.before, change.after].some(
+          (value) =>
+            value !== null && (pointerContains(path, value) || pointerContains(value, path)),
+        ),
+      )
+    )
+      block(`Protected original context changed at ${path}.`);
+  }
+  for (const { node } of original.rowsByOffset.values()) {
+    if (node.type !== 'object') continue;
+    const historical = [...entries(node)].some(
+      (item) => item.key === 'classification' && capturesSource(item.node.value),
+    );
+    if (!historical) continue;
+    const path = candidatePointer(original.rowsByOffset.get(node.offset)!);
+    const next = comparison.correspondence.get(node.offset);
+    const target = next === undefined ? undefined : reconciled.rowsByOffset.get(next);
+    if (
+      !target ||
+      comparison.changes.some(
+        (change) =>
+          (change.before !== null && pointerContains(path, change.before)) ||
+          (change.after !== null && pointerContains(candidatePointer(target), change.after)),
+      )
+    ) {
+      block(`Observed or interpretive source context changed at ${path || '(root)'}.`);
+    }
+  }
+  const oldOffsets = new Set(comparison.correspondence.values());
+  for (const row of reconciled.rowsByOffset.values()) {
+    if (
+      row.node.type === 'object' &&
+      !oldOffsets.has(row.node.offset) &&
+      [...entries(row.node)].some(
+        (item) => item.key === 'classification' && capturesSource(item.node.value),
+      )
+    )
+      block(
+        `New source or historical assertion at ${candidatePointer(row)} requires a separate evidence workflow.`,
+      );
+  }
+
+  for (const locator of declaredEvidence(original.model.root, '$')) {
+    const next = comparison.correspondence.get(locator.offset);
+    const before = original.rowsByOffset.get(locator.offset);
+    const after = next === undefined ? undefined : reconciled.rowsByOffset.get(next);
+    if (
+      !before ||
+      !after ||
+      comparison.changes.some(
+        (change) =>
+          (change.before !== null && pointerContains(candidatePointer(before), change.before)) ||
+          (change.after !== null && pointerContains(candidatePointer(after), change.after)),
+      )
+    )
+      block(`Original model evidence link changed at ${locator.path}.`);
   }
   return findings;
 }

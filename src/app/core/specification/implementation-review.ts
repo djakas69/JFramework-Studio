@@ -38,7 +38,7 @@ function exact(v: unknown, keys: string, optional = ''): asserts v is Record<str
   );
 }
 // Raw bytes have to survive round trips, so reject sensitive lines instead of rewriting them.
-function safeText(value: unknown): asserts value is string {
+export function safeText(value: unknown): asserts value is string {
   ensure(
     typeof value === 'string' &&
       value.trim() &&

@@ -1,5 +1,9 @@
 # JFramework project package 0.1
 
+## MVP 25 · Implementation Feedback
+
+Packages may include implementationFeedback. Each operation links an implementation result and its review to the request, local evidence and response by SHA-256. Restore validates the stored bytes and reconstructs the comparison before checking review and adoption provenance against the parent and child. Historical decisions retain their submitted values. Earlier packages may omit this section. See the [feedback contract](IMPLEMENTATION_FEEDBACK.md).
+
 ## MVP 24 · Implementation results
 
 The optional `implementationResults` section is omitted when empty. Existing planning, revision, scenario, approval and request formats are unchanged. Handoffs 0.1 and 0.2 retain their existing purpose and byte contracts. Objects without this section open with empty attempt history.

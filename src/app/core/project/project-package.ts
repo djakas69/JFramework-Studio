@@ -3,6 +3,7 @@ import {
   saveAttempts,
   restoreAttempts,
 } from '../specification/implementation-review';
+import { type Feedback, readFeedback, saveFeedback } from '../specification/feedback';
 import { version } from '../../../../package.json';
 import { importAdoptionReview } from '../ai-workspace/adoption/adoption-input';
 import {
@@ -51,6 +52,7 @@ export interface ProjectMetadata {
 }
 
 export interface ProjectSnapshot {
+  readonly implementationFeedback?: readonly Feedback[];
   readonly attempts?: Attempts;
   readonly handoffs?: Handoffs;
   readonly visualDesigns?: Portfolio;
@@ -205,7 +207,9 @@ function readChange(
     !nonblank(raw['transaction']) ||
     !nonblank(raw['reason']) ||
     !nonblank(raw['validation']) ||
-    !['modify-property', 'rename', 'remove'].some((operation) => operation === raw['operation']) ||
+    !['modify-property', 'rename', 'remove', 'implementation-feedback'].some(
+      (operation) => operation === raw['operation'],
+    ) ||
     parent.model.text === revision.model.text ||
     parent.model.file.name !== revision.model.file.name ||
     !Array.isArray(raw['locations']) ||
@@ -364,6 +368,7 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
       ...(Object.hasOwn(data, 'implementationSpecifications')
         ? ['implementationSpecifications']
         : []),
+      ...(Object.hasOwn(data, 'implementationFeedback') ? ['implementationFeedback'] : []),
       ...(Object.hasOwn(data, 'implementationResults') ? ['implementationResults'] : []),
       ...(Object.hasOwn(data, 'designHandoffs') ? ['designHandoffs'] : []),
       ...(Object.hasOwn(data, 'visualDesigns') ? ['visualDesigns'] : []),
@@ -416,6 +421,12 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
   const attempts = Object.hasOwn(data, 'implementationResults')
     ? await restoreAttempts(data['implementationResults'], table, handoffs ?? [])
     : undefined;
+  const records = await readFeedback(
+    data['implementationFeedback'],
+    table,
+    context,
+    attempts ?? [],
+  );
   table.checkAllReferenced();
   if (!hasPlanning && model.history.some((row) => row.adoption?.reconciliation.evolution?.planning))
     throw new Error('Missing planning records for adopted change.');
@@ -426,6 +437,7 @@ export async function readProjectPackage(blob: Blob): Promise<ProjectSnapshot> {
     ...(visualDesigns ? { visualDesigns } : {}),
     ...(handoffs ? { handoffs } : {}),
     ...(attempts ? { attempts } : {}),
+    ...(records.length ? { implementationFeedback: records } : {}),
     project: Object.freeze({
       id: project['id'],
       name: project['name'],
@@ -450,6 +462,7 @@ export async function writeProjectPackage(
   visualDesigns?: Portfolio,
   handoffs?: Handoffs,
   attempts?: Attempts,
+  implementationFeedback?: readonly Feedback[],
 ): Promise<ProjectDownload> {
   const table = new ProjectArtifactWriter();
   const revisions = [];
@@ -485,6 +498,11 @@ export async function writeProjectPackage(
       ? { implementationSpecifications: await persist(specifications, table) }
       : {}),
     ...(visualDesigns?.length ? { visualDesigns: await savePortfolio(visualDesigns, table) } : {}),
+    ...(implementationFeedback?.length
+      ? {
+          implementationFeedback: await saveFeedback(implementationFeedback, attempts ?? [], table),
+        }
+      : {}),
     ...(attempts?.length ? { implementationResults: await saveAttempts(attempts, table) } : {}),
     ...(handoffs?.length ? { designHandoffs: await saveRequests(handoffs, table) } : {}),
     artifacts: table.entries(),

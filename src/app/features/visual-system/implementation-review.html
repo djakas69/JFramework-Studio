@@ -105,7 +105,19 @@
             <p role="status">{{ notice() }}</p>
           }
         </section>
+        @if (!row()) {
+          <a
+            routerLink="/implementation-feedback"
+            [queryParams]="{ project: ctx.projectId, request: h.sha256 }"
+            >Implementation Feedback · Check eligibility →</a
+          >
+        }
         @if (row(); as a) {
+          <a
+            routerLink="/implementation-feedback"
+            [queryParams]="{ project: ctx.projectId, request: a.request.sha256, result: a.sha256 }"
+            >Implementation Feedback →</a
+          >
           @let r = a.report;
           @let s = a.request.body.specification!;
           @let c = scope()!;
